@@ -70,7 +70,9 @@ vec4 t=texture2D(map,vec2((vt+p.x)/4.,1.-p.y));float a=t.a*va;if(a<.01)discard;g
 export let add, smoke;
 const TILE = { glow: 0, spark: 1, puff: 2, shard: 3 };
 
+export let density = 1; export function setDensity(v) { density = v; }
 export function burst(sys, p, n, col, spd, size, life, o = {}) {
+  n = Math.max(1, Math.round(n * density));
   const { gr = 0, up = 0, dr = 2, flat = 1, a = 1, jit = 0, tile = 0, grow, spin = 0 } = o;
   for (let i = 0; i < n; i++) {
     const u = Math.random() * 2 - 1, th = Math.random() * 6.2832, s = Math.sqrt(1 - u * u), k = spd * (.25 + Math.random() * .75);

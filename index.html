@@ -92,6 +92,7 @@ body.menu #hud{display:none}
     <div class="slot ult" id="s-ult" style="--c:var(--gold)"><b>X</b><svg viewBox="0 0 32 32"><path d="M16 2l3.5 8.5L28 12l-6.5 6 2 9L16 22.5 8.5 27l2-9L4 12l8.5-1.5z" fill="currentColor" stroke="#2b1424" stroke-width="2" stroke-linejoin="round"/></svg><span>0%</span><i></i></div>
     <div class="slot sm" id="s-dodge" style="--c:var(--gold)"><b>Shift</b><svg viewBox="0 0 32 32"><path d="M5 22c6-12 14-14 22-12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M22 5l6 5-7 4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Esquiva</span><i></i></div>
   </div>
+  <div id="fps" class="hide"></div>
   <div id="tip">Espaço pula · botão direito mira<br>P pausa · M som</div>
 </div>
 
@@ -151,7 +152,7 @@ button:focus-visible{outline:4px solid var(--volt);outline-offset:3px}
   <div class="card">
     <div class="head"><h1 class="stroke">Poeira Arcana</h1><div class="go"><span class="soul" title="Almas"><svg viewBox="0 0 24 24"><path d="M12 2c4 5 7 8 7 12a7 7 0 0 1-14 0c0-4 3-7 7-12z" fill="#9fe8ff" stroke="#2b1424" stroke-width="2"/></svg><span class="soulc">0</span></span><button id="play" disabled>Jogar</button></div></div>
     <p class="sub">Escolha seu herói, misture cinco poderes e sobreviva às ondas. A cada 5 ondas a arena muda e um chefe aparece.</p>
-    <div class="tabs"><button class="tab on" data-t="t-heroi">Herói</button><button class="tab" data-t="t-altar">Altar</button><button class="tab" data-t="t-grim">Grimório <small class="gcount"></small></button><button class="tab" data-t="t-ctl">Controles</button></div>
+    <div class="tabs"><button class="tab on" data-t="t-heroi">Herói</button><button class="tab" data-t="t-altar">Altar</button><button class="tab" data-t="t-grim">Grimório <small class="gcount"></small></button><button class="tab" data-t="t-ctl">Controles</button><button class="tab" data-t="t-opt">Opções</button></div>
     <section class="tabp" id="t-heroi"><div id="heroes"></div></section>
     <section class="tabp hide" id="t-altar"><p class="note" style="margin:0 0 10px">Gaste as almas dos esqueletos em melhorias permanentes.</p><ul id="altarl"></ul></section>
     <section class="tabp hide" id="t-grim"><ul class="grim"></ul></section>
@@ -165,7 +166,8 @@ button:focus-visible{outline:4px solid var(--volt);outline-offset:3px}
         <li style="color:var(--dim)">Atire em barris e cristais da arena para reações extras</li>
       </ul>
     </section>
-    <p class="note" style="margin:14px 0 0">Teclado e mouse. Personagens: KayKit, de Kay Lousberg (CC0).</p>
+    <section class="tabp hide" id="t-opt"><div class="opts"></div></section>
+    <p class="note" style="margin:14px 0 0">Teclado e mouse. Personagens: KayKit, de Kay Lousberg. Sons: Kenney. Ambos CC0.</p>
   </div>
 </div>
 <div id="fade"></div>
@@ -190,8 +192,25 @@ background:linear-gradient(170deg,color-mix(in srgb,var(--c) 22%,#4a2346),#2e143
 .don{font-weight:900;font-size:14px;padding:4px 11px;border-radius:99px;border:2px solid var(--c);color:var(--c);background:rgba(20,6,20,.45)}
 </style>
 <div class="ov hide" id="pickov"><div class="pickw"><h1 class="stroke">Escolha um dom</h1><p class="sub stroke">Onda <span id="pkw"></span> limpa. Clique numa carta ou use 1, 2 e 3.</p><div id="cards"></div><button id="reroll" class="hide" style="margin-top:18px;font-size:20px;padding:8px 24px">Trocar cartas</button></div></div>
-<div class="ov hide" id="pauseov"><div class="card" style="width:min(720px,100%)"><h1 class="stroke" style="font-size:52px">Pausa</h1><h2>Dons desta partida</h2><div class="dons"></div><h2>Grimório <small class="gcount"></small></h2><ul class="grim"></ul><div class="go"><button id="resume">Continuar</button></div></div></div>
-<div class="ov hide" id="overov"><div class="card" style="width:min(520px,100%);text-align:center"><h1 class="stroke" style="font-size:52px;transform:rotate(-2deg);transform-origin:center">Caiu na poeira</h1><p class="sub" id="ovs" style="margin-inline:auto"></p><button id="again">De novo</button></div></div>
+<style>
+.orow{display:grid;gap:6px;margin-bottom:14px}.orow label{display:flex;justify-content:space-between;font-weight:800;font-size:15px}.orow b{color:var(--gold)}
+.orow input[type=range]{width:100%;accent-color:var(--gold);height:26px}
+.orow.chk{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.orow.chk label{justify-content:flex-start;gap:8px;align-items:center}.orow.chk input{width:20px;height:20px;accent-color:var(--gold)}
+.seg{display:flex;gap:6px}.seg button{flex:1;font-family:"Lilita One";font-size:16px;padding:6px;min-height:42px;background:#2b1424;color:var(--dim);border:3px solid var(--line);border-radius:12px;box-shadow:0 3px 0 var(--line)}.seg button.on{background:var(--gold);color:#2b1424}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;text-align:left;margin-top:10px}@media(max-width:700px){.res{grid-template-columns:minmax(0,1fr)}}
+#rstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#rstats div{background:rgba(20,6,20,.45);border-radius:12px;padding:8px 10px}#rstats span{display:block;font-size:12px;font-weight:900;color:var(--dim)}#rstats b{font-family:"Lilita One";font-weight:400;font-size:24px;color:var(--ink)}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;font-weight:800;margin-bottom:6px}.bar i{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--c) var(--w),rgba(20,6,20,.5) var(--w));border:2px solid var(--line)}.bar b{text-align:right;color:var(--dim)}
+.rec{font-family:"Lilita One";color:#2b1424;background:var(--gold);padding:2px 10px;border-radius:99px;font-size:15px}
+#rkills{font-size:13px;color:var(--dim);font-weight:700;margin:10px 0 0}
+#fps{position:absolute;left:16px;top:80px;font-size:13px;font-weight:900;color:var(--dim);text-shadow:0 2px 0 var(--line)}
+.btn2{background:linear-gradient(#e9d6ff,#b48cff)}
+</style>
+<div class="ov hide" id="pauseov"><div class="card" style="width:min(760px,100%)"><div class="head"><h1 class="stroke" style="font-size:52px">Pausa</h1><div class="go"><button id="resume">Continuar</button></div></div>
+<div class="res" style="margin-top:0"><div><h2>Opções</h2><div class="opts"></div><button id="quit" class="btn2" style="font-size:18px;padding:6px 18px;min-height:44px">Voltar ao menu</button></div>
+<div><h2>Dons desta partida</h2><div class="dons"></div><h2>Grimório <small class="gcount"></small></h2><ul class="grim"></ul></div></div></div></div>
+<div class="ov hide" id="overov"><div class="card" style="width:min(820px,100%);text-align:center"><h1 class="stroke" style="font-size:52px;transform:rotate(-2deg);transform-origin:center">Caiu na poeira</h1><p class="sub" id="ovs" style="margin-inline:auto;max-width:none"></p>
+<div class="res"><div><h2>Partida</h2><div id="rstats"></div><p id="rkills"></p></div><div><h2>Dano por fonte</h2><div id="rdmg"></div><h2 style="margin-top:14px">Sinergias mais usadas</h2><div class="dons" id="rcombo"></div></div></div>
+<div class="go" style="justify-content:center"><button id="again">De novo</button><button id="tomenu" class="btn2">Menu</button></div></div></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="game.js"></script>

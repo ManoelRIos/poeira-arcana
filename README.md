@@ -23,10 +23,15 @@ python3 -m http.server 8080
 | `fx.js` | Partículas, raios, ondas de choque |
 | `gfx.js` | Materiais toon, contorno e utilitários |
 | `m/` | Modelos 3D (glTF binário em base64 dentro de JSON) |
+| `s/` | Efeitos sonoros (OGG) |
 
 ## Controles
 
 WASD move, Espaço pula, Shift esquiva, clique ataca, botão direito usa a habilidade do herói, Q/E/R/F/C lançam os poderes, X solta o Supergolpe, P pausa.
+
+## Opções e progresso
+
+Sensibilidade do mouse, volumes, qualidade gráfica (alta, média, baixa), eixo invertido e contador de FPS ficam na aba Opções do menu e na pausa. Almas, melhorias do Altar, grimório, recordes e opções são salvos no navegador (localStorage).
 
 ## Créditos
 

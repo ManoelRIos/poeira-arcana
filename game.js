@@ -6,14 +6,14 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { V3, rand, clamp, HDR, easeOut, pick, charMat, skinOutline, toon, outline, RIM, mk, canvasTex } from './gfx.js';
-import { initFx, updFx, setScale, burst, puff, shock, bolt, beam, glowSprite, C, res, add, smoke } from './fx.js';
+import { setDensity, initFx, updFx, setScale, burst, puff, shock, bolt, beam, glowSprite, C, res, add, smoke } from './fx.js';
 import { buildWorld, ARENA, SUN_DIR, MOON_DIR } from './world.js';
 
 const $ = id => document.getElementById(id);
 
 /* ================= renderer ================= */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-const DPR = Math.min(window.devicePixelRatio || 1, 1.25);
+let DPR = Math.min(window.devicePixelRatio || 1, 1.25);
 renderer.setPixelRatio(DPR);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
@@ -91,7 +91,13 @@ const ALTAR = [
   { id: 'quarta', n: 'Quarta Carta', d: 'Mostra 4 cartas de dom em vez de 3', max: 1, cost: () => 300 }
 ];
 let souls = 0, altar = {}, runSouls = 0, rerolled = false;
+const OPT_DEF = { sens: 1, music: .7, sfx: 1, quality: 'alta', invert: false, fps: false };
+let opts = { ...OPT_DEF }; try { Object.assign(opts, JSON.parse(localStorage.getItem('poeira-opcoes') || '{}')); } catch (e) { }
+let records = {}; try { records = JSON.parse(localStorage.getItem('poeira-recordes') || '{}') || {}; } catch (e) { }
+let stats = null;
+const newStats = () => ({ t: 0, kills: {}, elites: 0, bosses: 0, dmg: {}, combos: {}, maxHit: 0 });
 try { souls = +(localStorage.getItem('poeira-almas') || 0) || 0; altar = JSON.parse(localStorage.getItem('poeira-altar') || '{}') || {}; } catch (e) { }
+function saveOpts() { try { localStorage.setItem('poeira-opcoes', JSON.stringify(opts)); } catch (e) { } }
 function saveMeta() { try { localStorage.setItem('poeira-almas', souls); localStorage.setItem('poeira-altar', JSON.stringify(altar)); } catch (e) { } }
 const TYPES = {
   minion: { file: 'minion', scale: 1.45, hp: 28, speed: 4.4, dmg: 8, range: 1.5, weapon: 'blade', chest: .8, rad: .6, run: 'Running_C', pts: 20 },
@@ -132,9 +138,11 @@ const UPG = [
   { id: 'esquiva', el: 'gold', n: 'Esquiva Explosiva', d: 'A esquiva solta uma explosão arcana que empurra', max: 1, f: () => S.dodgeBlast = 1 },
   { id: 'cadeia', el: 'plasma', n: 'Reação em Cadeia', d: 'Sinergias causam 35% a mais de dano', max: 3, f: () => S.comboDmg += .35 }
 ];
+const COLCAT = {};
 const UCOL = { fire: '#ff9a3d', volt: '#6fe3ff', tar: '#c48cff', ice: '#a8e6ff', wind: '#9dffc8', arc: '#d6b4ff', gold: '#ffd27a', heal: '#8dff9a', plasma: '#ff7cf5' };
 const UTAG = { fire: 'Brasa', volt: 'Trovão', tar: 'Piche', ice: 'Geada', wind: 'Vendaval', arc: 'Varinha', gold: 'Arcano', heal: 'Vida', plasma: 'Sinergia' };
 const freshS = () => ({ fireR: 1, fireDmg: 1, fireSplit: 0, fireTrail: 0, chain: 0, voltDouble: 0, overload: 0, tarSize: 1, tarMulti: 0, tarRoot: 0, chill: 1, freezeBonus: 0, shard: 1, windSize: 1, windTwin: 0, gunRate: 1, pierce: 0, elemShot: 0, cdMul: 1, vamp: 0, dodgeBlast: 0, comboDmg: 1 });
+for (const k in EL) COLCAT[EL[k].hex] = k; for (const k in COMBOS) if (!COLCAT[COMBOS[k].c]) COLCAT[COMBOS[k].c] = 'combo';
 let S = freshS(), lvl = {}, picked = 0, offer = [], slowmo = 0, lockGrace = 0, ult = 0;
 const meteorQ = [], props = [], propQ = [];
 const ELITE = {
@@ -147,22 +155,39 @@ const aim = { point: new V3(), enemy: null }, camDir = new V3();
 let discovered = new Set(); try { discovered = new Set(JSON.parse(localStorage.getItem('poeira-grimorio') || '[]')); } catch (e) { }
 
 /* ================= audio ================= */
-let AC = null, master = null, NB = null, muted = false;
-function initAudio() { try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .3; master.connect(AC.destination); NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } }
-function tone(type, f0, f1, dur, vol, delay = 0) { const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(master); o.start(t); o.stop(t + dur + .02); }
-function noise(ft, f0, f1, dur, vol, q = 1, delay = 0) { const t = AC.currentTime + delay, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NB; f.type = ft; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f).connect(g).connect(master); s.start(t, Math.random() * .5); s.stop(t + dur + .02); }
+let AC = null, master = null, NB = null, muted = false, sfxBus = null, musicBus = null;
+const SND = {
+  hit: ['impactPunch_medium_000', 'impactPunch_medium_001', 'impactPunch_medium_002', 'impactPunch_medium_003'], heavy: ['impactPunch_heavy_000', 'impactPunch_heavy_001', 'impactPunch_heavy_002', 'impactPunch_heavy_003'],
+  bone: ['impactWood_light_000', 'impactWood_light_001', 'impactWood_light_002', 'impactWood_light_003', 'impactPlank_medium_000', 'impactPlank_medium_001'],
+  glass: ['impactGlass_medium_000', 'impactGlass_medium_001', 'impactGlass_medium_002', 'impactGlass_medium_003', 'impactGlass_heavy_000', 'impactGlass_heavy_001'],
+  step: ['footstep_grass_000', 'footstep_grass_001', 'footstep_grass_002', 'footstep_grass_003'], metal: ['impactMetal_light_000', 'impactMetal_light_001', 'impactMetal_light_002', 'impactMetal_light_003'],
+  metalH: ['impactMetal_medium_000', 'impactMetal_medium_001', 'impactMetal_heavy_000'], soft: ['impactSoft_heavy_000', 'impactSoft_heavy_001'], land: ['impactSoft_medium_000'], mine: ['impactMining_000', 'impactMining_001'], bell: ['impactBell_heavy_000'],
+  chop: ['chop'], slice: ['knifeSlice', 'knifeSlice2'], knife: ['drawKnife1', 'drawKnife2', 'drawKnife3'], cloth: ['cloth1', 'cloth3'], coins: ['handleCoins'], page: ['bookFlip2'],
+  click: ['click_002'], select: ['select_002'], confirm: ['confirmation_002'], open: ['maximize_006'], error: ['error_004'], back: ['back_002'], power: ['powerUp2'], power2: ['powerUp7'], phaser: ['phaserUp3']
+};
+const sbuf = {}, slast = {}; let soundsLoading = false;
+function loadSounds() { if (!AC || soundsLoading) return; soundsLoading = true; [...new Set(Object.values(SND).flat())].forEach(n => fetch('s/' + n + '.ogg').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then(buf => sbuf[n] = buf).catch(() => { })); }
+function samp(key, vol = 1, rate = 1, jit = .08) {
+  if (!AC || muted) return false; const now = AC.currentTime; if (slast[key] && now - slast[key] < .035) return true;
+  const list = SND[key], n = list[Math.floor(Math.random() * list.length)], b = sbuf[n]; if (!b) return false; slast[key] = now;
+  const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = b; src.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * jit); g.gain.value = vol; src.connect(g).connect(sfxBus); src.start(); return true;
+}
+function ui(key, vol = .5) { initAudio(); samp(key, vol, 1, .02); }
+function initAudio() { try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .32; master.connect(AC.destination); sfxBus = AC.createGain(); sfxBus.connect(master); musicBus = AC.createGain(); musicBus.connect(master); applyVolumes(); loadSounds(); NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } }
+function tone(type, f0, f1, dur, vol, delay = 0) { const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(sfxBus); o.start(t); o.stop(t + dur + .02); }
+function noise(ft, f0, f1, dur, vol, q = 1, delay = 0) { const t = AC.currentTime + delay, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NB; f.type = ft; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f).connect(g).connect(sfxBus); s.start(t, Math.random() * .5); s.stop(t + dur + .02); }
 const SFX = {
   gun: () => { tone('sine', 1300, 500, .09, .12); noise('bandpass', 3000, 1200, .07, .15, 3); },
-  fire: () => noise('lowpass', 300, 2200, .3, .4), fboom: () => { noise('lowpass', 1600, 120, .5, .7); tone('sine', 110, 35, .35, .4); },
-  boom: () => { noise('lowpass', 2400, 60, .8, .9); tone('sine', 90, 25, .6, .55); },
+  fire: () => noise('lowpass', 300, 2200, .3, .4), fboom: () => { noise('lowpass', 1600, 120, .5, .6); tone('sine', 110, 35, .35, .35); samp('heavy', .6, .7); },
+  boom: () => { noise('lowpass', 2400, 60, .8, .85); tone('sine', 90, 25, .6, .5); samp('heavy', .9, .55); samp('mine', .5, .6); },
   volt: () => { noise('highpass', 5000, 1500, .3, .5, .7); tone('sawtooth', 1600, 120, .25, .14); noise('lowpass', 800, 60, .6, .45, 1, .05); },
-  zap: () => noise('highpass', 4200, 2500, .06, .1), splat: () => { tone('sine', 320, 70, .18, .3); noise('lowpass', 900, 150, .15, .25); },
-  ice: () => { tone('triangle', 2400, 1800, .2, .1); noise('highpass', 6000, 3000, .25, .2, 2); }, shatter: () => { for (let i = 0; i < 4; i++) tone('triangle', rand(2000, 4000), rand(800, 1500), .15, .08, i * .03); noise('highpass', 5000, 2000, .3, .3); },
-  wind: () => noise('bandpass', 300, 1400, 1.2, .35, 2), combo: () => [523, 659, 784, 1046].forEach((f, i) => tone('square', f, f, .12, .07, i * .05)),
-  hurt: () => tone('square', 220, 80, .22, .18), kill: () => { tone('triangle', 700, 180, .14, .12); noise('bandpass', 1800, 400, .1, .12, 2); },
-  dodge: () => noise('bandpass', 600, 2400, .2, .3, 1.2), jump: () => tone('sine', 300, 600, .12, .1), pick: () => tone('sine', 660, 1320, .18, .16),
+  zap: () => noise('highpass', 4200, 2500, .06, .1), splat: () => { if (!samp('soft', .9, .8)) { tone('sine', 320, 70, .18, .3); noise('lowpass', 900, 150, .15, .25); } },
+  ice: () => { tone('triangle', 2400, 1800, .2, .08); if (!samp('glass', .45, 1.3)) noise('highpass', 6000, 3000, .25, .2, 2); }, shatter: () => { if (!samp('glass', 1, .9)) { for (let i = 0; i < 4; i++) tone('triangle', rand(2000, 4000), rand(800, 1500), .15, .08, i * .03); noise('highpass', 5000, 2000, .3, .3); } },
+  wind: () => noise('bandpass', 300, 1400, 1.2, .35, 2), combo: () => { [523, 659, 784, 1046].forEach((f, i) => tone('square', f, f, .12, .06, i * .05)); samp('power2', .3, 1.2); },
+  hurt: () => { tone('square', 220, 80, .2, .12); samp('heavy', .8, 1.1); }, kill: () => { if (!samp('bone', .75, 1.1, .15)) { tone('triangle', 700, 180, .14, .12); noise('bandpass', 1800, 400, .1, .12, 2); } },
+  dodge: () => noise('bandpass', 600, 2400, .2, .3, 1.2), jump: () => tone('sine', 300, 600, .12, .1), pick: () => { if (!samp('power', .45)) tone('sine', 660, 1320, .18, .16); }, block: () => { if (!samp('metalH', .8)) noise('highpass', 4200, 2500, .06, .1); },
   wave: () => { tone('triangle', 392, 392, .18, .14); tone('triangle', 523, 523, .3, .14, .18); }, roar: () => { tone('sawtooth', 120, 50, .9, .25); noise('lowpass', 600, 100, .9, .4); },
-  eshot: () => noise('bandpass', 1500, 500, .1, .15, 2), knife: () => noise('highpass', 5000, 2500, .06, .14, 2), swish: () => noise('bandpass', 900, 2600, .14, .28, 1.5), thud: () => { tone('sine', 140, 50, .12, .35); noise('lowpass', 900, 200, .1, .3); }, slam: () => { noise('lowpass', 1200, 40, .7, .9); tone('sine', 70, 25, .6, .6); }
+  eshot: () => noise('bandpass', 1500, 500, .1, .15, 2), knife: () => { if (!samp('knife', .35, 1.5, .12)) noise('highpass', 5000, 2500, .06, .14, 2); }, swish: () => { noise('bandpass', 900, 2600, .14, .2, 1.5); samp(heroKey === 'barbarian' ? 'chop' : 'slice', .45, 1.1, .12); }, thud: () => { if (!samp('heavy', .8, 1, .12)) { tone('sine', 140, 50, .12, .35); noise('lowpass', 900, 200, .1, .3); } }, step: () => samp('step', .28, 1, .15), land: () => samp('land', .5), ehit: () => samp('hit', .3, 1.1, .15), metal: () => samp('metal', .45, 1, .1), slam: () => { noise('lowpass', 1200, 40, .7, .8); tone('sine', 70, 25, .6, .5); samp('mine', 1, .6); }
 };
 function sfx(n) { if (!AC || muted) return; try { SFX[n](); } catch (e) { } }
 
@@ -173,7 +198,7 @@ const PROG = [[0, 3, 7], [-2, 2, 5], [-4, 0, 3], [-5, -1, 2]];
 const MEL = [12, 15, 17, 19, 22, 24, 27];
 function startMusic() {
   if (!AC || music) return;
-  const g = AC.createGain(); g.gain.value = 0; g.connect(master);
+  const g = AC.createGain(); g.gain.value = 0; g.connect(musicBus);
   const delay = AC.createDelay(1); delay.delayTime.value = STEP * 3; const fb = AC.createGain(); fb.gain.value = .35; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
   delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(g);
   const dr = AC.createOscillator(), drf = AC.createBiquadFilter(), drg = AC.createGain(); dr.type = 'sawtooth'; dr.frequency.value = 55; drf.type = 'lowpass'; drf.frequency.value = 260; drg.gain.value = .05; dr.connect(drf).connect(drg).connect(g); dr.start();
@@ -219,7 +244,7 @@ function updNums(dt) {
 }
 function pop(id, text, col) { const b = $(id); b.textContent = text; if (col) b.style.color = col; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 function combo(id) {
-  const c = COMBOS[id]; score += 150; combos++; ult = Math.min(100, ult + 12); pop('combo', c.n, c.c); sfx('combo');
+  const c = COMBOS[id]; score += 150; combos++; if (stats) stats.combos[id] = (stats.combos[id] || 0) + 1; ult = Math.min(100, ult + 12); pop('combo', c.n, c.c); sfx('combo');
   const feed = $('feed'), li = document.createElement('div'); li.className = 'fi'; li.style.color = c.c; li.textContent = c.n; feed.prepend(li); while (feed.children.length > 5) feed.lastChild.remove(); setTimeout(() => li.classList.add('out'), 2600);
   if (!discovered.has(id)) { discovered.add(id); try { localStorage.setItem('poeira-grimorio', JSON.stringify([...discovered])); } catch (e) { } num(player.pos.clone().setY(3.2), 'Nova sinergia!', c.c, true); renderGrim(); }
 }
@@ -340,13 +365,13 @@ function applyElite(e, key) {
 
 /* ================= combat core ================= */
 function hit(e, amt, col, big = false) {
-  if (e.dead) return; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.elite === 'blind' && !big) { amt *= .45; col = '#c9c2d6'; } e.hp -= amt; e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40);
+  if (e.dead) return; const cat = COLCAT[col] || 'basic'; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.elite === 'blind' && !big) { amt *= .45; col = '#c9c2d6'; sfx('metal'); } else sfx('ehit'); if (stats && state === 'play') { stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; if (amt > stats.maxHit) stats.maxHit = amt; } e.hp -= amt; e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40);
   if (!e.T.boss && amt >= 12 && e.st !== 'attack' && e.st !== 'shoot' && e.frozen <= 0 && e.hitT <= 0) { e.hitT = .5; eplay(e, 'Hit_A', { once: true, force: true, speed: 1.6, fade: .05 }); e.st = 'hit'; e.stT = .32; }
   if (e.hp <= 0) killE(e);
 }
-function dot(e, amt, col) { if (e.dead) return; e.hp -= amt; e.dotAcc += amt; if (e.dotAcc >= 8) { num(chest(e).setY(e.T.chest + .7 * e.s), Math.round(e.dotAcc), col); e.dotAcc = 0; } if (e.hp <= 0) killE(e); }
+function dot(e, amt, col) { if (e.dead) return; if (stats && state === 'play') { const cat = COLCAT[col] || 'basic'; stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; } e.hp -= amt; e.dotAcc += amt; if (e.dotAcc >= 8) { num(chest(e).setY(e.T.chest + .7 * e.s), Math.round(e.dotAcc), col); e.dotAcc = 0; } if (e.hp <= 0) killE(e); }
 function killE(e) {
-  if (e.dead) return; e.dead = true; e.dying = 2.2; e.mixer.timeScale = 1; eplay(e, 'Death_C_Skeletons', { once: true, force: true, speed: 1.2, fade: .05 }); unfreeze(e);
+  if (e.dead) return; if (stats && state === 'play') { stats.kills[e.type] = (stats.kills[e.type] || 0) + 1; if (e.elite) stats.elites++; if (e.T.boss) stats.bosses++; } e.dead = true; e.dying = 2.2; e.mixer.timeScale = 1; eplay(e, 'Death_C_Skeletons', { once: true, force: true, speed: 1.2, fade: .05 }); unfreeze(e);
   const c = chest(e); burst(smoke, c, e.T.boss ? 60 : 18, [.95, .9, .78], 7, .22 * e.s, 1.1, { gr: -18, up: 4, dr: .8, tile: 3, spin: 8 });
   burst(add, c, 20, C.soul, 3, .35, 1.2, { up: 2.5, gr: 1, tile: 1 }); shock(c, C.soul, 1.6 * e.s, .3, 'sphere', { a: .6 });
   score += e.T.pts; sfx('kill'); if (Math.random() < (e.T.boss ? 1 : .12)) for (let i = 0; i < (e.T.boss ? 5 : 1); i++) spawnCandle(e.root.position.clone().add(new V3(rand(-2, 2), 0, rand(-2, 2))));
@@ -359,7 +384,7 @@ function killE(e) {
 }
 function hurtPlayer(d, from) {
   if (player.inv > 0 || state !== 'play' || player.dead) return;
-  if (heroKey === 'knight') { d *= .8; if (blocking) { d *= .25; hshot('Block_Hit', .3, 1.8); burst(add, player.pos.clone().setY(1.3).addScaledVector(new V3(Math.sin(yaw), 0, Math.cos(yaw)), .8), 16, C.gold, 5, .3, .3, { tile: 1 }); sfx('zap'); } }
+  if (heroKey === 'knight') { d *= .8; if (blocking) { d *= .25; hshot('Block_Hit', .3, 1.8); burst(add, player.pos.clone().setY(1.3).addScaledVector(new V3(Math.sin(yaw), 0, Math.cos(yaw)), .8), 16, C.gold, 5, .3, .3, { tile: 1 }); sfx('block'); } }
   player.hp -= d; player.inv = .55; hurt = 1; shake += .4; sfx('hurt');
   burst(add, player.pos.clone().setY(1.4), 14, C.blood, 4, .25, .4, { tile: 1 }); if (H.full <= 0) hshot('Hit_A', .35, 1.6);
   if (from) { const dx = player.pos.x - from.x, dz = player.pos.z - from.z, l = Math.hypot(dx, dz) || 1; player.pos.x += dx / l * .6; player.pos.z += dz / l * .6; }
@@ -687,9 +712,9 @@ function updPlayer(dt) {
     if (Math.random() < .6) add.emit(player.pos.x + rand(-.3, .3), rand(.5, 2), player.pos.z + rand(-.3, .3), 0, .2, 0, C.arcane, .5, .35, { a: .5 });
   } else if (mv.lengthSq() > 0) { const sp = (mz < -.1 ? 5.4 : 7.6) * (aiming ? .62 : 1) * (blocking ? .5 : 1) * (player.spinT > 0 ? .8 : 1) * (player.ground ? 1 : .9); player.pos.addScaledVector(mv, sp * dt); moving = true; }
   player.vy -= 30 * dt; player.pos.y += player.vy * dt;
-  if (player.pos.y <= 0) { player.pos.y = 0; if (!player.ground) { player.ground = true; player.landT = .2; if (!player.dead) hfull('Jump_Land', .22, { speed: 2, fade: .05 }); puff(player.pos.clone().setY(.15), 8, [.95, .75, .55], 3, .7, .5); } player.vy = 0; }
+  if (player.pos.y <= 0) { player.pos.y = 0; if (!player.ground) { player.ground = true; player.landT = .2; sfx('land'); if (!player.dead) hfull('Jump_Land', .22, { speed: 2, fade: .05 }); puff(player.pos.clone().setY(.15), 8, [.95, .75, .55], 3, .7, .5); } player.vy = 0; }
   collide(player.pos, .55);
-  if (moving && player.ground) { player.step -= dt; if (player.step <= 0) { player.step = .3; puff(player.pos.clone().setY(.12), 2, [.95, .75, .55], 1, .5, .5, { up: .6, a: .5 }); } }
+  if (moving && player.ground) { player.step -= dt; if (player.step <= 0) { player.step = .3; sfx('step'); puff(player.pos.clone().setY(.12), 2, [.95, .75, .55], 1, .5, .5, { up: .6, a: .5 }); } }
   if (player.pendingHit) { player.pendingHit.t -= dt; if (player.pendingHit.t <= 0) { meleeHit(player.pendingHit); player.pendingHit = null; } }
   if (player.spinT > 0) { player.spinT -= dt; player.spinTick -= dt; if (player.spinTick <= 0) { player.spinTick = .22; meleeHit({ range: 3.3, dmg: 13, kb: 7, col: HEROES.barbarian.col }, true); } if (Math.random() < .7) puff(player.pos.clone().setY(.3), 1, [.95, .75, .55], 5, 1, .5, { a: .6 }); }
   // facing
@@ -709,7 +734,7 @@ function updPlayer(dt) {
   if (Math.random() < .4) add.emit(hp.x, hp.y, hp.z, rand(-.2, .2), rand(.2, .6), rand(-.2, .2), H.orbCol, .18, .4, { a: .7, tile: 1 });
   H.root.visible = !(player.inv > 0 && player.dodgeT <= 0 && Math.floor(time * 30) % 2 === 0);
 }
-function die() { player.dead = true; blocking = false; hfull('Death_A', 99, { speed: 1, fade: .1 }); state = 'over'; firing = false; setTimeout(() => { try { document.exitPointerLock(); } catch (e) { } $('ovs').textContent = `${HEROES[heroKey].n} · onda ${wave} · ${score} pontos · ${combos} combos · +${runSouls} almas (total ${souls})`; renderMeta(); show('overov'); }, 1600); }
+function die() { player.dead = true; blocking = false; hfull('Death_A', 99, { speed: 1, fade: .1 }); state = 'over'; firing = false; setTimeout(() => { try { document.exitPointerLock(); } catch (e) { } showResults(); renderMeta(); show('overov'); }, 1600); }
 
 /* ================= enemy update ================= */
 function updEnemies(dt) {
@@ -865,7 +890,7 @@ function reset() {
   for (const p of pickups) scene.remove(p.g); pickups.length = 0; for (const t of teles) scene.remove(t.g); teles.length = 0;
   for (const pr of props) { scene.remove(pr.g); const i = colliders.indexOf(pr.col); if (i >= 0) colliders.splice(i, 1); } props.length = 0; propQ.length = 0; meteorQ.length = 0; ult = 0; for (const o of slashes) scene.remove(o.mesh); slashes.length = 0;
   if (curWorld !== 0) setWorld(0); runSouls = 0; blocking = false; player.spinT = 0; player.pendingHit = null;
-  S = freshS(); lvl = {}; picked = 0; slowmo = 0; H.lastEl = null; renderDons();
+  stats = newStats(); S = freshS(); lvl = {}; picked = 0; slowmo = 0; H.lastEl = null; renderDons();
   Object.assign(player, { hp: HEROES[heroKey].hp + 10 * (altar.vigor || 0), maxHp: HEROES[heroKey].hp + 10 * (altar.vigor || 0), shots: 0, inv: 0, dodgeT: 0, vy: 0, ground: true, dead: false, fireT: 0 }); player.pos.set(0, 0, 0); for (const k in cd) cd[k] = 0;
   S.cdMul = Math.pow(.95, altar.folego || 0); ult = altar.faisca ? 50 : 0; for (let i = 0; i < (altar.bencao || 0); i++) { const o = pickOffer(1); if (o.length) { lvl[o[0].id] = (lvl[o[0].id] || 0) + 1; o[0].f(); } } renderDons();
   score = 0; combos = 0; wave = 0; toSpawn = []; between = 1.5; yaw = -2.4; pitch = -.12; firing = false; aiming = false; H.full = 0; H.shot = 0; $('feed').innerHTML = '';
@@ -880,11 +905,11 @@ function openPick() {
   $('pkw').textContent = wave; $('reroll').classList.toggle('hide', !altar.sorte || rerolled);
   $('cards').innerHTML = offer.map((u, i) => { const l = lvl[u.id] || 0; return `<button class="ucard" data-i="${i}" style="--c:${UCOL[u.el]}"><span class="ut">${UTAG[u.el]}</span><strong>${u.n}</strong><em>${u.d}</em><span class="ul">${u.max > 1 ? `Nível ${l + 1} de ${u.max}` : 'Único'}</span><kbd>${i + 1}</kbd></button>`; }).join('');
   $('cards').querySelectorAll('.ucard').forEach(b => b.addEventListener('click', () => choose(+b.dataset.i)));
-  show('pickov'); sfx('wave');
+  show('pickov'); sfx('wave'); samp('open', .4);
 }
 function choose(i) {
   const u = offer[i]; if (!u || state !== 'pick') return; lvl[u.id] = (lvl[u.id] || 0) + 1; u.f(); picked = wave; between = 1.6; rerolled = false;
-  hide('pickov'); state = 'play'; lockGrace = performance.now(); lock(); sfx('combo'); renderDons();
+  hide('pickov'); state = 'play'; lockGrace = performance.now(); lock(); sfx('combo'); samp('confirm', .5); renderDons();
   num(player.pos.clone().setY(3), u.n, UCOL[u.el], true); burst(add, player.pos.clone().setY(1.2), 40, C.gold, 6, .4, .7, { up: 2, tile: 1 });
 }
 function renderDons() {
@@ -1026,12 +1051,12 @@ function curseBlast(p) {
 function gainSouls(n, p) { const g = Math.max(1, Math.round(n * (1 + .2 * (altar.ganancia || 0)))); souls += g; runSouls += g; saveMeta(); if (p) burst(add, p, 4 + g, [.6, 2, 2.8], 3, .25, .8, { up: 2.5, tile: 1 }); }
 function renderMeta() {
   document.querySelectorAll('.soulc').forEach(el => el.textContent = souls);
-  $('heroes').innerHTML = Object.entries(HEROES).map(([k, D]) => `<button class="hcard${k === heroKey ? ' on' : ''}" data-k="${k}" style="--c:${D.col}"><strong>${D.n}</strong><span class="role">${D.role} · ${D.hp} de vida</span><em>${D.d}</em><span class="hl" id="hl-${k}"></span></button>`).join('');
+  $('heroes').innerHTML = Object.entries(HEROES).map(([k, D]) => `<button class="hcard${k === heroKey ? ' on' : ''}" data-k="${k}" style="--c:${D.col}"><strong>${D.n}</strong><span class="role">${D.role} · ${D.hp} de vida</span><em>${D.d}</em>${records[k] ? `<span class="role">Recorde: onda ${records[k].wave}</span>` : ''}<span class="hl" id="hl-${k}"></span></button>`).join('');
   $('heroes').querySelectorAll('.hcard').forEach(b => b.addEventListener('click', () => selectHero(b.dataset.k)));
   $('altarl').innerHTML = ALTAR.map(a => { const l = altar[a.id] || 0, mx = l >= a.max, c = mx ? 0 : a.cost(l); return `<li><div><strong>${a.n}</strong><em>${a.d}</em><span class="pips">${'<i class="on"></i>'.repeat(l)}${'<i></i>'.repeat(a.max - l)}</span></div><button class="buy" data-id="${a.id}" ${mx || souls < c ? 'disabled' : ''}>${mx ? 'Completo' : c + ' almas'}</button></li>`; }).join('');
   $('altarl').querySelectorAll('.buy').forEach(b => b.addEventListener('click', () => buy(b.dataset.id)));
 }
-function buy(id) { const a = ALTAR.find(x => x.id === id), l = altar[id] || 0; if (l >= a.max) return; const c = a.cost(l); if (souls < c) return; souls -= c; altar[id] = l + 1; saveMeta(); initAudio(); sfx('pick'); renderMeta(); }
+function buy(id) { const a = ALTAR.find(x => x.id === id), l = altar[id] || 0; if (l >= a.max) return; const c = a.cost(l); if (souls < c) { ui('error'); return; } souls -= c; altar[id] = l + 1; saveMeta(); ui('coins', .7); renderMeta(); }
 let heroLoading = false;
 async function selectHero(k) {
   if (heroLoading || !HEROES[k] || state !== 'menu') return; if (k === heroKey && H) return;
@@ -1040,13 +1065,55 @@ async function selectHero(k) {
   catch (e) { const el = $('hl-' + k); if (el) el.textContent = 'Falhou, tente de novo'; }
   heroLoading = false; $('play').disabled = false; renderMeta();
 }
-document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); document.querySelectorAll('.tabp').forEach(p => p.classList.toggle('hide', p.id !== t.dataset.t)); }));
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { ui('page', .6); document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); document.querySelectorAll('.tabp').forEach(p => p.classList.toggle('hide', p.id !== t.dataset.t)); }));
 $('reroll').addEventListener('click', () => { if (state !== 'pick' || rerolled) return; rerolled = true; openPick(); });
 function lock() { try { const r = renderer.domElement.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
 function start() { initAudio(); startMusic(); document.body.classList.remove('menu'); hide('menu'); hide('overov'); reset(); state = 'play'; lock(); }
 function pause() { if (state !== 'play') return; state = 'pause'; firing = false; aiming = false; show('pauseov'); }
 function resume() { hide('pauseov'); state = 'play'; lock(); }
-$('play').addEventListener('click', start); $('again').addEventListener('click', start); $('resume').addEventListener('click', resume);
+$('play').addEventListener('click', () => { ui('confirm'); start(); }); $('again').addEventListener('click', () => { ui('confirm'); start(); }); $('resume').addEventListener('click', () => { ui('click'); resume(); });
+$('tomenu').addEventListener('click', () => { ui('back'); toMenu(); }); $('quit').addEventListener('click', () => { ui('back'); toMenu(); });
+document.addEventListener('pointerdown', () => initAudio(), { once: true });
+function toMenu() {
+  hide('overov'); hide('pauseov'); hide('pickov'); try { document.exitPointerLock(); } catch (e) { }
+  reset(); state = 'menu'; document.body.classList.add('menu'); show('menu'); setupHero(heroKey); renderMeta();
+}
+/* ---------- opções ---------- */
+function applyVolumes() { if (sfxBus) sfxBus.gain.value = opts.sfx; if (musicBus) musicBus.gain.value = opts.music; }
+function applyQuality() {
+  const q = opts.quality; DPR = q === 'alta' ? Math.min(window.devicePixelRatio || 1, 1.25) : q === 'media' ? 1 : .75; renderer.setPixelRatio(DPR);
+  sun.castShadow = q !== 'baixa'; const ms = q === 'alta' ? 2048 : 1024; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  bloom.enabled = q !== 'baixa'; setDensity(q === 'alta' ? 1 : q === 'media' ? .7 : .45); resize();
+}
+function applyOpts() { applyVolumes(); applyQuality(); $('fps').classList.toggle('hide', !opts.fps); }
+function renderOpts() {
+  const pct = v => Math.round(v * 100) + '%';
+  const html = `<div class="orow"><label>Sensibilidade do mouse <b>${opts.sens.toFixed(2)}×</b></label><input type="range" data-o="sens" min="0.3" max="2.5" step="0.05" value="${opts.sens}"></div>
+<div class="orow"><label>Música <b>${pct(opts.music)}</b></label><input type="range" data-o="music" min="0" max="1" step="0.05" value="${opts.music}"></div>
+<div class="orow"><label>Efeitos sonoros <b>${pct(opts.sfx)}</b></label><input type="range" data-o="sfx" min="0" max="1" step="0.05" value="${opts.sfx}"></div>
+<div class="orow"><label>Qualidade gráfica</label><div class="seg">${[['alta', 'Alta'], ['media', 'Média'], ['baixa', 'Baixa']].map(([k, n]) => `<button data-q="${k}" class="${opts.quality === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+<div class="orow chk"><label><input type="checkbox" data-o="invert" ${opts.invert ? 'checked' : ''}> Inverter eixo vertical</label><label><input type="checkbox" data-o="fps" ${opts.fps ? 'checked' : ''}> Mostrar FPS</label></div>`;
+  document.querySelectorAll('.opts').forEach(el => el.innerHTML = html);
+}
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.o; if (!k || e.target.type !== 'range') return; opts[k] = +e.target.value; saveOpts(); applyVolumes(); const b = e.target.parentElement.querySelector('b'); if (b) b.textContent = k === 'sens' ? opts.sens.toFixed(2) + '×' : Math.round(opts[k] * 100) + '%'; });
+document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.o; if (!k) return; if (e.target.type === 'checkbox') { opts[k] = e.target.checked; saveOpts(); applyOpts(); renderOpts(); ui('click'); } else if (e.target.type === 'range') renderOpts(); });
+document.addEventListener('click', e => { const q = e.target.closest && e.target.closest('[data-q]'); if (!q) return; opts.quality = q.dataset.q; saveOpts(); applyOpts(); renderOpts(); ui('select'); });
+/* ---------- resultado ---------- */
+const DCAT = { basic: ['Ataque básico', '#d6b4ff'], fire: ['Brasa', '#ff9a3d'], volt: ['Trovão', '#6fe3ff'], tar: ['Piche', '#c48cff'], ice: ['Geada', '#a8e6ff'], wind: ['Vendaval', '#9dffc8'], combo: ['Sinergias', '#ff7cf5'] };
+const TNAME = { minion: 'Lacaios', warrior: 'Guerreiros', rogue: 'Besteiros', mage: 'Magos', boss: 'Xerife', witch: 'Bruxa' };
+function showResults() {
+  const st = stats || newStats(), D = HEROES[heroKey], rec = records[heroKey] || { wave: 0, score: 0 }, isRec = wave > rec.wave || (wave === rec.wave && score > rec.score);
+  if (isRec) { records[heroKey] = { wave, score }; try { localStorage.setItem('poeira-recordes', JSON.stringify(records)); } catch (e) { } }
+  const kills = Object.values(st.kills).reduce((a, b) => a + b, 0), mm = Math.floor(st.t / 60), ss = Math.floor(st.t % 60);
+  const dm = Object.entries(st.dmg).sort((a, b) => b[1] - a[1]), tot = dm.reduce((a, b) => a + b[1], 0) || 1, top = dm.length ? dm[0][1] : 1;
+  const topC = Object.entries(st.combos).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  $('ovs').innerHTML = `${esc(D.n)} · ${world.worlds[curWorld].name}${isRec ? ' <span class="rec">Novo recorde!</span>' : ` · recorde: onda ${rec.wave}`}`;
+  $('rstats').innerHTML = [['Onda', wave], ['Tempo', `${mm}:${String(ss).padStart(2, '0')}`], ['Pontos', score], ['Abates', kills], ['Elites', st.elites], ['Chefes', st.bosses], ['Sinergias', combos], ['Maior golpe', Math.round(st.maxHit)], ['Almas', '+' + runSouls]].map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+  $('rdmg').innerHTML = dm.length ? dm.map(([k, v]) => { const c = DCAT[k] || [k, '#fff']; return `<div class="bar"><span>${c[0]}</span><i style="--w:${(v / top * 100).toFixed(1)}%;--c:${c[1]}"></i><b>${Math.round(v / tot * 100)}%</b></div>`; }).join('') : '<p class="note">Nenhum dano causado.</p>';
+  $('rcombo').innerHTML = topC.length ? topC.map(([k, v]) => `<span class="don" style="--c:${COMBOS[k].c}">${COMBOS[k].n} ×${v}</span>`).join('') : '<span class="note">Nenhuma sinergia nesta partida. Tente misturar dois poderes no mesmo alvo.</span>';
+  $('rkills').textContent = Object.entries(st.kills).map(([k, v]) => `${TNAME[k] || k} ${v}`).join(' · ');
+}
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); if (keys.has(k) && k !== 'escape') { if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); return; } keys.add(k); if (k === 'm') muted = !muted;
   if (state === 'play') { for (const el in EL) if (EL[el].key === k) cast(el); if (k === 'shift') dodge(); if (k === ' ') jump(); if (k === 'x') ultimate(); if (k === 'p' || k === 'escape') pause(); }
@@ -1057,21 +1124,21 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => { keys.clear(); firing = false; aiming = false; blocking = false; });
 renderer.domElement.addEventListener('mousedown', e => { if (state !== 'play') return; if (!document.pointerLockElement) lock(); if (e.button === 0) firing = true; if (e.button === 2) altAction(); });
 addEventListener('mouseup', e => { if (e.button === 0) firing = false; if (e.button === 2) { aiming = false; blocking = false; } });
-addEventListener('mousemove', e => { if (state !== 'play') return; const s = aiming ? .0015 : .0023; yaw -= e.movementX * s; pitch = clamp(pitch - e.movementY * s, -.6, .55); });
+addEventListener('mousemove', e => { if (state !== 'play') return; const s = (aiming ? .0015 : .0023) * opts.sens; yaw -= e.movementX * s; pitch = clamp(pitch - e.movementY * s * (opts.invert ? -1 : 1), -.6, .55); });
 addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) hadLock = true; else if (state === 'play' && hadLock && performance.now() - lockGrace > 700) pause(); });
 function resize() {
-  const w = innerWidth, h = innerHeight; renderer.setSize(w, h); composer.setPixelRatio(DPR); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(DPR); renderer.setSize(w, h); composer.setPixelRatio(DPR); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
   res.set(w * DPR, h * DPR); setScale(h * DPR / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
 }
 addEventListener('resize', resize); resize();
 
-let last = performance.now();
+let last = performance.now(), fpsN = 0, fpsT = 0;
 function frame(now) {
   requestAnimationFrame(frame); const raw = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; let dt = raw;
   if (freeze > 0) { freeze -= raw; dt *= .08; } else if (slowmo > 0) { slowmo -= raw; dt *= .3; } if (state === 'pause') dt = 0; time += dt;
   if (H) {
-    if (state === 'play') { updPlayer(dt); updCam(raw); computeAim(); if (firing && cd.gun <= 0 && !player.dead && !(player.spinT > 0)) attack(); updSlashes(dt); updProjs(dt); updZones(dt); updTornados(dt); updEnemies(dt); updPickups(dt); updTeles(dt); updMeteors(dt); updProps(dt); updWaves(dt); hud(); }
+    if (state === 'play') { updPlayer(dt); updCam(raw); computeAim(); if (firing && cd.gun <= 0 && !player.dead && !(player.spinT > 0)) attack(); updSlashes(dt); updProjs(dt); updZones(dt); updTornados(dt); updEnemies(dt); updPickups(dt); updTeles(dt); updMeteors(dt); updProps(dt); updWaves(dt); hud(); if (stats) stats.t += dt; }
     else if (state === 'menu') { menuDemo(dt); updCam(raw); updZones(dt); updProps(dt); }
     else if (state === 'over') { updPlayer(dt); updCam(raw); updProjs(dt); updZones(dt); updTornados(dt); updEnemies(dt); updTeles(dt); }
     else updCam(0);
@@ -1082,12 +1149,13 @@ function frame(now) {
   post.uniforms.hurt.value = hurt; post.uniforms.wflash.value = wflash;
   sun.position.copy(player.pos).addScaledVector(lightDir, 70); sun.target.position.copy(player.pos); world.setSkyPos(camera.position);
   updMusic(); updNums(raw); composer.render();
+  if (opts.fps) { fpsN++; fpsT += raw; if (fpsT >= .5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; } }
 }
 requestAnimationFrame(frame);
 
 loadAll().then(g => {
   assets = { heroes: {} }; for (const k of ['minion', 'warrior', 'rogue', 'mage']) assets[k] = prepChar(g[k]); assets.heroes[heroKey] = prepChar(g.hero);
   for (const k of ['axe', 'blade', 'crossbow', 'staff', 'shield']) assets[k] = prepProp(g[k]);
-  setupHero(heroKey); state = 'menu'; renderMeta();
+  setupHero(heroKey); state = 'menu'; renderMeta(); renderOpts(); applyOpts();
   if (location.hash === '#dbg') window.__p = { selectHero, setWorld, altAction, get blocking() { return blocking; }, placeProps, props, fillUlt: () => ult = 100, ultimate, openPick, choose, S: () => S, spawnEnemy, player, enemies, zones, cast, set yaw(v) { yaw = v; }, set pitch(v) { pitch = v; }, freezeE, applyEl, get state() { return state; } }; hide('loading'); $('play').disabled = false;
 }).catch(err => { $('loadt').textContent = 'Não consegui carregar os personagens. Recarregue a página.'; console.error(err); $('loadt').textContent += ' (' + (err && err.message || err) + ')'; });
