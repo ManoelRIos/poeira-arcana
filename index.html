@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poeira Arcana</title>
+<meta name="claude:search" content="Protótipo jogável de ação em terceira pessoa no navegador: um mago enfrenta ondas de esqueletos e um chefe num deserto ao pôr do sol, combinando cinco poderes (brasa, trovão, piche, geada e vendaval) para descobrir onze sinergias. Visual cartoon vibrante com personagens 3D animados, contorno, bloom e efeitos de magia. Lembra Far Far West e Magicka.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fff6ea;--dim:#e9c9d6;--line:#2b1424;--panel:#4a2346;--panel2:#3a1a3a;--fire:#ff9a3d;--volt:#6fe3ff;--tar:#c48cff;--ice:#a8e6ff;--wind:#9dffc8;--gold:#ffd27a;--arc:#d6b4ff;--blood:#ff4d6d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#2b1424;color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+h1,h2,.lil{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;letter-spacing:.01em}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.hide{display:none!important}
+.stroke{text-shadow:3px 3px 0 var(--line),-2px -2px 0 var(--line),2px -2px 0 var(--line),-2px 2px 0 var(--line),0 3px 0 var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="menu">
+
+<style>
+#view canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+body.menu #hud{display:none}
+#top{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+#hpw{display:flex;align-items:center;gap:8px;width:min(330px,46vw)}
+#heart{width:44px;height:44px;flex:none;filter:drop-shadow(0 3px 0 var(--line))}
+#hpcol{flex:1}
+#hpcol small{display:flex;justify-content:space-between;font-weight:900;font-size:14px}
+#hpb{height:20px;border:3px solid var(--line);border-radius:12px;background:#5a2a48;overflow:hidden;box-shadow:0 3px 0 var(--line)}
+#hpf{height:100%;width:100%;background:linear-gradient(#ff9aa8 0 30%,#ff4d6d 30% 75%,#d62f55 75%);border-radius:9px;transition:width .15s}
+#stats{text-align:right;font-weight:800;font-size:14px;color:var(--dim)}
+#stats b{display:block;font-family:"Lilita One";font-weight:400;font-size:34px;line-height:1;color:var(--gold)}
+#bossbar{position:absolute;top:16px;left:50%;transform:translateX(-50%);width:min(520px,60vw);text-align:center}
+#bossbar span{font-family:"Lilita One";font-size:22px;color:#ff8a8a}
+#bossb{height:18px;border:3px solid var(--line);border-radius:10px;background:#3a1420;overflow:hidden;box-shadow:0 3px 0 var(--line)}
+#bossf{height:100%;background:linear-gradient(#ff8a5a 0 35%,#e0303a 35%)}
+#cross{position:absolute;left:50%;top:50%;width:28px;height:28px;transform:translate(-50%,-50%);transition:width .12s,height .12s}
+#cross i{position:absolute;background:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--line)}
+#cross i:nth-child(1){left:12px;top:0;width:4px;height:8px}#cross i:nth-child(2){left:12px;bottom:0;width:4px;height:8px}
+#cross i:nth-child(3){top:12px;left:0;height:4px;width:8px}#cross i:nth-child(4){top:12px;right:0;height:4px;width:8px}
+#cross.on i{background:var(--blood)}#cross.aim{width:20px;height:20px}#cross.aim i:nth-child(1),#cross.aim i:nth-child(2){left:8px}#cross.aim i:nth-child(3),#cross.aim i:nth-child(4){top:8px}
+#slots{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;align-items:flex-end}
+.slot{position:relative;width:70px;height:76px;border:3px solid var(--line);border-radius:16px;background:linear-gradient(var(--panel),var(--panel2));box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:var(--c)}
+.slot.sm{width:58px;height:62px}
+.slot svg{width:32px;height:32px;filter:drop-shadow(0 2px 0 var(--line))}
+.slot b{position:absolute;top:2px;left:7px;font-family:"Lilita One";font-weight:400;font-size:13px;color:var(--ink);text-shadow:0 2px 0 var(--line)}
+.slot span{font-size:12px;font-weight:900;color:var(--ink);margin-top:1px}
+.slot i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(20,6,20,.68)}
+.slot.ult{width:78px;height:84px;--c:var(--gold)}.slot.ult i{background:rgba(20,6,20,.78)}
+.slot.ult.full{animation:ultp .8s ease-in-out infinite alternate;border-color:var(--gold)}
+@keyframes ultp{from{box-shadow:0 4px 0 var(--line),0 0 10px rgba(255,210,122,.4)}to{box-shadow:0 4px 0 var(--line),0 0 30px rgba(255,210,122,.95);transform:translateY(-3px)}}
+.slot.ready{border-color:color-mix(in srgb,var(--c) 55%,var(--line));box-shadow:0 4px 0 var(--line),0 0 16px color-mix(in srgb,var(--c) 50%,transparent)}
+#combo{position:absolute;left:0;right:0;top:22%;text-align:center;font-family:"Lilita One";font-size:clamp(38px,6.5vw,76px);opacity:0;transform-origin:center}
+#combo.pop{animation:pop 1.6s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes pop{0%{opacity:0;transform:scale(2.2) rotate(-6deg)}12%{opacity:1;transform:scale(1) rotate(-3deg)}70%{opacity:1;transform:scale(1) rotate(-3deg)}100%{opacity:0;transform:translateY(-20px) rotate(-3deg)}}
+#wavebn{position:absolute;left:0;right:0;top:36%;text-align:center;font-family:"Lilita One";font-size:clamp(30px,4.5vw,54px);opacity:0}
+#wavebn.pop{animation:pop 2.4s cubic-bezier(.2,1.6,.4,1) forwards}
+#feed{position:absolute;right:16px;top:110px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.fi{font-family:"Lilita One";font-size:19px;transition:opacity .6s,transform .6s}.fi.out{opacity:0;transform:translateX(20px)}
+#nums{position:absolute;inset:0;overflow:hidden}
+.num{position:absolute;left:0;top:0;font-family:"Lilita One";font-size:22px;white-space:nowrap;will-change:transform;text-shadow:2px 2px 0 var(--line),-1px -1px 0 var(--line),1px -1px 0 var(--line),-1px 1px 0 var(--line)}
+.num.big{font-size:30px}
+#tip{position:absolute;left:16px;bottom:16px;font-size:13px;font-weight:800;color:var(--dim);text-shadow:0 2px 0 var(--line);line-height:1.5}
+@media(max-width:820px){.slot{width:54px;height:60px}.slot span{display:none}#tip,#feed{display:none}}
+</style>
+<div id="view"></div>
+<div id="hud">
+  <div id="top">
+    <div id="hpw">
+      <svg id="heart" viewBox="0 0 32 32"><path d="M16 29 4 17C0 13 1 6 7 5c4-.6 6.5 1.8 9 5 2.5-3.2 5-5.6 9-5 6 1 7 8 3 12z" fill="#ff4d6d" stroke="#2b1424" stroke-width="2.5"/><path d="M8 9c-2 1-2.5 3-2 5" stroke="#ffc2cc" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+      <div id="hpcol"><small class="stroke"><span>Vida</span><span id="hpt">100</span></small><div id="hpb"><div id="hpf"></div></div></div>
+    </div>
+    <div id="stats" class="stroke">Onda <b id="wavet">0</b>Pontos <span id="score">0</span> · Combos <span id="combos">0</span><br>Almas <span id="souls">0</span></div>
+  </div>
+  <div id="bossbar" class="hide"><span class="stroke" id="bossn">Xerife Ossudo</span><div id="bossb"><div id="bossf"></div></div></div>
+  <div id="cross"><i></i><i></i><i></i><i></i></div>
+  <div id="combo" class="stroke"></div>
+  <div id="wavebn" class="stroke"></div>
+  <div id="feed"></div>
+  <div id="nums"></div>
+  <div id="slots">
+    <div class="slot sm" id="s-gun" style="--c:var(--arc)"><b>LMB</b><svg viewBox="0 0 32 32"><path d="M6 26 22 10" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M24 3l1.6 3.4L29 8l-3.4 1.6L24 13l-1.6-3.4L19 8l3.4-1.6z" fill="#fff"/></svg><span>Ataque</span><i></i></div>
+    <div class="slot sm" id="s-alt" style="--c:var(--ice)"><b>Dir.</b><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="16" cy="16" r="3.5" fill="currentColor"/></svg><span>Mira</span><i></i></div>
+    <div class="slot" id="s-fire" style="--c:var(--fire)"><b>Q</b><svg viewBox="0 0 32 32"><path d="M16 3c2 6 9 9 9 17a9 9 0 0 1-18 0c0-5 3-7 4-11 1 3 3 4 3 4 0-4 0-7 2-10z" fill="currentColor" stroke="#2b1424" stroke-width="2"/><path d="M16 17c2 3 4 4 4 7a4 4 0 0 1-8 0c0-2 2-4 4-7z" fill="#ffe08a"/></svg><span>Brasa</span><i></i></div>
+    <div class="slot" id="s-volt" style="--c:var(--volt)"><b>E</b><svg viewBox="0 0 32 32"><path d="M19 2 7 18h8l-3 12 13-17h-8z" fill="currentColor" stroke="#2b1424" stroke-width="2" stroke-linejoin="round"/></svg><span>Trovão</span><i></i></div>
+    <div class="slot" id="s-tar" style="--c:var(--tar)"><b>R</b><svg viewBox="0 0 32 32"><path d="M16 3c4 7 10 12 10 18a10 10 0 0 1-20 0c0-6 6-11 10-18z" fill="currentColor" stroke="#2b1424" stroke-width="2"/><circle cx="12" cy="21" r="3" fill="#fff" opacity=".7"/></svg><span>Piche</span><i></i></div>
+    <div class="slot" id="s-ice" style="--c:var(--ice)"><b>F</b><svg viewBox="0 0 32 32"><g stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M16 3v26M5 9.5l22 13M5 22.5l22-13"/></g><g stroke="#2b1424" stroke-width="1.2" fill="none"><circle cx="16" cy="16" r="3" fill="#fff"/></g></svg><span>Geada</span><i></i></div>
+    <div class="slot" id="s-wind" style="--c:var(--wind)"><b>C</b><svg viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M5 8h18"/><path d="M8 14h14"/><path d="M11 20h9"/><path d="M14 26h4"/></g></svg><span>Vendaval</span><i></i></div>
+    <div class="slot ult" id="s-ult" style="--c:var(--gold)"><b>X</b><svg viewBox="0 0 32 32"><path d="M16 2l3.5 8.5L28 12l-6.5 6 2 9L16 22.5 8.5 27l2-9L4 12l8.5-1.5z" fill="currentColor" stroke="#2b1424" stroke-width="2" stroke-linejoin="round"/></svg><span>0%</span><i></i></div>
+    <div class="slot sm" id="s-dodge" style="--c:var(--gold)"><b>Shift</b><svg viewBox="0 0 32 32"><path d="M5 22c6-12 14-14 22-12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M22 5l6 5-7 4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Esquiva</span><i></i></div>
+  </div>
+  <div id="tip">Espaço pula · botão direito mira<br>P pausa · M som</div>
+</div>
+
+<style>
+.card{width:min(940px,100%);max-height:100%;overflow:auto;background:linear-gradient(170deg,#5a2a52,#3a1838 70%);border:4px solid var(--line);border-radius:26px;box-shadow:0 8px 0 var(--line),inset 0 3px 0 rgba(255,255,255,.12);padding:clamp(18px,3.5vw,34px)}
+.card h1{margin:0;font-size:clamp(42px,6.5vw,66px);line-height:1;color:var(--gold);transform:rotate(-2deg);transform-origin:left}
+.card .sub{margin:6px 0 16px;color:var(--dim);font-size:17px;font-weight:700;max-width:60ch}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:22px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.card h2{font-size:22px;margin:0 0 10px;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline}
+.card h2 small{font-family:Nunito;font-weight:900;font-size:14px;color:var(--gold)}
+.ctl{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.ctl li{display:flex;gap:10px;align-items:center;font-size:15px}
+kbd{font-family:"Lilita One";font-size:15px;min-width:52px;text-align:center;padding:3px 7px;background:#2b1424;border-radius:9px;box-shadow:0 3px 0 #170a14;color:var(--gold)}
+.grim{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.grim li{display:grid;gap:0;padding:6px 10px;background:rgba(20,6,20,.45);border-radius:12px;border:2px solid transparent}
+.grim li.on{border-color:color-mix(in srgb,var(--c) 70%,transparent);background:color-mix(in srgb,var(--c) 14%,rgba(20,6,20,.5))}
+.grim strong{font-family:"Lilita One";font-weight:400;font-size:16px;color:#8a6a86}.grim li.on strong{color:var(--c)}
+.grim em{font-style:normal;font-size:13px;color:var(--dim)}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}.head .go{margin-top:6px}
+.go{margin-top:22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+button{font-family:"Lilita One";font-size:28px;padding:10px 40px;min-height:56px;cursor:pointer;color:#3a1408;background:linear-gradient(#ffc06a,#ff8a3d);border:4px solid var(--line);border-radius:18px;box-shadow:0 6px 0 var(--line),inset 0 3px 0 rgba(255,255,255,.45);transition:transform .08s}
+button:hover{filter:brightness(1.08)}button:active{transform:translateY(4px);box-shadow:0 2px 0 var(--line)}
+button:disabled{filter:grayscale(.8) brightness(.7);cursor:wait}
+button:focus-visible{outline:4px solid var(--volt);outline-offset:3px}
+.note{font-size:13px;color:var(--dim);font-weight:700}
+#loading{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);width:min(420px,80vw);z-index:30;text-align:center}
+#loadb{height:14px;border:3px solid var(--line);border-radius:9px;background:#3a1838;overflow:hidden}
+#loadf{height:100%;width:0;background:linear-gradient(90deg,var(--tar),var(--volt));transition:width .2s}
+#loadt{font-size:13px;font-weight:800;color:var(--dim);margin-top:6px;text-shadow:0 2px 0 var(--line)}
+</style>
+<style>
+#menu{justify-content:flex-start;padding-left:clamp(16px,4vw,56px)}
+#menu .card{width:min(640px,100%)}
+@media(max-width:900px){#menu{justify-content:center;padding-left:16px}}
+.soul{display:inline-flex;align-items:center;gap:6px;font-family:"Lilita One";font-size:20px;color:#9fe8ff;text-shadow:0 2px 0 var(--line)}
+.soul svg{width:20px;height:20px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 14px}
+.tab{font-family:"Lilita One";font-size:17px;padding:6px 14px;min-height:40px;background:#2b1424;color:var(--dim);border:3px solid var(--line);border-radius:12px;box-shadow:0 3px 0 var(--line)}
+.tab.on{background:var(--gold);color:#2b1424}.tab small{font-family:Nunito;font-weight:900;font-size:12px}
+.tabp{min-height:240px;max-height:calc(100vh - 330px);overflow:auto;padding-right:4px}
+#heroes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hcard{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;font-family:Nunito,sans-serif;font-size:14px;padding:12px 14px;min-height:0;color:var(--ink);background:linear-gradient(170deg,color-mix(in srgb,var(--c) 16%,#4a2346),#2e1430);border:3px solid var(--line);border-radius:16px;box-shadow:0 4px 0 var(--line)}
+.hcard strong{font-family:"Lilita One";font-weight:400;font-size:22px;color:var(--c);text-shadow:0 2px 0 var(--line)}
+.hcard .role{font-weight:900;font-size:12px;color:var(--dim)}.hcard em{font-style:normal;font-weight:700}
+.hcard .hl{font-weight:900;font-size:12px;color:var(--gold)}
+.hcard.on{box-shadow:0 4px 0 var(--line),inset 0 0 0 3px var(--c);transform:translateY(-2px)}
+.hcard.on .hl:empty::after{content:'Selecionado';color:var(--c)}
+#altarl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#altarl li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 12px;background:rgba(20,6,20,.45);border-radius:12px}
+#altarl strong{font-family:"Lilita One";font-weight:400;font-size:17px;color:var(--ink)}#altarl em{display:block;font-style:normal;font-size:13px;color:var(--dim)}
+.pips{display:flex;gap:4px;margin-top:4px}.pips i{width:14px;height:6px;border-radius:3px;background:#5a2a48}.pips i.on{background:#9fe8ff}
+.buy{font-family:"Lilita One";font-size:15px;padding:6px 12px;min-height:40px;flex:none;color:#10243a;background:linear-gradient(#bff0ff,#6fd0ff);border:3px solid var(--line);border-radius:12px;box-shadow:0 3px 0 var(--line)}
+#fade{position:fixed;inset:0;background:#0e0814;opacity:0;pointer-events:none;z-index:15;transition:opacity .55s}#fade.on{opacity:1}
+</style>
+<div class="ov" id="menu">
+  <div class="card">
+    <div class="head"><h1 class="stroke">Poeira Arcana</h1><div class="go"><span class="soul" title="Almas"><svg viewBox="0 0 24 24"><path d="M12 2c4 5 7 8 7 12a7 7 0 0 1-14 0c0-4 3-7 7-12z" fill="#9fe8ff" stroke="#2b1424" stroke-width="2"/></svg><span class="soulc">0</span></span><button id="play" disabled>Jogar</button></div></div>
+    <p class="sub">Escolha seu herói, misture cinco poderes e sobreviva às ondas. A cada 5 ondas a arena muda e um chefe aparece.</p>
+    <div class="tabs"><button class="tab on" data-t="t-heroi">Herói</button><button class="tab" data-t="t-altar">Altar</button><button class="tab" data-t="t-grim">Grimório <small class="gcount"></small></button><button class="tab" data-t="t-ctl">Controles</button></div>
+    <section class="tabp" id="t-heroi"><div id="heroes"></div></section>
+    <section class="tabp hide" id="t-altar"><p class="note" style="margin:0 0 10px">Gaste as almas dos esqueletos em melhorias permanentes.</p><ul id="altarl"></ul></section>
+    <section class="tabp hide" id="t-grim"><ul class="grim"></ul></section>
+    <section class="tabp hide" id="t-ctl">
+      <ul class="ctl">
+        <li><kbd>WASD</kbd> mover · <kbd>Espaço</kbd> pular · <kbd>Shift</kbd> esquiva</li>
+        <li><kbd>Clique</kbd> ataque básico do herói (segure)</li>
+        <li><kbd>Dir.</kbd> habilidade do herói: mira, giro ou bloqueio</li>
+        <li><kbd>Q</kbd><span style="color:var(--fire)">Brasa</span> · <kbd>E</kbd><span style="color:var(--volt)">Trovão</span> · <kbd>R</kbd><span style="color:var(--tar)">Piche</span></li>
+        <li><kbd>F</kbd><span style="color:var(--ice)">Geada</span> · <kbd>C</kbd><span style="color:var(--wind)">Vendaval</span> · <kbd>X</kbd><span style="color:var(--gold)">Supergolpe</span></li>
+        <li style="color:var(--dim)">Atire em barris e cristais da arena para reações extras</li>
+      </ul>
+    </section>
+    <p class="note" style="margin:14px 0 0">Teclado e mouse. Personagens: KayKit, de Kay Lousberg (CC0).</p>
+  </div>
+</div>
+<div id="fade"></div>
+<div id="loading"><div id="loadb"><div id="loadf"></div></div><div id="loadt">Carregando personagens…</div></div>
+<style>
+#pickov{background:radial-gradient(ellipse at center,rgba(43,20,36,.55),rgba(43,20,36,.85))}
+.pickw{width:min(980px,100%);text-align:center}
+.pickw h1{margin:0;font-size:clamp(40px,6vw,64px);color:var(--gold);transform:rotate(-2deg)}
+.pickw .sub{color:var(--dim);font-weight:800;margin:6px 0 20px}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:16px}
+.ucard{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-family:Nunito,sans-serif;font-size:16px;padding:26px 18px 22px;min-height:220px;color:var(--ink);cursor:pointer;
+background:linear-gradient(170deg,color-mix(in srgb,var(--c) 22%,#4a2346),#2e1430 75%);border:4px solid var(--line);border-radius:22px;box-shadow:0 7px 0 var(--line),inset 0 0 0 3px color-mix(in srgb,var(--c) 60%,transparent);animation:deal .45s cubic-bezier(.2,1.5,.4,1) backwards}
+.ucard:nth-child(2){animation-delay:.08s}.ucard:nth-child(3){animation-delay:.16s}
+.ucard:hover{transform:translateY(-6px) rotate(-1deg);filter:brightness(1.1)}
+.ucard strong{font-family:"Lilita One";font-weight:400;font-size:27px;line-height:1.05;color:var(--c);text-shadow:0 3px 0 var(--line)}
+.ucard em{font-style:normal;font-weight:700;color:var(--ink);font-size:16px}
+.ucard .ut{font-weight:900;font-size:12px;padding:2px 10px;border-radius:99px;background:var(--c);color:#2b1424}
+.ucard .ul{margin-top:auto;font-weight:900;font-size:13px;color:var(--dim)}
+.ucard kbd{position:absolute;top:10px;right:12px;min-width:0;font-size:14px}
+@keyframes deal{from{opacity:0;transform:translateY(40px) scale(.85)}}
+.dons{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.don{font-weight:900;font-size:14px;padding:4px 11px;border-radius:99px;border:2px solid var(--c);color:var(--c);background:rgba(20,6,20,.45)}
+</style>
+<div class="ov hide" id="pickov"><div class="pickw"><h1 class="stroke">Escolha um dom</h1><p class="sub stroke">Onda <span id="pkw"></span> limpa. Clique numa carta ou use 1, 2 e 3.</p><div id="cards"></div><button id="reroll" class="hide" style="margin-top:18px;font-size:20px;padding:8px 24px">Trocar cartas</button></div></div>
+<div class="ov hide" id="pauseov"><div class="card" style="width:min(720px,100%)"><h1 class="stroke" style="font-size:52px">Pausa</h1><h2>Dons desta partida</h2><div class="dons"></div><h2>Grimório <small class="gcount"></small></h2><ul class="grim"></ul><div class="go"><button id="resume">Continuar</button></div></div></div>
+<div class="ov hide" id="overov"><div class="card" style="width:min(520px,100%);text-align:center"><h1 class="stroke" style="font-size:52px;transform:rotate(-2deg);transform-origin:center">Caiu na poeira</h1><p class="sub" id="ovs" style="margin-inline:auto"></p><button id="again">De novo</button></div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
