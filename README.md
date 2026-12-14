@@ -15,15 +15,25 @@ python3 -m http.server 8080
 
 ## Estrutura
 
+`js/boot.js` é um módulo ES: importa o three.js, `gfx.js`, `fx.js` e `world.js`, expõe o que o jogo usa e carrega os demais arquivos de `js/` em ordem, como scripts clássicos que compartilham o mesmo escopo global.
+
 | Arquivo | Conteúdo |
 |---|---|
-| `index.html` | Interface (HUD, menus, cartas de dom) e estilos |
-| `game.js` | Lógica do jogo: heróis, inimigos, poderes, sinergias, ondas, chefes, almas e altar |
-| `world.js` | Cenários: Cânion Poeirento e Cemitério de Santa Íria |
-| `fx.js` | Partículas, raios, ondas de choque |
-| `gfx.js` | Materiais toon, contorno e utilitários |
-| `m/` | Modelos 3D (glTF binário em base64 dentro de JSON) |
-| `s/` | Efeitos sonoros (OGG) |
+| `index.html` | Interface (HUD, menus, cartas de dom, opções, resultado) e estilos |
+| `js/core.js` | Renderizador, pós-processamento, luzes e mundos |
+| `js/data.js` | Poderes, sinergias, dons, heróis, altar, inimigos e estado |
+| `js/audio.js` | Efeitos sonoros e trilha procedural |
+| `js/ui.js` | Números de dano, banners, grimório e HUD |
+| `js/assets.js` | Carregamento dos modelos e configuração do herói |
+| `js/enemies.js`, `js/enemy-ai.js` | Criação e comportamento dos inimigos |
+| `js/combat.js` | Dano, reações elementais, sinergias e zonas |
+| `js/powers.js` | Tornado, projéteis e ações do jogador |
+| `js/player.js` | Movimento e animação do herói |
+| `js/waves.js`, `js/flow.js` | Ondas, câmera, mira, reinício e cartas de dom |
+| `js/props.js`, `js/bosses.js` | Supergolpe, objetos interativos, troca de arena e chefes |
+| `js/meta.js`, `js/main.js` | Almas, altar, opções, resultado, entrada e laço principal |
+| `js/gfx.js`, `js/fx.js`, `js/world.js` | Materiais toon, partículas e efeitos, cenários |
+| `m/`, `s/` | Modelos 3D (glTF em base64 dentro de JSON) e sons (OGG) |
 
 ## Controles
 
