@@ -74,7 +74,7 @@ body.menu #hud{display:none}
       <svg id="heart" viewBox="0 0 32 32"><path d="M16 29 4 17C0 13 1 6 7 5c4-.6 6.5 1.8 9 5 2.5-3.2 5-5.6 9-5 6 1 7 8 3 12z" fill="#ff4d6d" stroke="#2b1424" stroke-width="2.5"/><path d="M8 9c-2 1-2.5 3-2 5" stroke="#ffc2cc" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
       <div id="hpcol"><small class="stroke"><span>Vida</span><span id="hpt">100</span></small><div id="hpb"><div id="hpf"></div></div></div>
     </div>
-    <div id="stats" class="stroke">Onda <b id="wavet">0</b>Pontos <span id="score">0</span> · Combos <span id="combos">0</span><br>Almas <span id="souls">0</span></div>
+    <div id="stats" class="stroke">Onda <b id="wavet">0</b>Pontos <span id="score">0</span> · Combos <span id="combos">0</span><br>Almas <span id="souls">0</span><span id="dailytag" class="hide"><br><b style="font-size:16px;color:#c9a6ff">Desafio do dia</b></span></div>
   </div>
   <div id="bossbar" class="hide"><span class="stroke" id="bossn">Xerife Ossudo</span><div id="bossb"><div id="bossf"></div></div></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div>
@@ -97,6 +97,7 @@ body.menu #hud{display:none}
     <div class="slot sm" id="s-dodge" style="--c:var(--gold)"><b>Shift</b><svg viewBox="0 0 32 32"><path d="M5 22c6-12 14-14 22-12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M22 5l6 5-7 4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Esquiva</span><i></i></div>
   </div>
   <div id="fps" class="hide"></div>
+  <div id="tut" class="hide"><span id="tutn"></span><p id="tutt"></p><button id="tutskip">Pular tutorial (Enter)</button></div>
   <div id="tip">Espaço pula · botão direito mira<br>P pausa · M som</div>
 </div>
 
@@ -154,10 +155,11 @@ button:focus-visible{outline:4px solid var(--volt);outline-offset:3px}
 </style>
 <div class="ov" id="menu">
   <div class="card">
-    <div class="head"><h1 class="stroke">Poeira Arcana</h1><div class="go"><span class="soul" title="Almas"><svg viewBox="0 0 24 24"><path d="M12 2c4 5 7 8 7 12a7 7 0 0 1-14 0c0-4 3-7 7-12z" fill="#9fe8ff" stroke="#2b1424" stroke-width="2"/></svg><span class="soulc">0</span></span><button id="play" disabled>Jogar</button></div></div>
-    <p class="sub">Escolha seu herói, misture cinco poderes e sobreviva às ondas. A cada 5 ondas a arena muda e um chefe aparece.</p>
-    <div class="tabs"><button class="tab on" data-t="t-heroi">Herói</button><button class="tab" data-t="t-altar">Altar</button><button class="tab" data-t="t-grim">Grimório <small class="gcount"></small></button><button class="tab" data-t="t-ctl">Controles</button><button class="tab" data-t="t-opt">Opções</button></div>
-    <section class="tabp" id="t-heroi"><div id="heroes"></div></section>
+    <div class="head"><h1 class="stroke">Poeira Arcana</h1><div class="go"><button id="dailybtn" class="btn2" style="font-size:18px;padding:8px 16px;min-height:48px">Desafio do dia</button><span class="soul" title="Almas"><svg viewBox="0 0 24 24"><path d="M12 2c4 5 7 8 7 12a7 7 0 0 1-14 0c0-4 3-7 7-12z" fill="#9fe8ff" stroke="#2b1424" stroke-width="2"/></svg><span class="soulc">0</span></span><button id="play" disabled>Jogar</button></div></div>
+    <p class="sub">Escolha seu herói, misture sete poderes e sobreviva às ondas. A cada 5 ondas a arena muda e um chefe aparece.</p>
+    <div class="tabs"><button class="tab on" data-t="t-heroi">Herói</button><button class="tab" data-t="t-altar">Altar</button><button class="tab" data-t="t-grim">Grimório <small class="gcount"></small></button><button class="tab" data-t="t-placar">Placar</button><button class="tab" data-t="t-ctl">Controles</button><button class="tab" data-t="t-opt">Opções</button></div>
+    <section class="tabp" id="t-heroi"><div id="daily" class="hcard" style="--c:#c9a6ff;margin-bottom:10px;cursor:default"><span class="role">Desafio do dia</span><div id="dailyinfo"></div></div><div id="heroes"></div></section>
+    <section class="tabp hide" id="t-placar"><div id="boardl"></div><p class="note">O placar fica salvo neste navegador.</p></section>
     <section class="tabp hide" id="t-altar"><p class="note" style="margin:0 0 10px">Gaste as almas dos esqueletos em melhorias permanentes.</p><ul id="altarl"></ul></section>
     <section class="tabp hide" id="t-grim"><ul class="grim"></ul></section>
     <section class="tabp hide" id="t-ctl">
@@ -208,6 +210,14 @@ background:linear-gradient(170deg,color-mix(in srgb,var(--c) 22%,#4a2346),#2e143
 .bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;font-weight:800;margin-bottom:6px}.bar i{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--c) var(--w),rgba(20,6,20,.5) var(--w));border:2px solid var(--line)}.bar b{text-align:right;color:var(--dim)}
 .rec{font-family:"Lilita One";color:#2b1424;background:var(--gold);padding:2px 10px;border-radius:99px;font-size:15px}
 #rkills{font-size:13px;color:var(--dim);font-weight:700;margin:10px 0 0}
+#tut{position:absolute;left:50%;top:92px;transform:translateX(-50%);width:min(560px,90vw);text-align:center;background:linear-gradient(170deg,#5a2a52,#3a1838);border:4px solid var(--line);border-radius:18px;box-shadow:0 6px 0 var(--line);padding:12px 18px;pointer-events:auto}
+#tut.pop{animation:tpop .4s cubic-bezier(.2,1.6,.4,1)}@keyframes tpop{from{transform:translateX(-50%) scale(.8);opacity:0}}
+#tutn{font-weight:900;font-size:12px;color:var(--gold)}#tutt{margin:4px 0 8px;font-weight:800;font-size:18px}#tutt kbd{min-width:0;font-size:14px;margin:0 2px}
+#tutskip{font-family:Nunito;font-weight:900;font-size:13px;padding:4px 12px;min-height:32px;background:#2b1424;color:var(--dim);border:2px solid var(--line);border-radius:10px;box-shadow:none}
+.slot.lock{filter:grayscale(1) brightness(.5)}.slot.lock::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent 0 6px,rgba(0,0,0,.35) 6px 12px)}
+#daily strong{font-family:"Lilita One";font-weight:400;font-size:19px;color:var(--c)}#daily em{display:block;font-style:normal;font-weight:700;font-size:14px;margin:2px 0}
+#boardl table{width:100%;border-collapse:collapse;font-size:14px}#boardl th{text-align:left;font-size:12px;color:var(--dim);padding:4px 6px}#boardl td{padding:6px;border-top:1px solid rgba(255,255,255,.08);font-weight:800}
+#boardl tr:first-child td{color:var(--gold)}.dtag{font-size:11px;color:#c9a6ff;font-weight:900}
 #fps{position:absolute;left:16px;top:80px;font-size:13px;font-weight:900;color:var(--dim);text-shadow:0 2px 0 var(--line)}
 .btn2{background:linear-gradient(#e9d6ff,#b48cff)}
 </style>

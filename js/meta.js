@@ -1,7 +1,7 @@
 /* Poeira Arcana — Almas, altar, seleção de herói, opções e resultado.
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ---------- almas, altar e heróis ---------- */
-function gainSouls(n, p) { const g = Math.max(1, Math.round(n * (1 + .2 * (altar.ganancia || 0)))); souls += g; runSouls += g; saveMeta(); if (p) burst(add, p, 4 + g, [.6, 2, 2.8], 3, .25, .8, { up: 2.5, tile: 1 }); }
+function gainSouls(n, p) { const g = Math.max(1, Math.round(n * (1 + .2 * (altar.ganancia || 0)) * (daily ? daily.soulMul : 1))); souls += g; runSouls += g; saveMeta(); if (p) burst(add, p, 4 + g, [.6, 2, 2.8], 3, .25, .8, { up: 2.5, tile: 1 }); }
 function renderMeta() {
   document.querySelectorAll('.soulc').forEach(el => el.textContent = souls);
   $('heroes').innerHTML = Object.entries(HEROES).map(([k, D]) => `<button class="hcard${k === heroKey ? ' on' : ''}" data-k="${k}" style="--c:${D.col}"><strong>${D.n}</strong><span class="role">${D.role} · ${D.hp} de vida</span><em>${D.d}</em><span class="role">Z: ${D.skill.n}</span>${records[k] ? `<span class="role">Recorde: onda ${records[k].wave}</span>` : ''}<span class="hl" id="hl-${k}"></span></button>`).join('');
@@ -21,13 +21,14 @@ async function selectHero(k) {
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { ui('page', .6); document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); document.querySelectorAll('.tabp').forEach(p => p.classList.toggle('hide', p.id !== t.dataset.t)); }));
 $('reroll').addEventListener('click', () => { if (state !== 'pick' || rerolled) return; rerolled = true; openPick(); });
 function lock() { try { const r = renderer.domElement.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
-function start() { initAudio(); startMusic(); document.body.classList.remove('menu'); hide('menu'); hide('overov'); reset(); state = 'play'; lock(); }
+function start(mode = null) { initAudio(); startMusic(); document.body.classList.remove('menu'); hide('menu'); hide('overov'); daily = mode === 'daily' ? makeDaily() : null; reset(); applyDaily(); state = 'play'; tutStart(); lock(); }
 function pause() { if (state !== 'play') return; state = 'pause'; firing = false; aiming = false; show('pauseov'); }
 function resume() { hide('pauseov'); state = 'play'; lock(); }
-$('play').addEventListener('click', () => { ui('confirm'); start(); }); $('again').addEventListener('click', () => { ui('confirm'); start(); }); $('resume').addEventListener('click', () => { ui('click'); resume(); });
+$('play').addEventListener('click', () => { ui('confirm'); start(); }); $('again').addEventListener('click', () => { ui('confirm'); start(daily ? 'daily' : null); }); $('resume').addEventListener('click', () => { ui('click'); resume(); });
 $('tomenu').addEventListener('click', () => { ui('back'); toMenu(); }); $('quit').addEventListener('click', () => { ui('back'); toMenu(); });
 document.addEventListener('pointerdown', () => initAudio(), { once: true });
 function toMenu() {
+  tut.on = false; hide('tut'); daily = null; renderDaily();
   hide('overov'); hide('pauseov'); hide('pickov'); try { document.exitPointerLock(); } catch (e) { }
   reset(); state = 'menu'; document.body.classList.add('menu'); show('menu'); setupHero(heroKey); renderMeta();
 }
@@ -45,6 +46,7 @@ function renderOpts() {
 <div class="orow"><label>Música <b>${pct(opts.music)}</b></label><input type="range" data-o="music" min="0" max="1" step="0.05" value="${opts.music}"></div>
 <div class="orow"><label>Efeitos sonoros <b>${pct(opts.sfx)}</b></label><input type="range" data-o="sfx" min="0" max="1" step="0.05" value="${opts.sfx}"></div>
 <div class="orow"><label>Qualidade gráfica</label><div class="seg">${[['alta', 'Alta'], ['media', 'Média'], ['baixa', 'Baixa']].map(([k, n]) => `<button data-q="${k}" class="${opts.quality === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+<div class="orow"><button id="retut" class="btn2" style="font-size:16px;padding:6px 14px;min-height:40px" onclick="try{localStorage.removeItem('poeira-tutorial')}catch(e){};this.textContent='O tutorial aparece na próxima partida'">Refazer tutorial</button></div>
 <div class="orow chk"><label><input type="checkbox" data-o="invert" ${opts.invert ? 'checked' : ''}> Inverter eixo vertical</label><label><input type="checkbox" data-o="fps" ${opts.fps ? 'checked' : ''}> Mostrar FPS</label></div>`;
   document.querySelectorAll('.opts').forEach(el => el.innerHTML = html);
 }
@@ -56,7 +58,9 @@ const DCAT = { basic: ['Ataque básico', '#d6b4ff'], fire: ['Brasa', '#ff9a3d'],
 const TNAME = { minion: 'Lacaios', warrior: 'Guerreiros', rogue: 'Besteiros', mage: 'Magos', boss: 'Xerife', witch: 'Bruxa' };
 function showResults() {
   const st = stats || newStats(), D = HEROES[heroKey], rec = records[heroKey] || { wave: 0, score: 0 }, isRec = wave > rec.wave || (wave === rec.wave && score > rec.score);
-  if (isRec) { records[heroKey] = { wave, score }; try { localStorage.setItem('poeira-recordes', JSON.stringify(records)); } catch (e) { } }
+  const pos = addToBoard({ hero: heroKey, wave, score, combos, date: todayKey(), daily: !!daily }); renderBoard();
+  if (pos >= 0) setTimeout(() => num(player.pos.clone().setY(3), `${pos + 1}º no placar!`, '#ffd27a', true), 200);
+  if (isRec && !daily) { records[heroKey] = { wave, score }; try { localStorage.setItem('poeira-recordes', JSON.stringify(records)); } catch (e) { } }
   const kills = Object.values(st.kills).reduce((a, b) => a + b, 0), mm = Math.floor(st.t / 60), ss = Math.floor(st.t % 60);
   const dm = Object.entries(st.dmg).sort((a, b) => b[1] - a[1]), tot = dm.reduce((a, b) => a + b[1], 0) || 1, top = dm.length ? dm[0][1] : 1;
   const topC = Object.entries(st.combos).sort((a, b) => b[1] - a[1]).slice(0, 3);

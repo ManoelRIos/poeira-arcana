@@ -159,6 +159,7 @@ function shoot() {
   spawnProj('arcane', o, dir.multiplyScalar(62), { life: 1.4, pierce: S.pierce, el: pel }); burst(add, o, 5, C.arcane, 3, .3, .12, { tile: 1 }); flashL(o, C.arcane, 6, 6); sfx('gun'); hshot('1H_Ranged_Shoot', .25, 2.2);
 }
 function cast(el) {
+  if (daily && !daily.els.includes(el)) { if (cd[el] <= 0) { cd[el] = .6; ui('error', .4); num(player.pos.clone().setY(2.8), `${EL[el].name} bloqueado hoje`, '#c9c2d6'); } return; }
   if (cd[el] > 0 || player.dead) return; cd[el] = CD[el] * S.cdMul; if (el !== 'wind') H.lastEl = el; player.fireT = 1.2; H.orbCol = EL[el].col; H.orb.material.color.setRGB(...EL[el].col);
   const o = handLPos(); burst(add, o, 14, EL[el].col, 4, .3, .3, { tile: 1 }); shock(o, EL[el].col, 1, .2, 'sphere', { a: .6 });
   if (el === 'fire') { const dir = aim.point.clone().sub(o).normalize(); spawnProj('fire', o, dir.multiplyScalar(34), { life: 2 }); sfx('fire'); hshot('Spellcast_Shoot', .5, 1.8); }
@@ -185,7 +186,7 @@ function lightning(second = false) {
   targets.forEach((e, i) => applyEl(e, 'volt', i ? 22 : 32));
 }
 function dodge() {
-  if (cd.dodge > 0 || player.dead || player.dodgeT > 0 || player.spinT > 0) return; cd.dodge = CD.dodge;
+  if (cd.dodge > 0 || player.dead || player.dodgeT > 0 || player.spinT > 0) return; cd.dodge = CD.dodge; tut.dodged = true;
   const mv = moveVec(); player.dodgeDir.copy(mv.lengthSq() > 0 ? mv : new V3(Math.sin(yaw), 0, Math.cos(yaw))); player.dodgeT = .42; player.inv = .4; fovK = 7;
   hfull('Dodge_Forward', .42, { speed: 1.55, fade: .06 }); sfx('dodge');
   if (S.dodgeBlast) { const c = player.pos.clone().setY(1); propsIn(c, 3.4); shock(c, C.arcane, 3.4, .35, 'sphere', { a: .7 }); shock(c, C.arcane, 4.4, .4, 'ring'); burst(add, c, 30, C.arcane, 8, .4, .4, { tile: 1 }); flashL(c, C.arcane, 40, 12); for (const e of within(c, 3.4)) { hit(e, 18, UCOL.arc); if (!e.T.boss) { const dx = e.root.position.x - c.x, dz = e.root.position.z - c.z, d = Math.hypot(dx, dz) || 1; e.kv.set(dx / d * 14, 0, dz / d * 14); } } } puff(player.pos.clone().setY(.2), 10, [.95, .75, .55], 4, .9, .6, { up: 1 });

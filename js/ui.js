@@ -17,6 +17,7 @@ function updNums(dt) {
 }
 function pop(id, text, col) { const b = $(id); b.textContent = text; if (col) b.style.color = col; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 function combo(id) {
+  if (tut.on) tut.combo = id;
   const c = COMBOS[id]; score += 150; combos++; if (stats) stats.combos[id] = (stats.combos[id] || 0) + 1; ult = Math.min(100, ult + 12); pop('combo', c.n, c.c); sfx('combo');
   const feed = $('feed'), li = document.createElement('div'); li.className = 'fi'; li.style.color = c.c; li.textContent = c.n; feed.prepend(li); while (feed.children.length > 5) feed.lastChild.remove(); setTimeout(() => li.classList.add('out'), 2600);
   if (!discovered.has(id)) { discovered.add(id); try { localStorage.setItem('poeira-grimorio', JSON.stringify([...discovered])); } catch (e) { } num(player.pos.clone().setY(3.2), 'Nova sinergia!', c.c, true); renderGrim(); }

@@ -25,7 +25,7 @@ const chest = e => new V3(e.root.position.x, Math.max(0, e.root.position.y) + e.
 function nearest(p, maxD, ex = []) { let b = null, bd = maxD; for (const e of enemies) { if (!alive(e) || ex.includes(e)) continue; const d = Math.hypot(e.root.position.x - p.x, e.root.position.z - p.z); if (d < bd) { bd = d; b = e; } } return b; }
 function within(p, r) { return enemies.filter(e => alive(e) && Math.hypot(e.root.position.x - p.x, e.root.position.z - p.z) < r + e.T.rad * .5); }
 function spawnEnemy(type, elite = null) {
-  const e = makeEnemy(type); if (elite) applyElite(e, elite); let x, z, n = 0;
+  const e = makeEnemy(type); if (elite) applyElite(e, elite); if (daily) { e.spMul = (e.spMul || 1) * daily.fast; e.hp = e.maxHp = Math.round(e.maxHp * daily.hpMul); } let x, z, n = 0;
   do { const a = Math.random() * 6.283, d = rand(ARENA - 10, ARENA - 3); x = Math.cos(a) * d; z = Math.sin(a) * d; } while (Math.hypot(x - player.pos.x, z - player.pos.z) < 14 && n++ < 15);
   e.root.position.set(x, 0, z); e.root.rotation.y = Math.atan2(player.pos.x - x, player.pos.z - z); scene.add(e.root); enemies.push(e);
   const sp = e.acts.Spawn_Ground_Skeletons; eplay(e, 'Spawn_Ground_Skeletons', { once: true, speed: 1.3 }); e.stT = sp ? sp.getClip().duration / 1.3 : 1;
