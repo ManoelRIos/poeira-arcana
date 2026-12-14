@@ -32,12 +32,22 @@ python3 -m http.server 8080
 | `js/waves.js`, `js/flow.js` | Ondas, câmera, mira, reinício e cartas de dom |
 | `js/props.js`, `js/bosses.js` | Supergolpe, objetos interativos, troca de arena e chefes |
 | `js/meta.js`, `js/main.js` | Almas, altar, opções, resultado, entrada e laço principal |
+| `js/modes.js` | Tutorial, Desafio do dia e placar local |
+| `js/touch.js` | Controles de toque (joystick, botões, mira assistida) |
 | `js/gfx.js`, `js/fx.js`, `js/world.js` | Materiais toon, partículas e efeitos, cenários |
 | `m/`, `s/` | Modelos 3D (glTF em base64 dentro de JSON) e sons (OGG) |
 
 ## Controles
 
-WASD move, Espaço pula, Shift esquiva, clique ataca, botão direito usa a habilidade do herói, Q/E/R/F/C lançam os poderes, X solta o Supergolpe, P pausa.
+WASD move, Espaço pula, Shift esquiva, clique ataca, botão direito usa a habilidade do herói, Q/E/R/F/C/G/V lançam os poderes, Z usa a habilidade única do herói, X solta o Supergolpe, P pausa.
+
+No celular (na horizontal): arraste no lado esquerdo para andar, no lado direito para girar a câmera, e toque nos botões e nos ícones de poder. A mira assistida escolhe o inimigo mais perto do centro. Para testar os controles de toque no computador, abra com `?toque` na URL.
+
+## Modos
+
+- **Tutorial**: aparece na primeira partida. Enter pula; o botão "Refazer tutorial" nas Opções faz ele voltar.
+- **Desafio do dia**: a data sorteia 3 poderes liberados e um modificador (elites em dobro, inimigos rápidos, canhão de vidro, barris por toda parte ou fluxo arcano). Almas valem 1,5x e o melhor resultado do dia fica salvo.
+- **Placar**: as 10 melhores partidas ficam na aba Placar. Para um placar online, preencha `SCORE_API` em `js/modes.js` com um endpoint que aceite `POST` JSON `{ heroi, onda, pontos, combos, data, diario }`.
 
 ## Opções e progresso
 

@@ -96,6 +96,8 @@ body.menu #hud{display:none}
     <div class="slot sm" id="s-skill" style="--c:var(--arc)"><b>Z</b><svg viewBox="0 0 32 32"><path d="M16 3l3 9h9l-7 6 3 10-8-6-8 6 3-10-7-6h9z" fill="currentColor" stroke="#2b1424" stroke-width="2" stroke-linejoin="round"/></svg><span>Habilidade</span><i></i></div>
     <div class="slot sm" id="s-dodge" style="--c:var(--gold)"><b>Shift</b><svg viewBox="0 0 32 32"><path d="M5 22c6-12 14-14 22-12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M22 5l6 5-7 4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Esquiva</span><i></i></div>
   </div>
+  <div id="joy"><i id="joyk"></i></div>
+  <div id="tbtns"><button id="t-pause" aria-label="Pausa">II</button><button id="t-jump" aria-label="Pular">Pular</button><button id="t-alt" aria-label="Habilidade do botão direito">Dir.</button><button id="t-atk" aria-label="Atacar">Atacar</button></div>
   <div id="fps" class="hide"></div>
   <div id="tut" class="hide"><span id="tutn"></span><p id="tutt"></p><button id="tutskip">Pular tutorial (Enter)</button></div>
   <div id="tip">Espaço pula · botão direito mira<br>P pausa · M som</div>
@@ -179,6 +181,7 @@ button:focus-visible{outline:4px solid var(--volt);outline-offset:3px}
   </div>
 </div>
 <div id="fade"></div>
+<div id="rot">Gire o celular para jogar na horizontal</div>
 <div id="loading"><div id="loadb"><div id="loadf"></div></div><div id="loadt">Carregando personagens…</div></div>
 <style>
 #pickov{background:radial-gradient(ellipse at center,rgba(43,20,36,.55),rgba(43,20,36,.85))}
@@ -218,6 +221,21 @@ background:linear-gradient(170deg,color-mix(in srgb,var(--c) 22%,#4a2346),#2e143
 #daily strong{font-family:"Lilita One";font-weight:400;font-size:19px;color:var(--c)}#daily em{display:block;font-style:normal;font-weight:700;font-size:14px;margin:2px 0}
 #boardl table{width:100%;border-collapse:collapse;font-size:14px}#boardl th{text-align:left;font-size:12px;color:var(--dim);padding:4px 6px}#boardl td{padding:6px;border-top:1px solid rgba(255,255,255,.08);font-weight:800}
 #boardl tr:first-child td{color:var(--gold)}.dtag{font-size:11px;color:#c9a6ff;font-weight:900}
+#joy,#tbtns{display:none}
+body.touch #view canvas{touch-action:none}
+body.touch #joy{display:block;position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:3px solid rgba(255,255,255,.35);background:rgba(43,20,36,.25);opacity:0;transition:opacity .15s;pointer-events:none}
+body.touch #joy.on{opacity:1}#joyk{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:rgba(255,246,234,.75);border:3px solid var(--line);transform:translate(-50%,-50%)}
+body.touch #tbtns{display:block}
+#tbtns button{position:absolute;pointer-events:auto;touch-action:none;font-family:"Lilita One";color:var(--ink);background:linear-gradient(#6a3062,#3a1838);border:4px solid var(--line);border-radius:50%;box-shadow:0 5px 0 var(--line);padding:0;min-height:0;text-shadow:0 2px 0 var(--line)}
+#tbtns button.press{transform:translateY(3px);box-shadow:0 2px 0 var(--line);filter:brightness(1.25)}
+#t-atk{right:24px;bottom:96px;width:96px;height:96px;font-size:20px;background:linear-gradient(#ffc06a,#ff8a3d)!important;color:#3a1408!important;text-shadow:none!important}
+#t-alt{right:132px;bottom:120px;width:64px;height:64px;font-size:16px}#t-jump{right:40px;bottom:206px;width:64px;height:64px;font-size:15px}
+#t-pause{left:18px;top:70px;width:48px;height:48px;font-size:18px;border-radius:14px!important}
+body.touch #slots{pointer-events:auto;bottom:8px}body.touch .slot{touch-action:none}body.touch .slot.press{filter:brightness(1.4)}
+body.touch #tip,body.touch .slot>b{display:none}
+body.touch #slots{left:auto;right:auto;transform:none;left:50%;translate:-50% 0}
+@media (orientation:portrait){body.touch #rot{display:flex}}
+#rot{display:none;position:fixed;inset:0;z-index:40;background:#2b1424;color:var(--ink);align-items:center;justify-content:center;text-align:center;font-family:"Lilita One";font-size:26px;padding:24px}
 #fps{position:absolute;left:16px;top:80px;font-size:13px;font-weight:900;color:var(--dim);text-shadow:0 2px 0 var(--line)}
 .btn2{background:linear-gradient(#e9d6ff,#b48cff)}
 </style>

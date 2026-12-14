@@ -2,7 +2,7 @@
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ================= player update ================= */
 const keys = new Set(); const K = k => keys.has(k);
-function moveInput() { return [(K('d') || K('arrowright') ? 1 : 0) - (K('a') || K('arrowleft') ? 1 : 0), (K('w') || K('arrowup') ? 1 : 0) - (K('s') || K('arrowdown') ? 1 : 0)]; }
+function moveInput() { if (touchMv && (touchMv.x || touchMv.y)) return [touchMv.x, touchMv.y]; return [(K('d') || K('arrowright') ? 1 : 0) - (K('a') || K('arrowleft') ? 1 : 0), (K('w') || K('arrowup') ? 1 : 0) - (K('s') || K('arrowdown') ? 1 : 0)]; }
 function moveVec() { const [mx, mz] = moveInput(), f = new V3(Math.sin(yaw), 0, Math.cos(yaw)), r = new V3(-Math.cos(yaw), 0, Math.sin(yaw)); const v = f.multiplyScalar(mz).addScaledVector(r, mx); return v.lengthSq() > 0 ? v.normalize() : v; }
 function collide(p, rad) { for (const c of colliders) { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } } const d = Math.hypot(p.x, p.z); if (d > ARENA - 1) { p.x *= (ARENA - 1) / d; p.z *= (ARENA - 1) / d; } }
 function updPlayer(dt) {
