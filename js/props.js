@@ -66,6 +66,7 @@ function blowProp(pr) {
     num(p.clone().setY(2), 'BUM!', '#ffb04a', true); shock(p, C.fire, 4.6, .4, 'sphere', { a: .95 }); shock(p, C.fire, 6.5, .5, 'ring'); burst(add, p, 80, C.fire, 13, .6, .6, { up: 3 }); burst(add, p, 30, C.ember, 15, .25, .8, { gr: -8, tile: 3 });
     puff(p, 18, [.3, .18, .16], 5, 2.2, 1.6, { up: 2.5, a: .7 }); flashL(p, C.fire, 120, 22); shake += .6; freeze = Math.max(freeze, .05); sfx('boom'); decal(g0, 2.8);
     for (const z of zones) if (z.t > 0 && Math.hypot(z.x - p.x, z.z - p.z) < z.r + 2) zoneEl(z, 'fire');
+    for (const e of within(g0, 4.6 + (2.2))) if (e.golem) exposeCore(e, 4);
     for (const e of within(g0, 4.6)) { applyEl(e, 'fire', 45); if (!e.dead && !e.T.boss) { const dx = e.root.position.x - p.x, dz = e.root.position.z - p.z, d = Math.hypot(dx, dz) || 1; e.kv.set(dx / d * 13, 0, dz / d * 13); } }
     if (Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 3) hurtPlayer(12, p); propsIn(g0, 4.6);
   } else if (pr.type === 'oil') {

@@ -3,6 +3,7 @@
 /* ================= enemies ================= */
 function weapon(k) { const w = assets[k].clone(); return w; }
 function makeEnemy(type) {
+  if (type === 'golem') return makeGolem();
   const T = TYPES[type], A = assets[T.file], root = SkeletonUtils.clone(A.root); root.scale.setScalar(T.scale);
   const mats = []; root.traverse(o => { if (o.isMesh && !o.userData.ol) { o.material = charMat(o.material); mats.push(o.material); } });
   const hs = root.getObjectByName('handslotr'), hl = root.getObjectByName('handslotl');
@@ -29,6 +30,7 @@ function spawnEnemy(type, elite = null) {
   e.root.position.set(x, 0, z); e.root.rotation.y = Math.atan2(player.pos.x - x, player.pos.z - z); scene.add(e.root); enemies.push(e);
   const sp = e.acts.Spawn_Ground_Skeletons; eplay(e, 'Spawn_Ground_Skeletons', { once: true, speed: 1.3 }); e.stT = sp ? sp.getClip().duration / 1.3 : 1;
   puff(new V3(x, .3, z), 16, [.9, .7, .55], 4, 1.1 * e.s, 1, { up: 1 }); burst(add, new V3(x, .3, z), 20, C.soul, 3, .3, 1, { up: 2, tile: 1 }); shock(new V3(x, 0, z), C.soul, 2.2 * e.s, .6);
+  if (type === 'golem') setTimeout(() => num(player.pos.clone().setY(3.4), 'Acerte o núcleo quando ele brilhar!', '#ffb04a', true), 1500);
   if (TYPES[type].boss) { boss = e; sfx('roar'); pop('wavebn', TYPES[type].name, type === 'witch' ? '#8dffb0' : '#ff6b6b'); shake += .6; }
   return e;
 }

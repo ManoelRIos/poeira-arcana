@@ -41,6 +41,7 @@ const colliders = [...world.worlds[0].colliders];
 let curWorld = 0, lightDir = SUN_DIR;
 const LIGHTS = [
   { hemi: [0x9fb2ff, 0xffb27a, 1.15], sun: [0xffc48c, 3.1], dir: SUN_DIR, fog: ['#d98d78', 55, 260], rim: '#ffcf9e', bloom: [.45, .93] },
-  { hemi: [0x8090f0, 0x34345a, 1.1], sun: [0xb0c4ff, 2.1], dir: MOON_DIR, fog: ['#2a2a58', 35, 190], rim: '#9fd0ff', bloom: [.62, .85] }
+  { hemi: [0x8090f0, 0x34345a, 1.1], sun: [0xb0c4ff, 2.1], dir: MOON_DIR, fog: ['#2a2a58', 35, 190], rim: '#9fd0ff', bloom: [.62, .85] },
+  { hemi: [0xffa080, 0x3a2030, 1.05], sun: [0xff9a66, 2.6], dir: MINE_DIR, fog: ['#5e2c2c', 45, 210], rim: '#ffb38a', bloom: [.58, .86] }
 ];
 

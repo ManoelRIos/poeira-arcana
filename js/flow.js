@@ -2,7 +2,7 @@
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ================= flow ================= */
 function reset() {
-  for (const e of enemies) { scene.remove(e.root); unfreeze(e); } enemies.length = 0; boss = null;
+  for (const e of enemies) { scene.remove(e.root); unfreeze(e); } enemies.length = 0; boss = null; for (const b of boulders) scene.remove(b.m); boulders.length = 0;
   for (const p of projs) scene.remove(p.m); projs.length = 0; for (const p of eprojs) scene.remove(p.m); eprojs.length = 0;
   for (const z of zones) scene.remove(z.g); zones.length = 0; for (const t of tornados) scene.remove(t.g); tornados.length = 0;
   for (const p of pickups) scene.remove(p.g); pickups.length = 0; for (const t of teles) scene.remove(t.g); teles.length = 0;

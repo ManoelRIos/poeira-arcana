@@ -2,7 +2,7 @@
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ================= combat core ================= */
 function hit(e, amt, col, big = false) {
-  if (e.dead) return; const cat = COLCAT[col] || 'basic'; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.elite === 'blind' && !big) { amt *= .45; col = '#c9c2d6'; sfx('metal'); } else sfx('ehit'); if (stats && state === 'play') { stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; if (amt > stats.maxHit) stats.maxHit = amt; } e.hp -= amt; e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40);
+  if (e.dead) return; const cat = COLCAT[col] || 'basic'; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.golem) { if (golemExposed(e)) amt *= 1.5; else { amt *= .25; col = '#c9c2d6'; } } if (e.elite === 'blind' && !big) { amt *= .45; col = '#c9c2d6'; sfx('metal'); } else sfx('ehit'); if (stats && state === 'play') { stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; if (amt > stats.maxHit) stats.maxHit = amt; } e.hp -= amt; e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40);
   if (!e.T.boss && amt >= 12 && e.st !== 'attack' && e.st !== 'shoot' && e.frozen <= 0 && e.hitT <= 0) { e.hitT = .5; eplay(e, 'Hit_A', { once: true, force: true, speed: 1.6, fade: .05 }); e.st = 'hit'; e.stT = .32; }
   if (e.hp <= 0) killE(e);
 }
@@ -17,7 +17,7 @@ function killE(e) {
   if (e.elite === 'expl') { const p = e.root.position.clone(); tele(p, 3.6, .8, () => { const c = p.clone().setY(1); shock(c, C.fire, 4, .35, 'sphere', { a: .9 }); shock(c, C.fire, 5, .4, 'ring'); burst(add, c, 60, C.fire, 10, .55, .55, { up: 2 }); puff(c, 14, [.3, .18, .16], 4, 1.8, 1.3, { up: 2, a: .6 }); flashL(c, C.fire, 80, 18); shake += .5; sfx('boom'); decal(p, 2.4); for (const o of within(p, 3.8)) applyEl(o, 'fire', 40); if (Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 3.6) hurtPlayer(15, p); propsIn(p, 3.8); }); }
   if (S.vamp && state === 'play') player.hp = Math.min(player.maxHp, player.hp + 2 * S.vamp);
   if (state === 'play' && !toSpawn.length && !enemies.some(o => !o.dead) && !e.T.boss) { slowmo = 1; wflash = .25; pop('wavebn', 'Onda limpa!', '#8dff9a'); }
-  if (e.T.boss) { combo('plasma'); wflash = .8; freeze = .25; shake += 1; pop('wavebn', e.type === 'witch' ? 'Bruxa derrotada!' : 'Xerife derrotado!', '#ffd27a'); }
+  if (e.T.boss) { combo('plasma'); wflash = .8; freeze = .25; shake += 1; pop('wavebn', e.type === 'witch' ? 'Bruxa derrotada!' : e.type === 'golem' ? 'Golem derrotado!' : 'Xerife derrotado!', '#ffd27a'); }
 }
 function hurtPlayer(d, from) {
   if (player.inv > 0 || state !== 'play' || player.dead) return;
@@ -59,7 +59,7 @@ function thermal(e) {
   propsIn(c, 3.5); for (const o of within(c, 3.5)) if (o !== e) hit(o, 20, COMBOS.termico.c);
 }
 function shatter(e) {
-  const c = chest(e); combo('estilhaco'); unfreeze(e); hit(e, (e.T.boss ? 50 : 40) * S.comboDmg, COMBOS.estilhaco.c, true); sfx('shatter');
+  const c = chest(e); combo('estilhaco'); unfreeze(e); if (e.golem) exposeCore(e, 5); hit(e, (e.T.boss ? 50 : 40) * S.comboDmg, COMBOS.estilhaco.c, true); sfx('shatter');
   burst(add, c, 40, C.ice, 10, .45, .5, { tile: 3, spin: 10 }); shock(c, C.ice, 4, .35, 'ring');
   const ns = 8 * S.shard; for (let i = 0; i < ns; i++) { const a = i / ns * 6.283 + rand(0, .3), dir = new V3(Math.cos(a), 0, Math.sin(a)); spawnProj('shard', c.clone(), dir.multiplyScalar(26), { src: e }); }
 }

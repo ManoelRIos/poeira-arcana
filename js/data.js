@@ -52,6 +52,7 @@ const TYPES = {
   rogue: { file: 'rogue', scale: .9, hp: 42, speed: 3.6, dmg: 9, ranged: 'bolt', keep: 13, weapon: 'crossbow', chest: 1.3, rad: .75, run: 'Running_C', pts: 40 },
   mage: { file: 'mage', scale: .85, hp: 52, speed: 3, dmg: 12, ranged: 'orb', keep: 15, weapon: 'staff', ward: true, chest: 1.35, rad: .75, run: 'Walking_D_Skeletons', pts: 60 },
   witch: { file: 'mage', scale: 2, hp: 1300, speed: 3.4, dmg: 14, range: 3, weapon: 'staff', boss: true, chest: 2.6, rad: 1.5, run: 'Walking_D_Skeletons', pts: 1200, name: 'Bruxa de Santa Íria' },
+  golem: { name: 'Golem de Minério', file: null, scale: 1, hp: 1700, speed: 2.5, dmg: 26, range: 4.6, boss: true, chest: 3.5, rad: 2.2, pts: 1500 },
   boss: { name: 'Xerife Ossudo', file: 'warrior', scale: 2.1, hp: 1500, speed: 3.4, dmg: 24, range: 4.2, weapon: 'axe', boss: true, chest: 3.2, rad: 1.8, run: 'Running_C', pts: 1000 }
 };
 

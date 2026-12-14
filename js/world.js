@@ -221,9 +221,9 @@ function mergeGeos(gs) {
 }
 
 export function buildWorld(scene) {
-  const d = new THREE.Group(), c = new THREE.Group(); scene.add(d, c);
-  const W0 = buildDesert(d), W1 = buildCemetery(c); c.visible = false;
-  const worlds = [{ root: d, ...W0, name: 'Cânion Poeirento' }, { root: c, ...W1, name: 'Cemitério de Santa Íria' }];
+  const d = new THREE.Group(), c = new THREE.Group(), m = new THREE.Group(); scene.add(d, c, m);
+  const W0 = buildDesert(d), W1 = buildCemetery(c), W2 = buildMine(m); c.visible = false; m.visible = false;
+  const worlds = [{ root: d, hazards: [], ...W0, name: 'Cânion Poeirento' }, { root: c, hazards: [], ...W1, name: 'Cemitério de Santa Íria' }, { root: m, ...W2, name: 'Mina Abandonada' }];
   return { worlds, update: (t, dt) => worlds.forEach(w => { if (w.root.visible) w.update(t, dt); }), setSkyPos: p => worlds.forEach(w => w.sky.position.copy(p)) };
 }
 
@@ -332,4 +332,92 @@ gl_FragColor=vec4(c,1.);}`
   anim.push((t, dt) => { if (Math.random() < dt * 6) { const a = Math.random() * 6.283, dd = 6 + Math.random() * 34; smoke.emit(Math.cos(a) * dd, .3, Math.sin(a) * dd, rand(.3, .7), .02, rand(-.2, .2), [.55, .6, .9], rand(1.8, 3.2), rand(5, 8), { tile: 2, a: .1, grow: 1.4, dr: 0 }); }
     if (Math.random() < dt * 5) { const a = Math.random() * 6.283, dd = Math.random() * 30; add.emit(Math.cos(a) * dd, rand(.3, 2.5), Math.sin(a) * dd, rand(-.3, .3), rand(.1, .4), rand(-.3, .3), [.5, 2.4, 1], .14, rand(2, 4), { tile: 1, a: .8, dr: 0 }); } });
   return { colliders, sky, update: (t, dt) => anim.forEach(f => f(t, dt)) };
+}
+
+export const MINE_DIR = new V3(.7, .3, .55).normalize();
+function buildMine(scene) {
+  const colliders = [], anim = [], hazards = [];
+  const col = (x, z, r) => { if (Math.hypot(x, z) < ARENA + 2) colliders.push({ x, z, r }); };
+  seed = 133;
+  /* ember sky */
+  const sky = new THREE.Group(); scene.add(sky);
+  sky.add(new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sd: { value: MINE_DIR } },
+    vertexShader: `varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `uniform vec3 sd;varying vec3 vP;void main(){float h=vP.y;
+vec3 top=vec3(.06,.02,.08);vec3 mid=vec3(.35,.08,.1);vec3 hor=vec3(1.1,.32,.12);
+vec3 c=mix(hor,mid,smoothstep(.0,.22,h));c=mix(c,top,smoothstep(.2,.7,h));if(h<0.)c=hor*.7;
+float s=max(dot(vP,sd),0.);c+=vec3(1.4,.5,.15)*pow(s,6.)*.5;c+=vec3(3.,1.2,.4)*smoothstep(.996,.998,s);
+gl_FragColor=vec4(c,1.);}`
+  })));
+  const smokeM = toon('#4a2a32', { rim: 1, fog: false });
+  for (let i = 0; i < 12; i++) { const g = new THREE.Group(), a = R(0, 6.28), d = R(220, 330); g.position.set(Math.cos(a) * d, R(45, 100), Math.sin(a) * d); g.lookAt(0, g.position.y, 0);
+    for (let k = 0; k < 5; k++) mk(new THREE.SphereGeometry(1, 10, 7), smokeM, g, R(-20, 20), R(-3, 4), R(-4, 4), { s: [R(8, 16), R(4, 7), R(6, 10)], ol: false, shadow: false }); sky.add(g); }
+  /* pit floor */
+  { const g = new THREE.PlaneGeometry(420, 420, 160, 160); g.rotateX(-Math.PI / 2); const pos = g.attributes.position, cols = [];
+    const r1 = new THREE.Color('#6b5552'), r2 = new THREE.Color('#57454a'), dust = new THREE.Color('#8a6a56'), ore = new THREE.Color('#9a6a3a'), t = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), n = vn(x * .07 + 90, z * .07); pos.setY(i, (vn(x * .5, z * .5) - .5) * .14);
+      t.copy(r1).lerp(r2, vn(x * .15, z * .15 + 5)); if (n > .66) t.lerp(dust, .5); if (vn(x * .4 + 3, z * .4) > .8) t.lerp(ore, .5); cols.push(t.r, t.g, t.b); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, toon(0xffffff, { vertexColors: true, rim: 0 })); m.receiveShadow = true; scene.add(m); }
+  /* terraced pit walls */
+  const wallC = ['#7a4f45', '#8d5a48', '#6c4540', '#9a6650', '#7f5046'];
+  for (let k = 0; k < 5; k++) { const r = ARENA + 7 + k * 9, h = 6 + k * .5, y = k * 6;
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 40, 1, true), toon(wallC[k], { side: THREE.BackSide, rim: .3 })); w.position.y = y + h / 2; w.receiveShadow = true; scene.add(w);
+    const top = new THREE.Mesh(new THREE.RingGeometry(r, r + 9, 40).rotateX(-Math.PI / 2), toon(wallC[(k + 2) % 5], { rim: 0 })); top.position.y = y + h; top.receiveShadow = true; scene.add(top);
+    for (let i = 0; i < 16; i++) { const a = R(0, 6.28); mk(new THREE.DodecahedronGeometry(1, 0), toon(wallC[(k + 1) % 5]), scene, Math.cos(a) * (r - .6), y + R(.5, h - 1), Math.sin(a) * (r - .6), { s: [R(1, 2.4), R(.8, 1.8), R(1, 2)], ol: .06, shadow: false }); } }
+  /* ore crystals in walls */
+  const crys = [];
+  for (let i = 0; i < 26; i++) { const a = R(0, 6.28), k = Math.floor(R(0, 3)), r = ARENA + 6.6 + k * 9, y = k * 6 + R(1, 4), blue = rnd() < .55;
+    const g = new THREE.Group(); g.position.set(Math.cos(a) * r, y, Math.sin(a) * r); g.lookAt(0, y, 0);
+    const m = new THREE.MeshBasicMaterial({ color: blue ? HDR(.6, 1.6, 3) : HDR(3, 1.2, .3) });
+    for (let j = 0; j < 4; j++) { const c = new THREE.Mesh(new THREE.ConeGeometry(R(.18, .35), R(.8, 1.6), 5), m); c.position.set(R(-.4, .4), R(-.3, .3), .3); c.rotation.set(Math.PI / 2 + R(-.6, .6), 0, R(-.6, .6)); outline(c, .03); g.add(c); }
+    const gl = glowSprite(blue ? [.4, 1, 2] : [2, .8, .2], 3); gl.position.z = .6; gl.material.opacity = .6; g.add(gl); scene.add(g); crys.push(gl); }
+  anim.push(t => crys.forEach((c, i) => c.material.opacity = .45 + Math.sin(t * 2 + i) * .2));
+  /* materials */
+  const M = { wood: toon('#7a4a2e'), wood2: toon('#5e3824'), iron: toon('#4a4a58'), rail: toon('#8a8a98'), cart: toon('#5a5a68'), ore: toon('#c98a3a'), rock: toon('#7d5a50'), rock2: toon('#6a4a46'), lavaC: new THREE.MeshBasicMaterial({ color: HDR(3, .9, .15) }) };
+  /* rails across arena + minecarts */
+  function rails(z0, ang) {
+    const g = new THREE.Group(); g.rotation.y = ang; g.position.set(0, 0, 0); scene.add(g);
+    const L = ARENA * 2 + 30; [-.55, .55].forEach(x => mk(new THREE.BoxGeometry(.1, .1, L), M.rail, g, x, .1, z0, { ol: false }));
+    const sl = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, .1, .3), M.wood2, Math.floor(L / 1.1)), m4 = new THREE.Matrix4();
+    for (let i = 0; i < sl.count; i++) { m4.makeTranslation(0, .05, z0 - L / 2 + i * 1.1); sl.setMatrixAt(i, m4); } sl.position.x = 0; sl.receiveShadow = true; g.add(sl);
+    sl.position.x = 0; sl.position.z = 0; sl.translateZ(0); sl.position.set(0, 0, 0); return g;
+  }
+  const rg = rails(0, .5);
+  function cart(t) {
+    const g = new THREE.Group(); mk(new THREE.BoxGeometry(1.5, .9, 2.2), M.cart, g, 0, .75, 0); mk(new THREE.BoxGeometry(1.6, .12, 2.3), M.iron, g, 0, 1.22, 0, { ol: false });
+    for (let i = 0; i < 4; i++) mk(new THREE.DodecahedronGeometry(.32, 0), M.ore, g, R(-.4, .4), 1.3, R(-.6, .6), { ol: .02 });
+    [[-.65, .6], [.65, .6], [-.65, -.6], [.65, -.6]].forEach(([x, z]) => mk(new THREE.CylinderGeometry(.25, .25, .12, 10), M.iron, g, x, .28, z, { rz: Math.PI / 2, ol: .02 }));
+    rg.add(g); return g;
+  }
+  const carts = [cart(), cart()]; carts[0].userData.z = -14; carts[1].userData.z = 26;
+  anim.push((t, dt) => carts.forEach((c, i) => { c.userData.z += dt * 2.2 * (i ? -1 : 1); const L = ARENA + 12; if (c.userData.z > L) c.userData.z = -L; if (c.userData.z < -L) c.userData.z = L; c.position.set(0, 0, c.userData.z); }));
+  /* timber supports, lanterns, ore piles */
+  function support(x, z, ry) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; [-1.3, 1.3].forEach(a => mk(new THREE.BoxGeometry(.35, 4, .35), M.wood, g, a, 2, 0)); mk(new THREE.BoxGeometry(3.3, .4, .45), M.wood, g, 0, 4, 0);
+    const l = new THREE.Mesh(new THREE.OctahedronGeometry(.18), new THREE.MeshBasicMaterial({ color: HDR(3, 1.7, .6) })); l.position.set(0, 3.5, .3); g.add(l); outline(l, .03); const s = glowSprite([1.8, 1, .4], 2.6); s.position.copy(l.position); g.add(s);
+    scene.add(g); const c = Math.cos(ry), sn = Math.sin(ry); col(x + c * 1.3, z - sn * 1.3, .4); col(x - c * 1.3, z + sn * 1.3, .4); anim.push(t => s.material.opacity = .8 + Math.sin(t * 8 + x) * .15); }
+  function pile(x, z, s) { const g = new THREE.Group(); g.position.set(x, 0, z); for (let i = 0; i < 6; i++) mk(new THREE.DodecahedronGeometry(1, 0), i % 3 ? M.rock : M.ore, g, R(-.6, .6) * s, R(.2, .6) * s, R(-.6, .6) * s, { s: s * R(.4, .7), ol: .04 }); scene.add(g); col(x, z, s * 1.1); }
+  function entrance(a) { const r = ARENA + 6.8, g = new THREE.Group(); g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); g.lookAt(0, 0, 0);
+    mk(new THREE.PlaneGeometry(4, 4.4), new THREE.MeshBasicMaterial({ color: '#0d0608' }), g, 0, 2.2, -.05, { ol: false, shadow: false });
+    [-2, 2].forEach(x => mk(new THREE.BoxGeometry(.45, 4.8, .45), M.wood, g, x, 2.4, .1)); mk(new THREE.BoxGeometry(4.8, .5, .5), M.wood, g, 0, 4.8, .1); scene.add(g); }
+  [0.5, 2.6, 4.4].forEach(entrance);
+  /* lava pools (hazard) */
+  function lava(x, z, r) {
+    const g = new THREE.Group(); g.position.set(x, .06, z); const geo = new THREE.CircleGeometry(1, 24); const p = geo.attributes.position;
+    for (let i = 1; i < p.count; i++) { const px = p.getX(i), py = p.getY(i), a = Math.atan2(py, px), k = 1 + .12 * Math.sin(a * 3 + x) + .06 * Math.sin(a * 5 + z); p.setXY(i, px * k, py * k); } geo.rotateX(-Math.PI / 2);
+    const rim = new THREE.Mesh(geo, toon('#2a1a1c')); rim.scale.setScalar(r * 1.18); rim.position.y = -.01; g.add(rim);
+    const lm = new THREE.MeshBasicMaterial({ color: HDR(2.6, .7, .1) }); const core = new THREE.Mesh(geo, lm); core.scale.setScalar(r); g.add(core);
+    const gl = glowSprite([2, .6, .1], r * 2.4); gl.position.y = .6; gl.material.opacity = .5; g.add(gl); scene.add(g); hazards.push({ x, z, r });
+    anim.push((t, dt) => { const k = .8 + .25 * Math.sin(t * 2.5 + x); lm.color.setRGB(2.8 * k, .75 * k, .12); if (Math.random() < dt * 4 * r) { const a = Math.random() * 6.283, d = Math.random() * r * .8; add.emit(x + Math.cos(a) * d, .2, z + Math.sin(a) * d, rand(-.3, .3), rand(1.5, 3.5), rand(-.3, .3), [3, 1, .2], rand(.2, .45), rand(.5, 1), { gr: -2, tile: 0 }); } });
+  }
+  lava(16, -9, 3.2); lava(-19, 12, 3.6); lava(-6, -22, 2.8); lava(23, 17, 2.6);
+  const spots = [[16, -9, 4.5], [-19, 12, 5], [-6, -22, 4], [23, 17, 4]];
+  const free = (x, z, r) => spots.every(s => Math.hypot(s[0] - x, s[1] - z) > s[2] + r) && Math.hypot(x, z) > 10 && Math.abs((x * Math.cos(.5) - z * Math.sin(.5))) > 2.2;
+  function place(n, rmin, rmax, rad, fn) { let k = 0, tries = 0; while (k < n && tries++ < 800) { const a = R(0, 6.28), d = R(rmin, rmax), x = Math.cos(a) * d, z = Math.sin(a) * d; if (free(x, z, rad)) { spots.push([x, z, rad]); fn(x, z); k++; } } }
+  place(5, 13, ARENA - 4, 2.2, (x, z) => support(x, z, R(0, 3.14)));
+  place(8, 12, ARENA - 3, 1.6, (x, z) => pile(x, z, R(.7, 1.3)));
+  /* embers */
+  anim.push((t, dt) => { if (Math.random() < dt * 14) { const a = Math.random() * 6.283, d = Math.random() * 40; add.emit(Math.cos(a) * d, rand(.2, 2), Math.sin(a) * d, rand(-.4, .4), rand(.6, 1.6), rand(-.4, .4), [3, 1.1, .3], rand(.06, .12), rand(3, 6), { tile: 1, dr: 0, a: .9 }); }
+    if (Math.random() < dt * 3) { const a = Math.random() * 6.283, d = 8 + Math.random() * 30; smoke.emit(Math.cos(a) * d, .4, Math.sin(a) * d, rand(-.2, .2), .3, rand(-.2, .2), [.35, .25, .28], rand(2, 3.5), rand(5, 8), { tile: 2, a: .12, grow: 1.5, dr: 0 }); } });
+  return { colliders, sky, hazards, movers: carts, update: (t, dt) => anim.forEach(f => f(t, dt)) };
 }
