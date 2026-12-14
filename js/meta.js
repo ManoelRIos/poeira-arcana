@@ -52,7 +52,7 @@ document.addEventListener('input', e => { const k = e.target.dataset && e.target
 document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.o; if (!k) return; if (e.target.type === 'checkbox') { opts[k] = e.target.checked; saveOpts(); applyOpts(); renderOpts(); ui('click'); } else if (e.target.type === 'range') renderOpts(); });
 document.addEventListener('click', e => { const q = e.target.closest && e.target.closest('[data-q]'); if (!q) return; opts.quality = q.dataset.q; saveOpts(); applyOpts(); renderOpts(); ui('select'); });
 /* ---------- resultado ---------- */
-const DCAT = { basic: ['Ataque básico', '#d6b4ff'], fire: ['Brasa', '#ff9a3d'], volt: ['Trovão', '#6fe3ff'], tar: ['Piche', '#c48cff'], ice: ['Geada', '#a8e6ff'], wind: ['Vendaval', '#9dffc8'], combo: ['Sinergias', '#ff7cf5'] };
+const DCAT = { basic: ['Ataque básico', '#d6b4ff'], fire: ['Brasa', '#ff9a3d'], volt: ['Trovão', '#6fe3ff'], tar: ['Piche', '#c48cff'], ice: ['Geada', '#a8e6ff'], wind: ['Vendaval', '#9dffc8'], acid: ['Ácido', '#b6ff5c'], shadow: ['Sombra', '#a77bff'], combo: ['Sinergias', '#ff7cf5'] };
 const TNAME = { minion: 'Lacaios', warrior: 'Guerreiros', rogue: 'Besteiros', mage: 'Magos', boss: 'Xerife', witch: 'Bruxa' };
 function showResults() {
   const st = stats || newStats(), D = HEROES[heroKey], rec = records[heroKey] || { wave: 0, score: 0 }, isRec = wave > rec.wave || (wave === rec.wave && score > rec.score);

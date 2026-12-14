@@ -89,6 +89,8 @@ body.menu #hud{display:none}
     <div class="slot" id="s-tar" style="--c:var(--tar)"><b>R</b><svg viewBox="0 0 32 32"><path d="M16 3c4 7 10 12 10 18a10 10 0 0 1-20 0c0-6 6-11 10-18z" fill="currentColor" stroke="#2b1424" stroke-width="2"/><circle cx="12" cy="21" r="3" fill="#fff" opacity=".7"/></svg><span>Piche</span><i></i></div>
     <div class="slot" id="s-ice" style="--c:var(--ice)"><b>F</b><svg viewBox="0 0 32 32"><g stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M16 3v26M5 9.5l22 13M5 22.5l22-13"/></g><g stroke="#2b1424" stroke-width="1.2" fill="none"><circle cx="16" cy="16" r="3" fill="#fff"/></g></svg><span>Geada</span><i></i></div>
     <div class="slot" id="s-wind" style="--c:var(--wind)"><b>C</b><svg viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M5 8h18"/><path d="M8 14h14"/><path d="M11 20h9"/><path d="M14 26h4"/></g></svg><span>Vendaval</span><i></i></div>
+    <div class="slot" id="s-acid" style="--c:#b6ff5c"><b>G</b><svg viewBox="0 0 32 32"><path d="M12 3h8v3h-1v6l7 13a3 3 0 0 1-3 4H9a3 3 0 0 1-3-4l7-13V6h-1z" fill="currentColor" stroke="#2b1424" stroke-width="2" stroke-linejoin="round"/><circle cx="14" cy="22" r="2" fill="#2b1424" opacity=".5"/><circle cx="19" cy="25" r="1.4" fill="#2b1424" opacity=".5"/></svg><span>Ácido</span><i></i></div>
+    <div class="slot" id="s-shadow" style="--c:#a77bff"><b>V</b><svg viewBox="0 0 32 32"><path d="M16 3a13 13 0 1 0 12 18A10 10 0 1 1 16 3z" fill="currentColor" stroke="#2b1424" stroke-width="2"/><circle cx="22" cy="10" r="2" fill="#fff"/></svg><span>Sombra</span><i></i></div>
     <div class="slot ult" id="s-ult" style="--c:var(--gold)"><b>X</b><svg viewBox="0 0 32 32"><path d="M16 2l3.5 8.5L28 12l-6.5 6 2 9L16 22.5 8.5 27l2-9L4 12l8.5-1.5z" fill="currentColor" stroke="#2b1424" stroke-width="2" stroke-linejoin="round"/></svg><span>0%</span><i></i></div>
     <div class="slot sm" id="s-dodge" style="--c:var(--gold)"><b>Shift</b><svg viewBox="0 0 32 32"><path d="M5 22c6-12 14-14 22-12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M22 5l6 5-7 4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Esquiva</span><i></i></div>
   </div>
@@ -162,7 +164,9 @@ button:focus-visible{outline:4px solid var(--volt);outline-offset:3px}
         <li><kbd>Clique</kbd> ataque básico do herói (segure)</li>
         <li><kbd>Dir.</kbd> habilidade do herói: mira, giro ou bloqueio</li>
         <li><kbd>Q</kbd><span style="color:var(--fire)">Brasa</span> · <kbd>E</kbd><span style="color:var(--volt)">Trovão</span> · <kbd>R</kbd><span style="color:var(--tar)">Piche</span></li>
-        <li><kbd>F</kbd><span style="color:var(--ice)">Geada</span> · <kbd>C</kbd><span style="color:var(--wind)">Vendaval</span> · <kbd>X</kbd><span style="color:var(--gold)">Supergolpe</span></li>
+        <li><kbd>F</kbd><span style="color:var(--ice)">Geada</span> · <kbd>C</kbd><span style="color:var(--wind)">Vendaval</span></li>
+        <li><kbd>G</kbd><span style="color:#b6ff5c">Ácido</span> corrói armaduras · <kbd>V</kbd><span style="color:#a77bff">Sombra</span> marca alvos</li>
+        <li><kbd>X</kbd><span style="color:var(--gold)">Supergolpe</span> · <kbd>Z</kbd> habilidade única do herói</li>
         <li style="color:var(--dim)">Atire em barris e cristais da arena para reações extras</li>
       </ul>
     </section>

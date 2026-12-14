@@ -27,7 +27,7 @@ function renderGrim() {
   document.querySelectorAll('.gcount').forEach(g => g.textContent = `${discovered.size}/${Object.keys(COMBOS).length}`);
 }
 renderGrim();
-const slots = {}; ['gun', 'alt', 'fire', 'volt', 'tar', 'ice', 'wind', 'dodge'].forEach(k => { const s = $('s-' + k); if (s) slots[k] = { s, i: s.querySelector('i'), r: null }; });
+const slots = {}; ['gun', 'alt', 'fire', 'volt', 'tar', 'ice', 'wind', 'acid', 'shadow', 'skill', 'dodge'].forEach(k => { const s = $('s-' + k); if (s) slots[k] = { s, i: s.querySelector('i'), r: null }; });
 function hud() {
   $('hpf').style.width = Math.max(0, player.hp / player.maxHp * 100) + '%'; $('hpt').textContent = Math.max(0, Math.ceil(player.hp));
   $('score').textContent = score; $('souls').textContent = runSouls; $('wavet').textContent = wave; $('combos').textContent = combos;

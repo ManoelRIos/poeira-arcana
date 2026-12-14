@@ -6,7 +6,9 @@ const EL = {
   volt: { name: 'Trovão', key: 'e', col: C.volt, hex: '#6fe3ff', cd: 3.8 },
   tar: { name: 'Piche', key: 'r', col: C.tar, hex: '#c48cff', cd: 5.5 },
   ice: { name: 'Geada', key: 'f', col: C.ice, hex: '#a8e6ff', cd: 4.8 },
-  wind: { name: 'Vendaval', key: 'c', col: C.wind, hex: '#9dffc8', cd: 9 }
+  wind: { name: 'Vendaval', key: 'c', col: C.wind, hex: '#9dffc8', cd: 9 },
+  acid: { name: 'Ácido', key: 'g', col: (C.acid = [1.1, 2.8, .35]), hex: '#b6ff5c', cd: 5 },
+  shadow: { name: 'Sombra', key: 'v', col: (C.shadow = [1.3, .45, 3]), hex: '#a77bff', cd: 4.2 }
 };
 const COMBOS = {
   inferno: { n: 'Inferno de Piche', r: 'Brasa na poça de Piche', c: '#ff9a3d' },
@@ -19,7 +21,15 @@ const COMBOS = {
   tfogo: { n: 'Tornado de Fogo', r: 'Vendaval + fogo', c: '#ff8a3d' },
   tempestade: { n: 'Tempestade', r: 'Vendaval + Trovão', c: '#6fe3ff' },
   nevasca: { n: 'Nevasca', r: 'Vendaval + Geada', c: '#cdeeff' },
-  redemoinho: { n: 'Redemoinho de Piche', r: 'Vendaval + Piche', c: '#c48cff' }
+  redemoinho: { n: 'Redemoinho de Piche', r: 'Vendaval + Piche', c: '#c48cff' },
+  fumaca: { n: 'Fumaça Corrosiva', r: 'Brasa na poça de Ácido', c: '#d8ff6a' },
+  eletrolise: { n: 'Eletrólise', r: 'Trovão num alvo corroído', c: '#7dffd2' },
+  cristais: { n: 'Cristais Ácidos', r: 'Geada na poça de Ácido', c: '#c8ffb0' },
+  chuva: { n: 'Chuva Ácida', r: 'Vendaval + Ácido', c: '#b6ff5c' },
+  relampago: { n: 'Relâmpago Negro', r: 'Trovão num alvo marcado pela Sombra', c: '#c9a6ff' },
+  chama: { n: 'Chama Sombria', r: 'Brasa num alvo marcado pela Sombra', c: '#d08cff' },
+  abismo: { n: 'Abismo', r: 'Sombra na poça de Piche', c: '#8a5cff' },
+  tsombra: { n: 'Tornado Sombrio', r: 'Vendaval + Sombra', c: '#a77bff' }
 };
 const HEROES = {
   mage: { n: 'Mago', file: 'm/hero.json', size: 1031715, hp: 100, zoom: true, col: '#d6b4ff', role: 'À distância', d: 'Disparos arcanos rápidos. Botão direito mira com precisão.', atk: 'Varinha', alt: 'Mira', hide: ['2H_Staff', 'Spellbook', 'Spellbook_open'] },
@@ -60,7 +70,7 @@ const TYPES = {
 let assets = null, H = null;
 const player = { pos: new V3(), vy: 0, ground: true, hp: 100, maxHp: 100, shots: 0, inv: 0, dodgeT: 0, dodgeDir: new V3(), fireT: 0, landT: 0, dead: false, step: 0 };
 const enemies = [], projs = [], eprojs = [], zones = [], tornados = [], pickups = [], teles = [];
-const cd = { gun: 0, fire: 0, volt: 0, tar: 0, ice: 0, wind: 0, dodge: 0, alt: 0 };
+const cd = { gun: 0, fire: 0, volt: 0, tar: 0, ice: 0, wind: 0, acid: 0, shadow: 0, dodge: 0, alt: 0, skill: 0 };
 const CD = { gun: .17, dodge: .9, alt: 5 }; for (const k in EL) CD[k] = EL[k].cd;
 const UPG = [
   { id: 'brasaVoraz', el: 'fire', n: 'Brasa Voraz', d: 'Explosões da Brasa 30% maiores e mais fortes', max: 3, f: () => { S.fireR += .3; S.fireDmg += .3; } },
@@ -84,12 +94,16 @@ const UPG = [
   { id: 'coracao', el: 'heal', n: 'Coração de Cacto', d: '+25 de vida máxima e cura completa', max: 3, f: () => { player.maxHp += 25; player.hp = player.maxHp; } },
   { id: 'almas', el: 'heal', n: 'Colheita de Almas', d: 'Cada abate cura 2 de vida', max: 2, f: () => S.vamp++ },
   { id: 'esquiva', el: 'gold', n: 'Esquiva Explosiva', d: 'A esquiva solta uma explosão arcana que empurra', max: 1, f: () => S.dodgeBlast = 1 },
-  { id: 'cadeia', el: 'plasma', n: 'Reação em Cadeia', d: 'Sinergias causam 35% a mais de dano', max: 3, f: () => S.comboDmg += .35 }
+  { id: 'cadeia', el: 'plasma', n: 'Reação em Cadeia', d: 'Sinergias causam 35% a mais de dano', max: 3, f: () => S.comboDmg += .35 },
+  { id: 'corrosao', el: 'acid', n: 'Corrosão Profunda', d: 'Poças de Ácido 35% maiores e mais duradouras', max: 2, f: () => S.acidSize += .35 },
+  { id: 'concentrado', el: 'acid', n: 'Ácido Concentrado', d: 'Alvos corroídos sofrem 20% a mais de dano', max: 2, f: () => S.corr += .2 },
+  { id: 'voraz', el: 'shadow', n: 'Marca Voraz', d: 'Explosões de alvos marcados causam 50% a mais de dano', max: 2, f: () => S.markDmg += .5 },
+  { id: 'eco', el: 'shadow', n: 'Eco Sombrio', d: 'O raio de Sombra se divide em mais 2', max: 1, f: () => S.shadowSplit = 1 }
 ];
 const COLCAT = {};
-const UCOL = { fire: '#ff9a3d', volt: '#6fe3ff', tar: '#c48cff', ice: '#a8e6ff', wind: '#9dffc8', arc: '#d6b4ff', gold: '#ffd27a', heal: '#8dff9a', plasma: '#ff7cf5' };
-const UTAG = { fire: 'Brasa', volt: 'Trovão', tar: 'Piche', ice: 'Geada', wind: 'Vendaval', arc: 'Varinha', gold: 'Arcano', heal: 'Vida', plasma: 'Sinergia' };
-const freshS = () => ({ fireR: 1, fireDmg: 1, fireSplit: 0, fireTrail: 0, chain: 0, voltDouble: 0, overload: 0, tarSize: 1, tarMulti: 0, tarRoot: 0, chill: 1, freezeBonus: 0, shard: 1, windSize: 1, windTwin: 0, gunRate: 1, pierce: 0, elemShot: 0, cdMul: 1, vamp: 0, dodgeBlast: 0, comboDmg: 1 });
+const UCOL = { acid: '#b6ff5c', shadow: '#a77bff', fire: '#ff9a3d', volt: '#6fe3ff', tar: '#c48cff', ice: '#a8e6ff', wind: '#9dffc8', arc: '#d6b4ff', gold: '#ffd27a', heal: '#8dff9a', plasma: '#ff7cf5' };
+const UTAG = { acid: 'Ácido', shadow: 'Sombra', fire: 'Brasa', volt: 'Trovão', tar: 'Piche', ice: 'Geada', wind: 'Vendaval', arc: 'Varinha', gold: 'Arcano', heal: 'Vida', plasma: 'Sinergia' };
+const freshS = () => ({ acidSize: 1, corr: 0, markDmg: 1, shadowSplit: 0, fireR: 1, fireDmg: 1, fireSplit: 0, fireTrail: 0, chain: 0, voltDouble: 0, overload: 0, tarSize: 1, tarMulti: 0, tarRoot: 0, chill: 1, freezeBonus: 0, shard: 1, windSize: 1, windTwin: 0, gunRate: 1, pierce: 0, elemShot: 0, cdMul: 1, vamp: 0, dodgeBlast: 0, comboDmg: 1 });
 for (const k in EL) COLCAT[EL[k].hex] = k; for (const k in COMBOS) if (!COLCAT[COMBOS[k].c]) COLCAT[COMBOS[k].c] = 'combo';
 let S = freshS(), lvl = {}, picked = 0, offer = [], slowmo = 0, lockGrace = 0, ult = 0;
 const meteorQ = [], props = [], propQ = [];

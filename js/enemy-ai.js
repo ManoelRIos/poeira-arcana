@@ -8,7 +8,10 @@ function updEnemies(dt) {
     e.hitT -= dt;
     if (e.st === 'spawn') { e.stT -= dt; e.mixer.update(dt); if (Math.random() < .3) puff(r.position.clone().setY(.2), 1, [.9, .7, .55], 2, .7 * e.s, .6, { up: 1 }); if (e.stT <= 0) { e.st = 'chase'; } continue; }
     const c = chest(e);
-    if (e.burn > 0) { e.burn -= dt; if (e.ward !== 'fire') dot(e, (e.oil > 0 ? 11 : 6) * dt, EL.fire.hex); if (Math.random() < dt * 30) add.emit(r.position.x + rand(-.4, .4) * e.s, rand(.3, e.T.chest * 1.4), r.position.z + rand(-.4, .4) * e.s, 0, rand(1, 2.5), 0, Math.random() < .5 ? C.fire : C.ember, rand(.3, .55), .45, { gr: 1, tile: Math.random() < .3 ? 3 : 0 }); if (e.dead) continue; }
+    if (e.corr > 0) { e.corr -= dt; if (Math.random() < dt * 6) add.emit(r.position.x + rand(-.4, .4) * e.s, rand(.3, e.T.chest * 1.3), r.position.z + rand(-.4, .4) * e.s, 0, -.8, 0, C.acid, .22, .5, { a: .8 }); }
+    if (e.mark > 0) { e.mark -= dt; if (Math.random() < dt * 8) add.emit(r.position.x + rand(-.3, .3), e.T.chest * 1.6 + (e.root.position.y || 0) + rand(0, .4), r.position.z + rand(-.3, .3), 0, .6, 0, C.shadow, .3, .5, { tile: 1, a: .9 }); }
+    if (e.shadowFire > 0) e.shadowFire -= dt;
+    if (e.burn > 0) { e.burn -= dt; if (e.ward !== 'fire') dot(e, (e.oil > 0 ? 11 : 6) * (e.shadowFire > 0 ? 2 : 1) * dt, e.shadowFire > 0 ? COMBOS.chama.c : EL.fire.hex); if (Math.random() < dt * 30) add.emit(r.position.x + rand(-.4, .4) * e.s, rand(.3, e.T.chest * 1.4), r.position.z + rand(-.4, .4) * e.s, 0, rand(1, 2.5), 0, Math.random() < .5 ? C.fire : C.ember, rand(.3, .55), .45, { gr: 1, tile: Math.random() < .3 ? 3 : 0 }); if (e.dead) continue; }
     if (e.charged > 0) { e.charged -= dt; if (Math.random() < dt * 12) add.emit(r.position.x + rand(-.5, .5) * e.s, rand(.3, e.T.chest * 1.5), r.position.z + rand(-.5, .5) * e.s, rand(-2, 2), rand(-1, 2), rand(-2, 2), C.volt, .25, .15, { dr: 3, tile: 1 }); }
     if (e.oil > 0) { e.oil -= dt; if (Math.random() < dt * 5) smoke.emit(r.position.x + rand(-.3, .3), rand(.3, e.T.chest), r.position.z + rand(-.3, .3), 0, 0, 0, [.12, .05, .15], .25, .6, { gr: -8, dr: 0, tile: 2, grow: 1 }); }
     if (e.chill > 0 && e.frozen <= 0) { e.chill = Math.max(0, e.chill - dt * .4); if (Math.random() < dt * e.chill * 6) add.emit(c.x + rand(-.4, .4), c.y + rand(-.6, .6), c.z + rand(-.4, .4), 0, -.3, 0, C.ice, .2, .5, { tile: 1 }); }
@@ -16,7 +19,7 @@ function updEnemies(dt) {
     r.position.x += e.kv.x * dt; r.position.z += e.kv.z * dt; e.kv.multiplyScalar(Math.exp(-dt * 6));
     const dx = player.pos.x - r.position.x, dz = player.pos.z - r.position.z, dist = Math.hypot(dx, dz) || 1;
     e.atk -= dt; e.shootT -= dt; e.root2 -= dt;
-    const slow = (e.chill > 0 ? 1 - Math.min(.5, e.chill * .25) : 1) * (zones.some(z => z.type === 'tar' && inZone(z, r.position)) ? .4 : 1);
+    const slow = (e.chill > 0 ? 1 - Math.min(.5, e.chill * .25) : 1) * (zones.some(z => (z.type === 'tar' || z.type === 'toxic') && inZone(z, r.position)) ? .4 : 1);
     if (e.frozen > 0) { }
     else if (e.stun > 0) { e.stun -= dt; e.mixer.timeScale = .15; r.rotation.z = Math.sin(time * 45) * .05; }
     else {

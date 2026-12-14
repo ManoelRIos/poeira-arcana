@@ -2,7 +2,7 @@
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ================= combat core ================= */
 function hit(e, amt, col, big = false) {
-  if (e.dead) return; const cat = COLCAT[col] || 'basic'; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.golem) { if (golemExposed(e)) amt *= 1.5; else { amt *= .25; col = '#c9c2d6'; } } if (e.elite === 'blind' && !big) { amt *= .45; col = '#c9c2d6'; sfx('metal'); } else sfx('ehit'); if (stats && state === 'play') { stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; if (amt > stats.maxHit) stats.maxHit = amt; } e.hp -= amt; e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40);
+  if (e.dead) return; const cat = COLCAT[col] || 'basic'; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.corr > 0) amt *= 1.35 + S.corr; if (e.golem) { if (golemExposed(e)) amt *= 1.5; else { amt *= e.corr > 0 ? .45 : .25; col = '#c9c2d6'; } } if (e.elite === 'blind' && !big && !(e.corr > 0)) { amt *= .45; col = '#c9c2d6'; sfx('metal'); } else sfx('ehit'); if (stats && state === 'play') { stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; if (amt > stats.maxHit) stats.maxHit = amt; } e.hp -= amt; e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40);
   if (!e.T.boss && amt >= 12 && e.st !== 'attack' && e.st !== 'shoot' && e.frozen <= 0 && e.hitT <= 0) { e.hitT = .5; eplay(e, 'Hit_A', { once: true, force: true, speed: 1.6, fade: .05 }); e.st = 'hit'; e.stT = .32; }
   if (e.hp <= 0) killE(e);
 }
@@ -12,6 +12,7 @@ function killE(e) {
   const c = chest(e); burst(smoke, c, e.T.boss ? 60 : 18, [.95, .9, .78], 7, .22 * e.s, 1.1, { gr: -18, up: 4, dr: .8, tile: 3, spin: 8 });
   burst(add, c, 20, C.soul, 3, .35, 1.2, { up: 2.5, gr: 1, tile: 1 }); shock(c, C.soul, 1.6 * e.s, .3, 'sphere', { a: .6 });
   score += e.T.pts; sfx('kill'); if (Math.random() < (e.T.boss ? 1 : .12)) for (let i = 0; i < (e.T.boss ? 5 : 1); i++) spawnCandle(e.root.position.clone().add(new V3(rand(-2, 2), 0, rand(-2, 2))));
+  if (e.mark > 0) harvest(e);
   ult = Math.min(100, ult + (e.elite ? 15 : 2)); if (state === 'play') gainSouls(e.T.boss ? 40 : e.elite ? 6 : e.type === 'minion' ? 1 : 2, chest(e));
   if (e.elite) { score += e.T.pts * 2; spawnCandle(e.root.position.clone().add(new V3(rand(-1, 1), 0, rand(-1, 1)))); }
   if (e.elite === 'expl') { const p = e.root.position.clone(); tele(p, 3.6, .8, () => { const c = p.clone().setY(1); shock(c, C.fire, 4, .35, 'sphere', { a: .9 }); shock(c, C.fire, 5, .4, 'ring'); burst(add, c, 60, C.fire, 10, .55, .55, { up: 2 }); puff(c, 14, [.3, .18, .16], 4, 1.8, 1.3, { up: 2, a: .6 }); flashL(c, C.fire, 80, 18); shake += .5; sfx('boom'); decal(p, 2.4); for (const o of within(p, 3.8)) applyEl(o, 'fire', 40); if (Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 3.6) hurtPlayer(15, p); propsIn(p, 3.8); }); }
@@ -32,13 +33,15 @@ function applyEl(e, el, amt) {
   if (e.ward && e.ward === el) { num(c.clone().setY(e.T.chest + 1), 'Imune', col); burst(add, c, 8, EL[el].col, 3, .3, .3, { tile: 1 }); return; }
   if (el === 'fire') {
     if (e.frozen > 0 || e.chill > 1) { thermal(e); return; }
-    const ch = e.charged > 0; hit(e, amt, col); if (ch) { e.charged = 0; plasma(c); } else if (!e.dead) e.burn = e.oil > 0 ? 8 : 4.5;
+    const ch = e.charged > 0, mk2 = e.mark > 0; hit(e, amt, col); if (ch) { e.charged = 0; plasma(c); } else if (!e.dead) { e.burn = e.oil > 0 ? 8 : 4.5; if (mk2) chamaSombria(e); }
   } else if (el === 'volt') {
     const b = e.burn > 0, fz = e.frozen > 0; hit(e, amt, col);
-    if (b) { e.burn = 0; plasma(c); } else if (fz) shatter(e); else if (!e.dead) e.charged = 3.5;
+    if (b) { e.burn = 0; plasma(c); } else if (fz) shatter(e); else if (e.mark > 0 && !e.dead) relampagoNegro(e); else if (e.corr > 0 && !e.dead) eletrolise(e); else if (!e.dead) e.charged = 3.5;
   } else if (el === 'ice') {
     if (e.burn > 0) { thermal(e); return; } hit(e, e.elite === 'fogo' ? amt * 2 : amt, col); if (!e.dead) chill(e, e.elite === 'fogo' ? 2 : 1.2);
-  } else hit(e, amt, col);
+  } else if (el === 'acid') { hit(e, amt, col); if (!e.dead) e.corr = Math.max(e.corr || 0, 4); }
+  else if (el === 'shadow') { hit(e, amt, col); if (!e.dead) markE(e); }
+  else hit(e, amt, col);
 }
 function chill(e, v) { if (e.dead || e.frozen > 0 || e.ward === 'ice') return; e.chill += v * S.chill * (e.T.boss ? .35 : 1); if (e.chill >= 2) freezeE(e); }
 function freezeE(e) {
@@ -83,7 +86,7 @@ let li = 0; function flashL(p, col, int = 40, dist = 14) { const l = lightsPool[
 function blobGeo(sd) { const g = new THREE.CircleGeometry(1, 28), pp = g.attributes.position; for (let i = 1; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), a = Math.atan2(y, x), k = 1 + .1 * Math.sin(a * 3 + sd) + .06 * Math.sin(a * 5 + sd * 2); pp.setXY(i, x * k, y * k); } g.rotateX(-Math.PI / 2); return g; }
 const BLOBS = [0, 1, 2, 3].map(i => blobGeo(i * 1.7 + .5));
 const shardG = new THREE.ConeGeometry(.22, 1, 5);
-const ZLOOK = { tar: ['#1c0d26', C.tar], fire: ['#ff7a2a', C.fire], volt: ['#0e2c40', C.volt], ice: ['#cdefff', C.ice], gum: ['#16203a', [1, 1.6, 3]] };
+const ZLOOK = { tar: ['#1c0d26', C.tar], fire: ['#ff7a2a', C.fire], volt: ['#0e2c40', C.volt], ice: ['#cdefff', C.ice], gum: ['#16203a', [1, 1.6, 3]], acid: ['#2c5a10', C.acid], toxic: ['#5a6a10', [2, 2.6, .45]], abyss: ['#05010a', [1.3, .35, 2.8]] };
 function makeZone(x, z, type, r = 3.4, t = 10) {
   const g = new THREE.Group(); g.position.set(x, .07 + zones.length * .002, z); const geo = BLOBS[Math.floor(Math.random() * 4)];
   const rimM = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), coreM = new THREE.MeshBasicMaterial({ transparent: true, opacity: .93, depthWrite: false });
@@ -100,10 +103,14 @@ function zoneEl(z, el) {
   if (z.type === 'tar') {
     if (el === 'fire') { z.type = 'fire'; z.combo = true; z.t = 6.5; z.r = Math.min(6.2, z.r * 1.2); combo('inferno'); flashL(c, C.fire, 100, 24); shake += .4; freeze = Math.max(freeze, .05); burst(add, c, 110, C.fire, 10, .6, .9, { up: 5, flat: .5, gr: 2, jit: z.r * .6 }); shock(c, C.fire, z.r * 1.4, .5, 'ring'); sfx('fboom'); }
     else if (el === 'volt') { z.type = 'volt'; z.t = 5; z.arc = 0; combo('campo'); flashL(c, C.volt, 100, 24); shake += .35; burst(add, c, 70, C.volt, 10, .35, .5, { up: 3, flat: .4, jit: z.r * .6, tile: 1 }); for (const e of enemies) if (alive(e) && inZone(z, e.root.position)) { e.stun = 1.8; e.charged = 3; } }
+    else if (el === 'shadow') { z.type = 'abyss'; z.t = 4; z.combo = true; combo('abismo'); sfx('roar'); burst(add, c, 60, C.shadow, 8, .5, .8, { up: 2, jit: z.r * .5, tile: 1 }); shock(c, C.shadow, z.r * 1.5, .5, 'ring'); }
     else if (el === 'ice') { z.type = 'gum'; z.t = 6; combo('congelado'); sfx('ice'); burst(add, c, 50, C.ice, 8, .4, .6, { tile: 3, jit: z.r * .6, spin: 6 }); shock(c, C.ice, z.r * 1.3, .45, 'ring'); }
   } else if (z.type === 'ice') {
     if (el === 'fire') { combo('vapor'); z.t = 0; puff(c, 40, [1, 1, 1], 6, 2.6, 1.8, { up: 2.5, jit: z.r * .6, a: .9 }); shock(c, C.steam, z.r * 1.5, .5, 'sphere', { a: .5 }); sfx('fboom'); for (const e of enemies) if (alive(e) && Math.hypot(e.root.position.x - z.x, e.root.position.z - z.z) < z.r + .5) { if (e.frozen > 0) thermal(e); else hit(e, 40 * S.comboDmg, COMBOS.vapor.c, true); } }
     else if (el === 'volt') { for (const e of enemies) if (alive(e) && inZone(z, e.root.position) && e.frozen > 0) shatter(e); }
+  } else if (z.type === 'acid') {
+    if (el === 'fire') { z.type = 'toxic'; z.t = 6; z.r = Math.min(7, z.r * 1.4); z.combo = true; combo('fumaca'); sfx('fboom'); puff(c, 40, [.75, .9, .2], 6, 2.6, 2, { up: 1.5, jit: z.r * .6, a: .7 }); shock(c, [2, 2.6, .4], z.r * 1.3, .5, 'ring'); }
+    else if (el === 'ice') { combo('cristais'); z.t = 0; sfx('shatter'); shock(c, C.acid, z.r * 1.4, .45, 'ring'); for (let i = 0; i < 14; i++) { const q = randIn(z); burst(add, q.setY(.4), 6, C.acid, 6, .4, .5, { up: 6, tile: 3 }); } for (const e of enemies) if (alive(e) && Math.hypot(e.root.position.x - z.x, e.root.position.z - z.z) < z.r + .5) { hit(e, 38 * S.comboDmg, COMBOS.cristais.c, true); if (!e.dead) { chill(e, 1.6); e.corr = 5; } } }
   } else if (z.type === 'gum' && el === 'fire') { z.type = 'fire'; z.t = 6; combo('inferno'); burst(add, c, 80, C.fire, 9, .55, .8, { up: 4, jit: z.r * .6 }); }
   else if (z.type === 'fire' && el === 'ice') { combo('vapor'); z.t = 0; puff(c, 36, [1, 1, 1], 6, 2.4, 1.6, { up: 2.5, jit: z.r * .6 }); for (const e of enemies) if (alive(e) && inZone({ ...z, t: 1 }, e.root.position)) hit(e, 35, COMBOS.vapor.c, true); }
   setZoneLook(z);
@@ -127,6 +134,13 @@ function updZones(dt) {
       z.rimM.color.setRGB(...C.ice); if (Math.random() < dt * 6 * z.r) { const q = randIn(z); add.emit(q.x, .2, q.z, 0, rand(.3, 1), 0, C.ice, .2, .8, { tile: 1, a: .8 }); }
       inside.forEach(e => chill(e, 1.4 * dt));
     } else if (z.type === 'gum') { z.rimM.color.setRGB(.8, 1.4, 2.8); inside.forEach(e => { e.root2 = .3; }); }
+    else if (z.type === 'acid') { const k = .5 + .15 * Math.sin(time * 4 + z.x); z.rimM.color.setRGB(C.acid[0] * k, C.acid[1] * k, C.acid[2] * k); if (Math.random() < dt * 5 * z.r) { const q = randIn(z); add.emit(q.x, .15, q.z, 0, rand(.4, 1), 0, C.acid, .3, .6, { a: .8 }); } inside.forEach(e => { e.corr = Math.max(e.corr || 0, 1.5); dot(e, 6 * dt, EL.acid.hex); }); }
+    else if (z.type === 'toxic') { if (Math.random() < dt * 14) { const q = randIn(z); smoke.emit(q.x, rand(.3, 1.6), q.z, rand(-.3, .3), rand(.2, .6), rand(-.3, .3), [.65, .8, .18], rand(1.2, 2.2), rand(1.2, 2), { tile: 2, a: .28, grow: 1.6, dr: .6 }); } inside.forEach(e => { e.corr = Math.max(e.corr || 0, 2); e.root2 = Math.max(e.root2, .05); dot(e, 18 * dt * S.comboDmg, COMBOS.fumaca.c); }); }
+    else if (z.type === 'abyss') {
+      z.g.rotation.y += dt * 3; for (let k = 0; k < 3; k++) { const a = Math.random() * 6.283, rr = z.r * rand(.6, 1.1); add.emit(z.x + Math.cos(a) * rr, rand(.2, 1.5), z.z + Math.sin(a) * rr, -Math.cos(a) * 6, .5, -Math.sin(a) * 6, C.shadow, .35, .5, { a: .8, tile: 1 }); }
+      for (const e of enemies) { if (!alive(e) || e.T.boss) continue; const dx = z.x - e.root.position.x, dz = z.z - e.root.position.z, d = Math.hypot(dx, dz); if (d < z.r * 2) { e.kv.x += dx / (d || 1) * 30 * dt; e.kv.z += dz / (d || 1) * 30 * dt; if (d < z.r) dot(e, 10 * dt, COMBOS.abismo.c); } }
+      if (z.t <= dt) { const p = new V3(z.x, .6, z.z); shock(p, C.shadow, z.r * 1.6, .5, 'sphere', { a: .8 }); burst(add, p, 80, C.shadow, 12, .5, .7, { tile: 1 }); flashL(p, C.shadow, 100, 22); shake += .6; sfx('boom'); for (const e of within(p, z.r + 1)) { hit(e, 45 * S.comboDmg, COMBOS.abismo.c, true); if (!e.dead) markE(e); } }
+    }
     if (z.t <= 0) { scene.remove(z.g); z.rimM.dispose(); z.coreM.dispose(); z.shards.children.forEach(s => s.material.dispose()); zones.splice(i, 1); }
   }
 }
@@ -138,12 +152,48 @@ function landBlob(pos, el) {
     if (ex) { if (ex.type === 'fire') { ex.t = Math.max(ex.t, 4) + 3; ex.r = Math.min(6.5, ex.r + .6); num(c, 'Combustível!', EL.fire.hex, true); burst(add, c, 40, C.fire, 7, .6, .6, { up: 4 }); } else if (ex.type === 'ice') zoneEl(ex, 'tar'); else { ex.t = Math.max(ex.t, 4) + 5; ex.r = Math.min(5.5, ex.r + .5); } if (ex.type !== 'ice') return; }
     makeZone(pos.x, pos.z, 'tar', 3.4 * S.tarSize, 10 * S.tarSize);
     for (const t of tornados) if (!t.el && t.pos.distanceTo(pos) < 4) infuse(t, 'tar');
+  } else if (el === 'acid') {
+    sfx('splat'); samp('glass', .3, 1.6); burst(add, c, 24, C.acid, 5, .35, .6, { up: 3 }); puff(c, 8, [.5, .8, .15], 4, .9, .7, { up: 1.5, a: .6 });
+    for (const e of within(pos, 3.2 * S.acidSize)) applyEl(e, 'acid', 10);
+    for (const t of tornados) if (!t.el && t.pos.distanceTo(pos) < 4) infuse(t, 'acid');
+    const ex = zones.find(z => inZone(z, pos) && (z.type === 'fire' || z.type === 'ice'));
+    if (ex) { if (ex.type === 'fire') { ex.type = 'acid'; setZoneLook(ex); zoneEl(ex, 'fire'); } else { const z2 = makeZone(pos.x, pos.z, 'acid', 3.2, 8); zoneEl(z2, 'ice'); ex.t = 0; } return; }
+    makeZone(pos.x, pos.z, 'acid', 3.2 * S.acidSize, 8 * S.acidSize);
   } else {
     sfx('ice'); burst(add, c, 30, C.ice, 7, .4, .6, { up: 3, tile: 3, spin: 8 }); shock(c, C.ice, 4, .4, 'ring'); puff(c, 10, [.85, .95, 1], 4, 1.2, 1, { up: 1.5, a: .7 });
-    let used = false; for (const z of zones) if (inZone(z, pos) && (z.type === 'tar' || z.type === 'fire')) { zoneEl(z, 'ice'); used = true; }
+    let used = false; for (const z of zones) if (inZone(z, pos) && (z.type === 'tar' || z.type === 'fire' || z.type === 'acid')) { zoneEl(z, 'ice'); used = true; }
     for (const t of tornados) if (!t.el && t.pos.distanceTo(pos) < 4) infuse(t, 'ice');
     for (const e of within(pos, 3.6)) applyEl(e, 'ice', 14);
     if (!used) makeZone(pos.x, pos.z, 'ice', 3.6, 7);
   }
 }
 
+
+/* ---------- Ácido e Sombra ---------- */
+function markE(e) { if (e.dead) return; const first = !(e.mark > 0); e.mark = 8; if (first) burst(add, chest(e).setY(e.T.chest + 1), 10, C.shadow, 3, .3, .5, { tile: 1 }); }
+function harvest(e) {
+  const p = chest(e); setTimeout(() => {
+    shock(p, C.shadow, 3.4, .35, 'sphere', { a: .7 }); burst(add, p, 40, C.shadow, 8, .4, .6, { tile: 1 }); burst(add, p, 12, [.6, 2, 2.8], 4, .3, .8, { up: 3, tile: 1 }); sfx('zap'); samp('phaser', .35, .7);
+    if (state === 'play') { gainSouls(2); player.hp = Math.min(player.maxHp, player.hp + 3); }
+    for (const o of within(p, 3.4)) { hit(o, 30 * S.markDmg, EL.shadow.hex); if (!o.dead && !(o.mark > 0)) { o.mark = 5; } }
+    propsIn(p, 3.4);
+  }, 120);
+}
+function eletrolise(e) {
+  combo('eletrolise'); const c = chest(e); hit(e, 40 * S.comboDmg, COMBOS.eletrolise.c, true); burst(add, c, 30, [.6, 2.8, 2], 8, .35, .4, { tile: 1 });
+  for (const o of enemies) if (o !== e && alive(o) && o.corr > 0 && o.root.position.distanceTo(e.root.position) < 15) { bolt(c, chest(o), .25, [.6, 2.8, 2], 4); hit(o, 30 * S.comboDmg, COMBOS.eletrolise.c, true); }
+}
+function relampagoNegro(e) {
+  combo('relampago'); const c = chest(e); wflash = Math.max(wflash, .2); hit(e, 30 * S.comboDmg, COMBOS.relampago.c, true);
+  for (const o of enemies) if (o !== e && alive(o) && o.mark > 0) { bolt(c, chest(o), .3, C.shadow, 5); bolt(chest(o).add(new V3(rand(-2, 2), 24, rand(-2, 2))), chest(o), .25, C.shadow, 4); hit(o, 30 * S.comboDmg, COMBOS.relampago.c, true); }
+}
+function chamaSombria(e) {
+  combo('chama'); e.shadowFire = 5; burst(add, chest(e), 30, C.shadow, 6, .5, .6, { up: 2 });
+  for (const o of within(e.root.position, 4.5)) if (o !== e) { markE(o); o.burn = Math.max(o.burn, 3); o.shadowFire = 3; bolt(chest(e), chest(o), .15, C.shadow, 2.5); }
+}
+function shadowBurst(p, split = true) {
+  const g = new V3(p.x, Math.max(.3, p.y), p.z); shock(g, C.shadow, 3, .35, 'sphere', { a: .6 }); burst(add, g, 30, C.shadow, 6, .4, .5, { tile: 1 }); sfx('zap');
+  for (const z of zones) if (z.t > 0 && z.type === 'tar' && Math.hypot(z.x - g.x, z.z - g.z) < z.r + 1) zoneEl(z, 'shadow');
+  for (const t of tornados) if (!t.el && t.pos.distanceTo(new V3(g.x, 0, g.z)) < 3.5) infuse(t, 'shadow');
+  for (const e of within(g, 3)) applyEl(e, 'shadow', 14);
+}
