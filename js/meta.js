@@ -4,7 +4,7 @@
 function gainSouls(n, p) { const g = Math.max(1, Math.round(n * (1 + .2 * (altar.ganancia || 0)))); souls += g; runSouls += g; saveMeta(); if (p) burst(add, p, 4 + g, [.6, 2, 2.8], 3, .25, .8, { up: 2.5, tile: 1 }); }
 function renderMeta() {
   document.querySelectorAll('.soulc').forEach(el => el.textContent = souls);
-  $('heroes').innerHTML = Object.entries(HEROES).map(([k, D]) => `<button class="hcard${k === heroKey ? ' on' : ''}" data-k="${k}" style="--c:${D.col}"><strong>${D.n}</strong><span class="role">${D.role} · ${D.hp} de vida</span><em>${D.d}</em>${records[k] ? `<span class="role">Recorde: onda ${records[k].wave}</span>` : ''}<span class="hl" id="hl-${k}"></span></button>`).join('');
+  $('heroes').innerHTML = Object.entries(HEROES).map(([k, D]) => `<button class="hcard${k === heroKey ? ' on' : ''}" data-k="${k}" style="--c:${D.col}"><strong>${D.n}</strong><span class="role">${D.role} · ${D.hp} de vida</span><em>${D.d}</em><span class="role">Z: ${D.skill.n}</span>${records[k] ? `<span class="role">Recorde: onda ${records[k].wave}</span>` : ''}<span class="hl" id="hl-${k}"></span></button>`).join('');
   $('heroes').querySelectorAll('.hcard').forEach(b => b.addEventListener('click', () => selectHero(b.dataset.k)));
   $('altarl').innerHTML = ALTAR.map(a => { const l = altar[a.id] || 0, mx = l >= a.max, c = mx ? 0 : a.cost(l); return `<li><div><strong>${a.n}</strong><em>${a.d}</em><span class="pips">${'<i class="on"></i>'.repeat(l)}${'<i></i>'.repeat(a.max - l)}</span></div><button class="buy" data-id="${a.id}" ${mx || souls < c ? 'disabled' : ''}>${mx ? 'Completo' : c + ' almas'}</button></li>`; }).join('');
   $('altarl').querySelectorAll('.buy').forEach(b => b.addEventListener('click', () => buy(b.dataset.id)));

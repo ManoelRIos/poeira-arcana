@@ -6,16 +6,22 @@ function moveInput() { return [(K('d') || K('arrowright') ? 1 : 0) - (K('a') || 
 function moveVec() { const [mx, mz] = moveInput(), f = new V3(Math.sin(yaw), 0, Math.cos(yaw)), r = new V3(-Math.cos(yaw), 0, Math.sin(yaw)); const v = f.multiplyScalar(mz).addScaledVector(r, mx); return v.lengthSq() > 0 ? v.normalize() : v; }
 function collide(p, rad) { for (const c of colliders) { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } } const d = Math.hypot(p.x, p.z); if (d > ARENA - 1) { p.x *= (ARENA - 1) / d; p.z *= (ARENA - 1) / d; } }
 function updPlayer(dt) {
-  for (const k in cd) cd[k] = Math.max(0, cd[k] - dt); player.inv -= dt; player.fireT -= dt; H.shot -= dt; H.full -= dt;
+  for (const k in cd) cd[k] = Math.max(0, cd[k] - dt); player.inv -= dt; player.fireT -= dt; player.furyT -= dt; player.stealthT -= dt; H.shot -= dt; H.full -= dt;
   const [mx, mz] = moveInput(), mv = moveVec(); let moving = false;
-  if (player.dead) { } else if (player.dodgeT > 0) {
+  if (player.dead) { } else if (player.chargeT > 0) {
+    player.chargeT -= dt; player.pos.addScaledVector(player.chargeDir, 26 * dt); if (Math.random() < .8) puff(player.pos.clone().setY(.3), 1, [.95, .75, .55], 4, 1, .5, { a: .6 }); add.emit(player.pos.x, 1.2, player.pos.z, 0, .3, 0, C.volt, .5, .3, { a: .6 });
+    for (const e of enemies) { if (!alive(e) || player.chargeHit.includes(e)) continue; const dx = e.root.position.x - player.pos.x, dz = e.root.position.z - player.pos.z, d = Math.hypot(dx, dz); if (d < 1.6 + e.T.rad * .5) { player.chargeHit.push(e); hit(e, 30, HEROES.knight.col, true); if (!e.dead) { e.stun = Math.max(e.stun, e.T.boss ? .4 : 1.6); if (!e.T.boss) { const sd = new V3(-player.chargeDir.z, 0, player.chargeDir.x), s2 = Math.sign(sd.x * dx + sd.z * dz) || 1; e.kv.set((sd.x * s2 + player.chargeDir.x) * 12, 0, (sd.z * s2 + player.chargeDir.z) * 12); } } shake += .25; sfx('thud'); samp('metalH', .6); burst(add, chest(e), 14, C.gold, 6, .35, .3, { tile: 1 }); } }
+    for (const pr of props) if (!pr.dead && Math.hypot(pr.x - player.pos.x, pr.z - player.pos.z) < 1.8) triggerProp(pr);
+  } else if (player.dodgeT > 0) {
     player.dodgeT -= dt; const sp = 8 + 16 * (player.dodgeT / .42); player.pos.addScaledVector(player.dodgeDir, sp * dt);
     if (Math.random() < .6) add.emit(player.pos.x + rand(-.3, .3), rand(.5, 2), player.pos.z + rand(-.3, .3), 0, .2, 0, C.arcane, .5, .35, { a: .5 });
-  } else if (mv.lengthSq() > 0) { const sp = (mz < -.1 ? 5.4 : 7.6) * (aiming ? .62 : 1) * (blocking ? .5 : 1) * (player.spinT > 0 ? .8 : 1) * (player.ground ? 1 : .9); player.pos.addScaledVector(mv, sp * dt); moving = true; }
+  } else if (mv.lengthSq() > 0) { const sp = (mz < -.1 ? 5.4 : 7.6) * (aiming ? .62 : 1) * (blocking ? .5 : 1) * (player.spinT > 0 ? .8 : 1) * (player.furyT > 0 ? 1.3 : 1) * (player.ground ? 1 : .9); player.pos.addScaledVector(mv, sp * dt); moving = true; }
   player.vy -= 30 * dt; player.pos.y += player.vy * dt;
   if (player.pos.y <= 0) { player.pos.y = 0; if (!player.ground) { player.ground = true; player.landT = .2; sfx('land'); if (!player.dead) hfull('Jump_Land', .22, { speed: 2, fade: .05 }); puff(player.pos.clone().setY(.15), 8, [.95, .75, .55], 3, .7, .5); } player.vy = 0; }
   collide(player.pos, .55);
   if (moving && player.ground) { player.step -= dt; if (player.step <= 0) { player.step = .3; sfx('step'); puff(player.pos.clone().setY(.12), 2, [.95, .75, .55], 1, .5, .5, { up: .6, a: .5 }); } }
+  if (player.furyT > 0 && Math.random() < .6) add.emit(player.pos.x + rand(-.5, .5), rand(.3, 2.2), player.pos.z + rand(-.5, .5), 0, rand(1, 2), 0, C.blood, .35, .5, { a: .8 });
+  if (player.stealthT > 0 && Math.random() < .5) smoke.emit(player.pos.x + rand(-.6, .6), rand(.3, 1.8), player.pos.z + rand(-.6, .6), 0, .4, 0, [.55, .5, .62], .8, .8, { tile: 2, a: .4, grow: 1.4 });
   if (player.pendingHit) { player.pendingHit.t -= dt; if (player.pendingHit.t <= 0) { meleeHit(player.pendingHit); player.pendingHit = null; } }
   if (player.spinT > 0) { player.spinT -= dt; player.spinTick -= dt; if (player.spinTick <= 0) { player.spinTick = .22; meleeHit({ range: 3.3, dmg: 13, kb: 7, col: HEROES.barbarian.col }, true); } if (Math.random() < .7) puff(player.pos.clone().setY(.3), 1, [.95, .75, .55], 5, 1, .5, { a: .6 }); }
   // facing

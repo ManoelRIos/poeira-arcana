@@ -25,7 +25,12 @@ function updEnemies(dt) {
     else {
       e.mixer.timeScale = slow; r.rotation.z = 0;
       const face = () => { let a = Math.atan2(dx, dz) - r.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); r.rotation.y += a * Math.min(1, dt * 8); };
-      if (e.st === 'hit') { e.stT -= dt; if (e.stT <= 0) e.st = 'chase'; }
+      if (player.stealthT > 0 && !e.T.boss && e.st !== 'hit') {
+        e.st = 'chase'; if (e.wd === undefined || Math.random() < dt * .6) e.wd = Math.random() * 6.283; const sp = e.T.speed * .45 * slow;
+        r.position.x += Math.cos(e.wd) * sp * dt; r.position.z += Math.sin(e.wd) * sp * dt; let a = Math.atan2(Math.cos(e.wd), Math.sin(e.wd)) - r.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); r.rotation.y += a * Math.min(1, dt * 5);
+        eplay(e, e.T.run || 'Walking_D_Skeletons', { speed: .8 }); if (Math.random() < dt * 1.5) num(chest(e).setY(e.T.chest + 1.2), '?', '#c9c2d6');
+      }
+      else if (e.st === 'hit') { e.stT -= dt; if (e.stT <= 0) e.st = 'chase'; }
       else if (e.st === 'attack') {
         face(); e.stT -= dt;
         if (!e.didHit && e.stT < e.hitAt) { e.didHit = true; const reach = e.T.range + .6; if (dist < reach && Math.abs(player.pos.y) < 1.5) { const had = player.inv <= 0; hurtPlayer(e.T.dmg, r.position); if (had && e.elite === 'vamp') { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * .15); num(chest(e).setY(e.T.chest * 1.25 + .8), '+vida', ELITE.vamp.hex); burst(add, player.pos.clone().setY(1.3), 14, ELITE.vamp.col, 5, .3, .5, { tile: 1 }); } } if (e.T.boss) { shock(r.position.clone().add(new V3(Math.sin(r.rotation.y) * 2.5, 0, Math.cos(r.rotation.y) * 2.5)), [3, .8, .4], 4, .35, 'ring'); shake += .5; sfx('slam'); } }

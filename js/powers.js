@@ -77,7 +77,7 @@ function updProjs(dt) {
         else {
           burst(add, p.pos, 8, C.arcane, 4, .25, .25, { tile: 1 });
           if (he) {
-            let dmg = p.dmg || (p.type === 'knife' ? 8 : 11); const crit = p.type === 'knife' && Math.random() < .25; if (crit) { dmg *= 2.3; num(chest(he).setY(he.T.chest + 1.3), 'Crítico!', '#ffe08a', true); } const dir = p.vel.clone().setY(0).normalize();
+            let dmg = p.dmg || (p.type === 'knife' ? 8 : 11); const crit = p.type === 'knife' && (player.stealthT > 0 || Math.random() < .25); if (crit) { dmg *= 2.3; num(chest(he).setY(he.T.chest + 1.3), 'Crítico!', '#ffe08a', true); } const dir = p.vel.clone().setY(0).normalize();
             if (he.T.shield && he.frozen <= 0) { const f = new V3(Math.sin(he.root.rotation.y), 0, Math.cos(he.root.rotation.y)); if (f.dot(dir) < -.4) { dmg = 3; num(chest(he).setY(he.T.chest + .9), 'Bloqueio', '#c9c2d6'); burst(add, p.pos, 8, C.gold, 4, .2, .2, { tile: 1 }); } }
             if (he.frozen > 0) dmg *= 2;
             if (dmg > 3) hit(he, dmg, '#e0c8ff'); else hit(he, dmg, '#9a92a8');
@@ -148,7 +148,7 @@ function meleeHit(h, around = false) {
     if (ch && !e.dead) { const o = nearest(e.root.position, 8, [e]); if (o) { bolt(chest(e), chest(o), .14, C.volt, 3); hit(o, 9, EL.volt.hex); o.charged = Math.max(o.charged, 1.5); } }
   }
   for (const pr of props) if (!pr.dead && Math.hypot(pr.x - player.pos.x, pr.z - player.pos.z) < h.range + .5) triggerProp(pr);
-  if (n) { shake += .16; freeze = Math.max(freeze, .045); sfx('thud'); }
+  if (n) { shake += .16; freeze = Math.max(freeze, .045); sfx('thud'); if (player.furyT > 0) { player.hp = Math.min(player.maxHp, player.hp + 2 * n); burst(add, player.pos.clone().setY(1.4), 6, C.blood, 2, .3, .4, { tile: 1 }); } }
 }
 function altAction() {
   if (heroKey === 'barbarian') { if (cd.alt > 0 || player.dead) return; cd.alt = CD.alt * S.cdMul; player.spinT = 1.3; player.spinTick = 0; hplay('U', '2H_Melee_Attack_Spinning', { force: true, speed: 1.5 }); hplay('L', '2H_Melee_Attack_Spinning', { force: true, speed: 1.5 }); H.full = 1.3; sfx('wind'); }
@@ -192,3 +192,25 @@ function dodge() {
 }
 function jump() { if (!player.ground || player.dead || player.dodgeT > 0) return; player.vy = 10.5; player.ground = false; sfx('jump'); hfull('Jump_Start', .2, { speed: 1.8, fade: .06 }); puff(player.pos.clone().setY(.15), 8, [.95, .75, .55], 3, .7, .5); }
 
+
+/* ---------- habilidade única do herói (Z) ---------- */
+function skill() {
+  if (cd.skill > 0 || player.dead || state !== 'play') return; cd.skill = CD.skill * S.cdMul; const D = HEROES[heroKey], f = new V3(Math.sin(yaw), 0, Math.cos(yaw));
+  pop('combo', D.skill.n, D.col);
+  if (heroKey === 'mage') {
+    const mv = moveVec(), dir = mv.lengthSq() > 0 ? mv : f, from = player.pos.clone(); blink(from);
+    player.pos.addScaledVector(dir, 9); collide(player.pos, .55); player.inv = Math.max(player.inv, .35); blink(player.pos.clone()); samp('phaser', .6, .8); fovK = 8;
+    for (let i = 0; i <= 8; i++) { const q = from.clone().lerp(player.pos, i / 8); add.emit(q.x, rand(.4, 2), q.z, 0, .4, 0, C.arcane, .5, .5, { tile: 1 }); }
+  } else if (heroKey === 'barbarian') {
+    player.furyT = 6; sfx('roar'); shock(player.pos.clone(), C.blood, 4, .45, 'ring'); burst(add, player.pos.clone().setY(1.3), 50, C.blood, 7, .45, .6, { up: 2 }); flashL(player.pos, C.blood, 60, 14); shake += .4; hshot('Cheer', .6, 1.6);
+  } else if (heroKey === 'rogue') {
+    player.stealthT = 3; player.inv = Math.max(player.inv, .3); const p = player.pos.clone(); puff(p.clone().setY(.6), 50, [.55, .5, .62], 7, 2.6, 2.2, { up: 1, jit: 2, a: .85 }); sfx('dodge'); samp('cloth', .7);
+    for (const e of within(p, 6)) { e.stun = Math.max(e.stun, .6); }
+  } else if (heroKey === 'knight') {
+    player.chargeT = .45; player.chargeDir = f.clone(); player.chargeHit = []; player.inv = Math.max(player.inv, .5); fovK = 9; sfx('dodge'); hfull('Dodge_Forward', .45, { speed: 1.2, fade: .05 }); hplay('U', 'Blocking', { force: true });
+  }
+}
+function blink(p) {
+  const c = p.clone().setY(1); shock(c, C.arcane, 3.2, .35, 'sphere', { a: .7 }); shock(c, C.arcane, 4, .4, 'ring'); burst(add, c, 40, C.arcane, 7, .4, .5, { tile: 1 }); flashL(c, C.arcane, 50, 14);
+  propsIn(c, 3.2); for (const e of within(c, 3.2)) { hit(e, 25, '#d6b4ff'); if (!e.dead && !e.T.boss) { const dx = e.root.position.x - c.x, dz = e.root.position.z - c.z, d = Math.hypot(dx, dz) || 1; e.kv.set(dx / d * 12, 0, dz / d * 12); } }
+}

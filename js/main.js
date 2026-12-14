@@ -2,7 +2,7 @@
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); if (keys.has(k) && k !== 'escape') { if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); return; } keys.add(k); if (k === 'm') muted = !muted;
-  if (state === 'play') { for (const el in EL) if (EL[el].key === k) cast(el); if (k === 'shift') dodge(); if (k === ' ') jump(); if (k === 'x') ultimate(); if (k === 'p' || k === 'escape') pause(); }
+  if (state === 'play') { for (const el in EL) if (EL[el].key === k) cast(el); if (k === 'shift') dodge(); if (k === ' ') jump(); if (k === 'x') ultimate(); if (k === 'z') skill(); if (k === 'p' || k === 'escape') pause(); }
   else if (state === 'pause' && k === 'p') resume();
   else if (state === 'pick' && '123'.includes(k)) choose(+k - 1);
   if (k === ' ' || k.startsWith('arrow') || k === 'tab') e.preventDefault();

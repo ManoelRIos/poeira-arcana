@@ -38,7 +38,7 @@ function setupHero(key) {
   const orb = glowSprite(C.arcane, .7); scene.add(orb);
   H = { key, D, root, mixer, acts, cur: { U: null, L: null }, spine: root.getObjectByName('spine'), chest: root.getObjectByName('chest'), hand: root.getObjectByName('handslotr'), handL: root.getObjectByName('handslotl'), shot: 0, full: 0, orb, orbCol: C.arcane };
   heroKey = key; try { localStorage.setItem('poeira-heroi', key); } catch (e) { }
-  CD.dodge = D.dodge || .9;
+  CD.dodge = D.dodge || .9; CD.skill = D.skill.cd; { const sk = $('s-skill'); if (sk) { sk.querySelector('span').textContent = D.skill.n; sk.style.setProperty('--c', D.col); } }
   $('s-gun').querySelector('span').textContent = D.atk; $('s-alt').querySelector('span').textContent = D.alt; $('s-gun').style.setProperty('--c', D.col);
   hplay('L', 'Idle'); hplay('U', 'Idle');
 }
