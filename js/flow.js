@@ -23,11 +23,14 @@ function openPick() {
   $('pkw').textContent = wave; $('reroll').classList.toggle('hide', !altar.sorte || rerolled);
   $('cards').innerHTML = offer.map((u, i) => { const l = lvl[u.id] || 0; return `<button class="ucard" data-i="${i}" style="--c:${UCOL[u.el]}"><span class="ut">${UTAG[u.el]}</span><strong>${u.n}</strong><em>${u.d}</em><span class="ul">${u.max > 1 ? `Nível ${l + 1} de ${u.max}` : 'Único'}</span><kbd>${i + 1}</kbd></button>`; }).join('');
   $('cards').querySelectorAll('.ucard').forEach(b => b.addEventListener('click', () => choose(+b.dataset.i)));
-  show('pickov'); sfx('wave'); samp('open', .4);
+  $('pkwait').classList.add('hide'); show('pickov'); sfx('wave'); samp('open', .4);
+  if (NET.host) { NET.waiting = new Set(remotes.map(r => r.pid)); bcast({ t: 'pick' }); }
 }
 function choose(i) {
-  const u = offer[i]; if (!u || state !== 'pick') return; lvl[u.id] = (lvl[u.id] || 0) + 1; u.f(); picked = wave; between = 1.6; rerolled = false;
-  hide('pickov'); state = 'play'; lockGrace = performance.now(); lock(); sfx('combo'); samp('confirm', .5); renderDons();
+  const u = offer[i]; if (!u || state !== 'pick' || (NET.host && picked >= wave)) return; lvl[u.id] = (lvl[u.id] || 0) + 1; u.f(); picked = wave; between = 1.6; rerolled = false;
+  sfx('combo'); samp('confirm', .5); renderDons();
+  if (NET.on) bcast(NET.host ? { t: 'S', pid: 0, S } : { t: 'picked', S });
+  if (NET.host) { $('cards').innerHTML = ''; checkPickDone(); } else { hide('pickov'); state = 'play'; lockGrace = performance.now(); lock(); }
   num(player.pos.clone().setY(3), u.n, UCOL[u.el], true); burst(add, player.pos.clone().setY(1.2), 40, C.gold, 6, .4, .7, { up: 2, tile: 1 });
 }
 function renderDons() {

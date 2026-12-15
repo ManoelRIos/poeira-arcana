@@ -34,6 +34,7 @@ python3 -m http.server 8080
 | `js/meta.js`, `js/main.js` | Almas, altar, opções, resultado, entrada e laço principal |
 | `js/modes.js` | Tutorial, Desafio do dia e placar local |
 | `js/touch.js` | Controles de toque (joystick, botões, mira assistida) |
+| `js/net.js` | Cooperativo online: sala, conexão, avatares dos amigos e sincronização |
 | `js/gfx.js`, `js/fx.js`, `js/world.js` | Materiais toon, partículas e efeitos, cenários |
 | `m/`, `s/` | Modelos 3D (glTF em base64 dentro de JSON) e sons (OGG) |
 
@@ -42,6 +43,20 @@ python3 -m http.server 8080
 WASD move, Espaço pula, Shift esquiva, clique ataca, botão direito usa a habilidade do herói, Q/E/R/F/C/G/V lançam os poderes, Z usa a habilidade única do herói, X solta o Supergolpe, P pausa.
 
 No celular (na horizontal): arraste no lado esquerdo para andar, no lado direito para girar a câmera, e toque nos botões e nos ícones de poder. A mira assistida escolhe o inimigo mais perto do centro. Para testar os controles de toque no computador, abra com `?toque` na URL.
+
+## Jogar com amigos (online)
+
+Até 4 jogadores. No menu, **Jogar com amigos** → **Criar sala** gera um código de 5 letras e um link de convite. Os amigos abrem o link (ou digitam o código em **Entrar**), cada um escolhe o herói na aba Herói, e quem criou a sala clica em **Começar**.
+
+Como funciona:
+
+- A conexão é direta entre os navegadores (WebRTC, via [PeerJS](https://peerjs.com/)). O servidor público do PeerJS só apresenta os jogadores; nenhum dado da partida passa por ele.
+- Quem cria a sala é o anfitrião: o navegador dele simula inimigos, ondas e dano. Escolha quem tem a internet mais estável e deixe a aba do jogo aberta (em outra aba a partida fica mais lenta).
+- Cada jogador move o próprio herói. Os poderes de todos aparecem em todas as telas e as sinergias funcionam entre jogadores (o Piche de um com a Brasa de outro vira Inferno).
+- Quem cai volta com metade da vida na onda seguinte. A partida acaba quando todos caem.
+- Entre ondas cada um escolhe o próprio dom; a próxima onda começa quando todos escolheram (o anfitrião pode seguir sem esperar).
+- Redes muito restritas (algumas empresas e operadoras móveis) podem bloquear a conexão direta.
+- Para usar um servidor PeerJS próprio, abra com `?peer=host:porta`.
 
 ## Modos
 

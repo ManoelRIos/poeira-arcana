@@ -46,6 +46,7 @@ function makeProp(type, x, z) {
   props.push({ type, g, x, z, col, fx, dead: false, grow: 0 });
 }
 function placeProps() {
+  if (NET.guest) return;
   let alive = props.filter(p => !p.dead).length, tries = 0;
   while (alive < (daily ? daily.props : 6) && tries++ < 200) {
     const a = Math.random() * 6.283, d = rand(8, ARENA - 5), x = Math.cos(a) * d, z = Math.sin(a) * d;
@@ -53,10 +54,11 @@ function placeProps() {
     let r = Math.random(), type = 'tnt'; for (const k in PROPDEF) { r -= PROPDEF[k].w; if (r <= 0) { type = k; break; } }
     makeProp(type, x, z); alive++;
   }
+  if (NET.host) bcast({ t: 'props', l: props.filter(p => !p.dead).map(p => [p.type, r2(p.x), r2(p.z)]) });
 }
 function propsIn(p, r) { for (const pr of props) if (!pr.dead && Math.hypot(pr.x - p.x, pr.z - p.z) < r + .5) triggerProp(pr, .12); }
 function triggerProp(pr, delay = 0) {
-  if (pr.dead) return; pr.dead = true; propQ.push({ pr, t: delay });
+  if (pr.dead) return; pr.dead = true; propQ.push({ pr, t: delay }); if (NET.host) bcast({ t: 'prop', x: r2(pr.x), z: r2(pr.z), d: delay });
 }
 function blowProp(pr) {
   scene.remove(pr.g); const i = colliders.indexOf(pr.col); if (i >= 0) colliders.splice(i, 1);
@@ -68,7 +70,7 @@ function blowProp(pr) {
     for (const z of zones) if (z.t > 0 && Math.hypot(z.x - p.x, z.z - p.z) < z.r + 2) zoneEl(z, 'fire');
     for (const e of within(g0, 4.6 + (2.2))) if (e.golem) exposeCore(e, 4);
     for (const e of within(g0, 4.6)) { applyEl(e, 'fire', 45); if (!e.dead && !e.T.boss) { const dx = e.root.position.x - p.x, dz = e.root.position.z - p.z, d = Math.hypot(dx, dz) || 1; e.kv.set(dx / d * 13, 0, dz / d * 13); } }
-    if (Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 3) hurtPlayer(12, p); propsIn(g0, 4.6);
+    hurtArea(p, 3, 12, 99); propsIn(g0, 4.6);
   } else if (pr.type === 'oil') {
     sfx('splat'); puff(p, 20, [.15, .06, .2], 6, 1, .9, { up: 4, gr: -10 }); burst(add, p, 24, C.tar, 6, .35, .6, { up: 3 });
     const ex = zones.find(z => inZone(z, g0)); if (ex && ex.type === 'fire') { ex.t += 4; ex.r = Math.min(7, ex.r + 1); } else makeZone(pr.x, pr.z, 'tar', 4.4 * S.tarSize, 12);

@@ -68,6 +68,7 @@ const TYPES = {
 
 /* ================= state ================= */
 let assets = null, H = null;
+const NET = { on: false, host: false, guest: false, replay: false, hurtOK: false, killOK: false, paused: false, mv: null }, remotes = [];
 const player = { pos: new V3(), vy: 0, ground: true, hp: 100, maxHp: 100, shots: 0, inv: 0, dodgeT: 0, dodgeDir: new V3(), fireT: 0, landT: 0, dead: false, step: 0 };
 const enemies = [], projs = [], eprojs = [], zones = [], tornados = [], pickups = [], teles = [];
 const cd = { gun: 0, fire: 0, volt: 0, tar: 0, ice: 0, wind: 0, acid: 0, shadow: 0, dodge: 0, alt: 0, skill: 0 };

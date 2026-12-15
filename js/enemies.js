@@ -24,10 +24,13 @@ const alive = e => !e.dead && e.st !== 'spawn';
 const chest = e => new V3(e.root.position.x, Math.max(0, e.root.position.y) + e.T.chest * (e.cm || 1), e.root.position.z);
 function nearest(p, maxD, ex = []) { let b = null, bd = maxD; for (const e of enemies) { if (!alive(e) || ex.includes(e)) continue; const d = Math.hypot(e.root.position.x - p.x, e.root.position.z - p.z); if (d < bd) { bd = d; b = e; } } return b; }
 function within(p, r) { return enemies.filter(e => alive(e) && Math.hypot(e.root.position.x - p.x, e.root.position.z - p.z) < r + e.T.rad * .5); }
-function spawnEnemy(type, elite = null) {
-  const e = makeEnemy(type); if (elite) applyElite(e, elite); if (daily) { e.spMul = (e.spMul || 1) * daily.fast; e.hp = e.maxHp = Math.round(e.maxHp * daily.hpMul); } let x, z, n = 0;
-  do { const a = Math.random() * 6.283, d = rand(ARENA - 10, ARENA - 3); x = Math.cos(a) * d; z = Math.sin(a) * d; } while (Math.hypot(x - player.pos.x, z - player.pos.z) < 14 && n++ < 15);
+function spawnEnemy(type, elite = null, at = null) {
+  if (NET.guest && !at) return null; if (!TYPES[type]) return null;
+  const e = makeEnemy(type); e.id = at ? at.i : ++eidSeq; if (elite && ELITE[elite]) applyElite(e, elite); if (at && at.w && e.wardRing && EL[at.w]) { e.ward = at.w; e.wardRing.material.color.copy(HDR(...EL[at.w].col)); } if (daily) { e.spMul = (e.spMul || 1) * daily.fast; e.hp = e.maxHp = Math.round(e.maxHp * daily.hpMul); } let x, z, n = 0;
+  if (at) { x = at.x; z = at.z; e.hp = e.maxHp = at.hp; }
+  else do { const a = Math.random() * 6.283, d = rand(ARENA - 10, ARENA - 3); x = Math.cos(a) * d; z = Math.sin(a) * d; } while ((Math.hypot(x - player.pos.x, z - player.pos.z) < 14 || remotes.some(rp => Math.hypot(x - rp.pos.x, z - rp.pos.z) < 10)) && n++ < 15);
   e.root.position.set(x, 0, z); e.root.rotation.y = Math.atan2(player.pos.x - x, player.pos.z - z); scene.add(e.root); enemies.push(e);
+  if (NET.host) bcast({ t: 'spawn', ty: type, el: e.elite || null, i: e.id, x: r2(x), z: r2(z), hp: e.maxHp, w: e.ward || null });
   const sp = e.acts.Spawn_Ground_Skeletons; eplay(e, 'Spawn_Ground_Skeletons', { once: true, speed: 1.3 }); e.stT = sp ? sp.getClip().duration / 1.3 : 1;
   puff(new V3(x, .3, z), 16, [.9, .7, .55], 4, 1.1 * e.s, 1, { up: 1 }); burst(add, new V3(x, .3, z), 20, C.soul, 3, .3, 1, { up: 2, tile: 1 }); shock(new V3(x, 0, z), C.soul, 2.2 * e.s, .6);
   if (type === 'golem') setTimeout(() => num(player.pos.clone().setY(3.4), 'Acerte o núcleo quando ele brilhar!', '#ffb04a', true), 1500);

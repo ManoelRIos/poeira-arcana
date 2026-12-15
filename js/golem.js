@@ -38,32 +38,32 @@ function golemAI(e, dt, dist, dx, dz, face, slow) {
       G.act = 'recover'; G.actT = 1; G.armL.rotation.x = G.armR.rotation.x = .3; G.body.rotation.x = .25;
       const p = r.position.clone().add(new V3(Math.sin(r.rotation.y) * 3, 0, Math.cos(r.rotation.y) * 3)), rad = rage ? 6.5 : 5;
       shock(p, [3, .9, .3], rad * 1.3, .5, 'ring'); shock(p, [3, .7, .2], rad, .4, 'sphere', { a: .5 }); puff(p.clone().setY(.4), 30, [.55, .4, .38], 9, 2, 1.3, { jit: 3 }); burst(smoke, p, 26, [.5, .38, .34], 9, .35, 1, { gr: -18, up: 6, tile: 3, spin: 6 });
-      shake += 1; sfx('slam'); decal(p, rad * .7); propsIn(p, rad); if (Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < rad && player.pos.y < 1) hurtPlayer(e.T.dmg, p);
+      shake += 1; sfx('slam'); decal(p, rad * .7); propsIn(p, rad); hurtArea(p, rad, e.T.dmg, 1);
       exposeCore(e, 3.2);
     }
     return;
   }
   if (G.act === 'recover' || G.act === 'throw') { G.actT -= dt; if (G.act === 'throw') G.armR.rotation.x = -2.6 + (1 - G.actT / .9) * 3; if (G.actT <= 0) { G.act = null; G.armL.rotation.x = G.armR.rotation.x = 0; G.body.rotation.x = 0; } return; }
   face();
-  if (dist < e.T.range + 1 && e.atk <= 0) { e.atk = rage ? 2.2 : 3; G.act = 'slam'; G.actT = 1.15; const p = r.position.clone().add(new V3(dx / dist * 3, 0, dz / dist * 3)); tele(p, rage ? 6.5 : 5, 1.15, () => { }); return; }
+  if (dist < e.T.range + 1 && e.atk <= 0) { e.atk = rage ? 2.2 : 3; G.act = 'slam'; G.actT = 1.15; const p = r.position.clone().add(new V3(dx / dist * 3, 0, dz / dist * 3)); eTele(p, rage ? 6.5 : 5, 1.15, () => { }); return; }
   if (e.throwT <= 0 && dist > 7) {
     e.throwT = rage ? 3.2 : 4.6; G.act = 'throw'; G.actT = .9; const n = rage ? 3 : 1;
-    for (let i = 0; i < n; i++) { const tp = player.pos.clone().add(new V3(rand(-2.5, 2.5) * (i ? 1 : .3), 0, rand(-2.5, 2.5) * (i ? 1 : .3))).setY(0); boulder(chest(e).add(new V3(0, 1.5, 0)), tp, 1.2 + i * .15); }
+    for (let i = 0; i < n; i++) { const tp = (e.tp || player.pos).clone().add(new V3(rand(-2.5, 2.5) * (i ? 1 : .3), 0, rand(-2.5, 2.5) * (i ? 1 : .3))).setY(0); boulder(chest(e).add(new V3(0, 1.5, 0)), tp, 1.2 + i * .15); }
     return;
   }
-  if (rage && e.eruptT <= 0) { e.eruptT = 8; sfx('roar'); for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, d = rand(0, 7), p = player.pos.clone().setY(0).add(new V3(Math.cos(a) * d, 0, Math.sin(a) * d)); tele(p, 2.4, 1.1 + i * .12, () => { burst(add, p.clone().setY(.3), 40, C.fire, 8, .5, .7, { up: 6, tile: 0 }); shock(p, C.fire, 2.6, .35, 'sphere', { a: .6 }); sfx('fboom'); decal(p, 1.4); if (Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 2.4 && player.pos.y < 1.2) hurtPlayer(16, p); }); } }
+  if (rage && e.eruptT <= 0) { e.eruptT = 8; sfx('roar'); for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, d = rand(0, 7), p = (e.tp || player.pos).clone().setY(0).add(new V3(Math.cos(a) * d, 0, Math.sin(a) * d)); eTele(p, 2.4, 1.1 + i * .12, () => { burst(add, p.clone().setY(.3), 40, C.fire, 8, .5, .7, { up: 6, tile: 0 }); shock(p, C.fire, 2.6, .35, 'sphere', { a: .6 }); sfx('fboom'); decal(p, 1.4); hurtArea(p, 2.4, 16); }); } }
   const sp = e.T.speed * slow * (rage ? 1.2 : 1) * (e.root2 > 0 ? .3 : 1);
   if (dist > e.T.range * .7) { r.position.x += dx / dist * sp * dt; r.position.z += dz / dist * sp * dt; G.walk += dt * sp * 1.6; if (Math.sin(G.walk) * Math.sin(G.walk - dt * sp * 1.6) < 0) { shake += .12; sfx('thud'); puff(r.position.clone().setY(.2), 4, [.55, .42, .38], 3, 1.2, .7); } }
 }
 const boulders = [];
 function boulder(from, to, tf) {
   const m = mk(new THREE.DodecahedronGeometry(.8, 0), toon('#6a4a46'), scene, from.x, from.y, from.z, { ol: .06 }); tele(to, 2.5, tf, () => { });
-  boulders.push({ m, from: from.clone(), to: to.clone(), t: 0, tf });
+  boulders.push({ m, from: from.clone(), to: to.clone(), t: 0, tf }); if (NET.host) bcast({ t: 'bd', f: from.toArray().map(r2), to: to.toArray().map(r2), tf });
 }
 function updGolem(dt) {
   for (let i = boulders.length - 1; i >= 0; i--) {
     const b = boulders[i]; b.t += dt; const k = Math.min(1, b.t / b.tf); b.m.position.lerpVectors(b.from, b.to, k); b.m.position.y += Math.sin(k * Math.PI) * 7; b.m.rotation.x += dt * 6; b.m.rotation.z += dt * 4;
-    if (k >= 1) { scene.remove(b.m); boulders.splice(i, 1); const p = b.to; shock(p, [2.4, 1.4, .8], 3, .35, 'ring'); burst(smoke, p.clone().setY(.4), 18, [.5, .38, .34], 7, .35, .8, { gr: -18, up: 5, tile: 3 }); puff(p.clone().setY(.3), 10, [.55, .42, .38], 4, 1.5, 1); shake += .4; sfx('thud'); propsIn(p, 2.5); if (Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 2.5 && player.pos.y < 1.2) hurtPlayer(20, p); for (const o of within(p, 2.5)) if (!o.golem) hit(o, 30, '#c9a07a'); }
+    if (k >= 1) { scene.remove(b.m); boulders.splice(i, 1); const p = b.to; shock(p, [2.4, 1.4, .8], 3, .35, 'ring'); burst(smoke, p.clone().setY(.4), 18, [.5, .38, .34], 7, .35, .8, { gr: -18, up: 5, tile: 3 }); puff(p.clone().setY(.3), 10, [.55, .42, .38], 4, 1.5, 1); shake += .4; sfx('thud'); propsIn(p, 2.5); hurtArea(p, 2.5, 20); for (const o of within(p, 2.5)) if (!o.golem) hit(o, 30, '#c9a07a'); }
   }
   for (const e of enemies) {
     const G = e.golem; if (!G) continue;
@@ -71,14 +71,16 @@ function updGolem(dt) {
     G.coreT -= dt; const open = G.coreT > 0;
     G.plates.forEach(pl => { pl.g.position.x += ((open ? pl.sd * -1.5 : pl.sd * -.75) - pl.g.position.x) * Math.min(1, dt * 8); pl.g.rotation.y += ((open ? pl.sd * -.8 : 0) - pl.g.rotation.y) * Math.min(1, dt * 8); });
     const pulse = open ? 1.3 + Math.sin(time * 16) * .4 : .55 + Math.sin(time * 3) * .1; G.coreM.color.setRGB(3 * pulse, 1.1 * pulse, .2 * pulse); G.coreGlow.material.opacity = open ? .9 : .3; G.coreGlow.scale.setScalar(open ? 4.5 : 3);
-    if (!G.act) { const sw = Math.sin(G.walk); G.legL.rotation.x = sw * .5; G.legR.rotation.x = -sw * .5; G.armL.rotation.x = -sw * .35; G.armR.rotation.x = sw * .35; G.body.position.y = Math.abs(Math.cos(G.walk)) * .15; }
+    if (!G.act && !NET.guest) { const sw = Math.sin(G.walk); G.legL.rotation.x = sw * .5; G.legR.rotation.x = -sw * .5; G.armL.rotation.x = -sw * .35; G.armR.rotation.x = sw * .35; G.body.position.y = Math.abs(Math.cos(G.walk)) * .15; }
     if (Math.random() < dt * 6) add.emit(e.root.position.x + rand(-1.2, 1.2), rand(2, 5), e.root.position.z + rand(-1.2, 1.2), 0, rand(.5, 1.2), 0, [3, 1, .25], .2, .7, { tile: 1 });
   }
 }
 /* perigos da mina: lava e carrinhos */
 let hazT = 0;
 function updHazards(dt) {
-  const W = world.worlds[curWorld]; if (!W.hazards.length && !W.movers) return;
+  const W = world.worlds[curWorld]; if (!W.hazards.length && !W.movers) return; NET.hurtOK = true; try { updHazards2(dt, W); } finally { NET.hurtOK = false; }
+}
+function updHazards2(dt, W) {
   hazT -= dt; const tick = hazT <= 0; if (tick) hazT = .5;
   for (const h of W.hazards) {
     if (tick && player.ground && Math.hypot(player.pos.x - h.x, player.pos.z - h.z) < h.r) { hurtPlayer(7, new V3(h.x, 0, h.z)); burst(add, player.pos.clone().setY(.5), 12, C.fire, 3, .4, .5, { up: 3 }); }

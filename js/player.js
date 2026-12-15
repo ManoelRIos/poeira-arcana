@@ -2,8 +2,8 @@
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ================= player update ================= */
 const keys = new Set(); const K = k => keys.has(k);
-function moveInput() { if (touchMv && (touchMv.x || touchMv.y)) return [touchMv.x, touchMv.y]; return [(K('d') || K('arrowright') ? 1 : 0) - (K('a') || K('arrowleft') ? 1 : 0), (K('w') || K('arrowup') ? 1 : 0) - (K('s') || K('arrowdown') ? 1 : 0)]; }
-function moveVec() { const [mx, mz] = moveInput(), f = new V3(Math.sin(yaw), 0, Math.cos(yaw)), r = new V3(-Math.cos(yaw), 0, Math.sin(yaw)); const v = f.multiplyScalar(mz).addScaledVector(r, mx); return v.lengthSq() > 0 ? v.normalize() : v; }
+function moveInput() { if (NET.paused) return [0, 0]; if (touchMv && (touchMv.x || touchMv.y)) return [touchMv.x, touchMv.y]; return [(K('d') || K('arrowright') ? 1 : 0) - (K('a') || K('arrowleft') ? 1 : 0), (K('w') || K('arrowup') ? 1 : 0) - (K('s') || K('arrowdown') ? 1 : 0)]; }
+function moveVec() { if (NET.mv) return NET.mv.clone(); const [mx, mz] = moveInput(), f = new V3(Math.sin(yaw), 0, Math.cos(yaw)), r = new V3(-Math.cos(yaw), 0, Math.sin(yaw)); const v = f.multiplyScalar(mz).addScaledVector(r, mx); return v.lengthSq() > 0 ? v.normalize() : v; }
 function collide(p, rad) { for (const c of colliders) { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } } const d = Math.hypot(p.x, p.z); if (d > ARENA - 1) { p.x *= (ARENA - 1) / d; p.z *= (ARENA - 1) / d; } }
 function updPlayer(dt) {
   for (const k in cd) cd[k] = Math.max(0, cd[k] - dt); player.inv -= dt; player.fireT -= dt; player.furyT -= dt; player.stealthT -= dt; H.shot -= dt; H.full -= dt;
@@ -41,5 +41,7 @@ function updPlayer(dt) {
   if (Math.random() < .4) add.emit(hp.x, hp.y, hp.z, rand(-.2, .2), rand(.2, .6), rand(-.2, .2), H.orbCol, .18, .4, { a: .7, tile: 1 });
   H.root.visible = !(player.inv > 0 && player.dodgeT <= 0 && Math.floor(time * 30) % 2 === 0);
 }
-function die() { player.dead = true; blocking = false; hfull('Death_A', 99, { speed: 1, fade: .1 }); state = 'over'; firing = false; setTimeout(() => { try { document.exitPointerLock(); } catch (e) { } showResults(); renderMeta(); show('overov'); }, 1600); }
+function die() {
+  if (NET.on) { player.dead = true; blocking = false; firing = false; hfull('Death_A', 99, { speed: 1, fade: .1 }); pop('wavebn', 'Você caiu! Volta na próxima onda', '#ff6b6b'); if (NET.host) setTimeout(netCheckOver, 50); return; }
+  player.dead = true; blocking = false; hfull('Death_A', 99, { speed: 1, fade: .1 }); state = 'over'; firing = false; setTimeout(() => { try { document.exitPointerLock(); } catch (e) { } showResults(); renderMeta(); show('overov'); }, 1600); }
 
