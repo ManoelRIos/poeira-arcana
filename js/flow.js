@@ -20,7 +20,7 @@ function pickOffer(n = 3 + (altar.quarta ? 1 : 0)) {
 function openPick() {
   offer = pickOffer(); if (!offer.length) { picked = wave; return; }
   state = 'pick'; lockGrace = performance.now(); firing = false; aiming = false; try { document.exitPointerLock(); } catch (e) { }
-  $('pkw').textContent = wave; $('reroll').classList.toggle('hide', !altar.sorte || rerolled);
+  $('pickov').querySelector('.sub').innerHTML = FR.on ? 'Objetivo cumprido! <span id="pkw" class="hide"></span>Clique numa carta ou use 1, 2 e 3.' : 'Onda <span id="pkw"></span> limpa. Clique numa carta ou use 1, 2 e 3.'; $('pkw').textContent = wave; $('reroll').classList.toggle('hide', !altar.sorte || rerolled);
   $('cards').innerHTML = offer.map((u, i) => { const l = lvl[u.id] || 0; return `<button class="ucard" data-i="${i}" style="--c:${UCOL[u.el]}"><span class="ut">${UTAG[u.el]}</span><strong>${u.n}</strong><em>${u.d}</em><span class="ul">${u.max > 1 ? `Nível ${l + 1} de ${u.max}` : 'Único'}</span><kbd>${i + 1}</kbd></button>`; }).join('');
   $('cards').querySelectorAll('.ucard').forEach(b => b.addEventListener('click', () => choose(+b.dataset.i)));
   $('pkwait').classList.add('hide'); show('pickov'); sfx('wave'); samp('open', .4);

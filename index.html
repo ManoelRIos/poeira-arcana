@@ -74,9 +74,10 @@ body.menu #hud{display:none}
       <svg id="heart" viewBox="0 0 32 32"><path d="M16 29 4 17C0 13 1 6 7 5c4-.6 6.5 1.8 9 5 2.5-3.2 5-5.6 9-5 6 1 7 8 3 12z" fill="#ff4d6d" stroke="#2b1424" stroke-width="2.5"/><path d="M8 9c-2 1-2.5 3-2 5" stroke="#ffc2cc" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
       <div id="hpcol"><small class="stroke"><span>Vida</span><span id="hpt">100</span></small><div id="hpb"><div id="hpf"></div></div></div>
     </div>
-    <div id="stats" class="stroke">Onda <b id="wavet">0</b>Pontos <span id="score">0</span> · Combos <span id="combos">0</span><br>Almas <span id="souls">0</span><span id="dailytag" class="hide"><br><b style="font-size:16px;color:#c9a6ff">Desafio do dia</b></span></div>
+    <div id="stats" class="stroke"><span id="wavel">Onda</span> <b id="wavet">0</b>Pontos <span id="score">0</span> · Combos <span id="combos">0</span><br>Almas <span id="souls">0</span><span id="dailytag" class="hide"><br><b style="font-size:16px;color:#c9a6ff">Desafio do dia</b></span></div>
   </div>
   <div id="team"></div>
+  <canvas id="mmap" width="168" height="168"></canvas><div id="objs"></div>
   <div id="bossbar" class="hide"><span class="stroke" id="bossn">Xerife Ossudo</span><div id="bossb"><div id="bossf"></div></div></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div>
   <div id="combo" class="stroke"></div>
@@ -270,6 +271,12 @@ body:not(.online) #team{display:none}
 #wxb{position:absolute;left:50%;top:66px;transform:translateX(-50%);padding:4px 14px;border:3px solid var(--line);border-radius:12px;background:rgba(43,20,36,.75);font-weight:800;font-size:14px;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
 .don.rel{border-style:dashed}
 #modes{margin:4px 0 10px}#modes .seg button{font-size:16px;padding:6px 14px}.night{display:inline-flex;gap:6px;align-items:center;font-weight:800;font-size:14px;margin:8px 0 0}.night.off{color:var(--dim)}.mdesc{margin:6px 0 0}
+#mmap,#objs{display:none}
+body.front #mmap{display:block;position:absolute;right:14px;top:130px;width:168px;height:168px}
+body.front #objs{display:block;position:absolute;left:16px;top:78px;padding:8px 12px;border:3px solid var(--line);border-radius:14px;background:rgba(43,20,36,.72);font-weight:800;font-size:13px;line-height:1.55;min-width:190px}
+#objs b{font-family:"Lilita One";font-weight:400;font-size:16px;color:var(--gold)}#objs .ok{color:#8dff9a}#objs .fin{color:#ffd27a}
+body.front #feed{top:300px}body.front #team{top:248px}
+@media(max-width:980px){body.front #mmap{width:118px;height:118px;top:96px}body.front #objs{font-size:11px;min-width:150px;top:70px}}
 #fps{position:absolute;left:16px;top:80px;font-size:13px;font-weight:900;color:var(--dim);text-shadow:0 2px 0 var(--line)}
 .btn2{background:linear-gradient(#e9d6ff,#b48cff)}
 </style>

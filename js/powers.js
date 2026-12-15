@@ -19,7 +19,7 @@ function updTornados(dt) {
   for (let i = tornados.length - 1; i >= 0; i--) {
     const t = tornados[i]; t.t -= dt; const tgt = nearest(t.pos, 9);
     if (tgt) { const d = new V3(tgt.root.position.x - t.pos.x, 0, tgt.root.position.z - t.pos.z).normalize(); t.dir.lerp(d, Math.min(1, dt * 1.2)).normalize(); }
-    t.pos.addScaledVector(t.dir, 6.5 * dt); const dc = Math.hypot(t.pos.x, t.pos.z); if (dc > ARENA - 2) { t.dir.set(-t.pos.x, 0, -t.pos.z).normalize(); }
+    t.pos.addScaledVector(t.dir, 6.5 * dt); const dc = Math.hypot(t.pos.x, t.pos.z); if (dc > arenaR - 2) { t.dir.set(-t.pos.x, 0, -t.pos.z).normalize(); }
     const sc = t.t < .5 ? Math.max(.01, t.t / .5) : Math.min(1, (5.5 * t.size - t.t) * 4 + .2); t.g.scale.setScalar(sc * t.size);
     t.layers.forEach((l, k) => { l.rotation.y += dt * (6 + k * 2); l.material.map.offset.x += dt * (.8 + k * .3); });
     const col = t.el ? (t.el === 'tar' ? [1.2, .3, 2.2] : EL[t.el].col) : C.wind;
@@ -68,7 +68,7 @@ function updProjs(dt) {
       const hpr = p.type === 'shard' ? null : props.find(pr => !pr.dead && segHit(p.prev, p.pos, new V3(pr.x, .6, pr.z), .85));
       if (hpr && p.type !== 'fire' && p.type !== 'meteor') { triggerProp(hpr); p.life = 0; }
       let he = null; for (const e of enemies) { if (!alive(e) || e === p.src || p.hitSet.includes(e)) continue; if (segHit(p.prev, p.pos, chest(e), e.T.rad + (p.type === 'fire' ? .3 : .1))) { he = e; break; } }
-      const out = p.pos.y <= .1 || p.life <= 0 || Math.hypot(p.pos.x, p.pos.z) > ARENA + 8 || !!hpr;
+      const out = p.pos.y <= .1 || p.life <= 0 || Math.hypot(p.pos.x, p.pos.z) > arenaR + 8 || !!hpr;
       if (he || out) {
         done = true;
         if (p.type === 'shadow') shadowBurst(he ? chest(he) : p.pos.clone());

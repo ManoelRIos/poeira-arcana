@@ -119,6 +119,10 @@ function onGuestMsg(m) {
     case 'ep': ghostEproj(m); break;
     case 'bd': boulder(new V3(...m.f), new V3(...m.to), m.tf, m.k === 'dyn' ? 'dyn' : 'rock'); break;
     case 'wx': setWeather(m.k, false); break;
+    case 'relic': dropRelic(new V3(+m.x || 0, 0, +m.z || 0)); break;
+    case 'rm': { const e = enemyById(m.i); if (e && !e.dead) { scene.remove(e.root); unfreeze(e); enemies.splice(enemies.indexOf(e), 1); } break; }
+    case 'wanted': { const e = enemyById(m.i); if (e) { e.wanted = true; frWantedLabel(e); } break; }
+    case 'frmsg': pop('wavebn', String(m.x || ''), m.c || '#ffd27a'); break;
     case 'poison': player.poisonT = Math.max(player.poisonT || 0, +m.s || 0); break;
     case 'clear': slowmo = 1; wflash = .25; pop('wavebn', 'Onda limpa!', '#8dff9a'); break;
     case 'pick': if (state === 'play') { NET.paused = false; hide('pauseov'); openPick(); } break;
@@ -281,6 +285,7 @@ function pickTarget(e) {
   const c = [];
   if (!player.dead && !(player.stealthT > 0) && state === 'play') c.push({ k: -1, pos: player.pos, rp: null });
   if (NET.host) for (const rp of remotes) if (!rp.dead && rp.seen && !(rp.ctx.stealthT > 0)) c.push({ k: rp.pid, pos: rp.pos, rp });
+  if (FR.on) frWagonCand(e, c);
   if (c.length <= 1) return c[0] || null;
   const cur = c.find(o => o.k === e.tgk); if (cur && time < (e.tgUntil || 0)) return cur;
   let best = c[0], bd = Infinity; for (const o of c) { const d = Math.hypot(o.pos.x - e.root.position.x, o.pos.z - e.root.position.z) - (o.k === e.tgk ? 3 : 0); if (d < bd) { bd = d; best = o; } }
@@ -288,7 +293,7 @@ function pickTarget(e) {
 }
 function hurtTarget(tg, d, from) {
   if (!tg) return false;
-  if (tg.decoy) return false;
+  if (tg.decoy) return false; if (tg.wagon) { frWagonHurt(d); return true; }
   if (!tg.rp) { const had = player.inv <= 0; hurtPlayer(d, from); return had; }
   if (tg.rp.inv || tg.rp.dead) return false; netHurt(tg.rp, d, from); return true;
 }
@@ -316,11 +321,11 @@ function snapE(e) {
 }
 function sendSnap() {
   const P = [[0, myState()], ...remotes.filter(r => r.last).map(r => [r.pid, r.last])];
-  bcast({ t: 'snap', w: wave, s: score, c: combos, E: enemies.filter(e => !e.dead).map(snapE), P });
+  bcast({ t: 'snap', w: wave, s: score, c: combos, E: enemies.filter(e => !e.dead).map(snapE), P, F: FR.on ? frSnap() : undefined });
 }
 function applySnap(m) {
   if (state !== 'play' && state !== 'pick') return;
-  wave = m.w; score = m.s; combos = m.c;
+  wave = m.w; score = m.s; combos = m.c; if (m.F) frApply(m.F);
   for (const [pid, s] of m.P || []) { if (pid === NET.id) continue; const rp = remoteBy(pid); if (rp) setRemoteState(rp, s); }
   for (const a of m.E || []) {
     const e = enemyById(a[0]); if (!e || e.dead) continue;

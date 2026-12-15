@@ -18,7 +18,7 @@ function killE(e) {
   if (e.elite) { score += e.T.pts * 2; spawnCandle(e.root.position.clone().add(new V3(rand(-1, 1), 0, rand(-1, 1)))); }
   if (e.elite === 'expl') { const p = e.root.position.clone(); tele(p, 3.6, .8, () => { const c = p.clone().setY(1); shock(c, C.fire, 4, .35, 'sphere', { a: .9 }); shock(c, C.fire, 5, .4, 'ring'); burst(add, c, 60, C.fire, 10, .55, .55, { up: 2 }); puff(c, 14, [.3, .18, .16], 4, 1.8, 1.3, { up: 2, a: .6 }); flashL(c, C.fire, 80, 18); shake += .5; sfx('boom'); decal(p, 2.4); for (const o of within(p, 3.8)) applyEl(o, 'fire', 40); hurtArea(p, 3.6, 15, 99); propsIn(p, 3.8); }); }
   if (S.vamp && state === 'play') player.hp = Math.min(player.maxHp, player.hp + 2 * S.vamp);
-  if (state === 'play' && !NET.guest && !toSpawn.length && !enemies.some(o => !o.dead) && !e.T.boss) { if (NET.host) bcast({ t: 'clear' }); slowmo = 1; wflash = .25; pop('wavebn', 'Onda limpa!', '#8dff9a'); }
+  if (state === 'play' && !NET.guest && !FR.on && !toSpawn.length && !enemies.some(o => !o.dead) && !e.T.boss) { if (NET.host) bcast({ t: 'clear' }); slowmo = 1; wflash = .25; pop('wavebn', 'Onda limpa!', '#8dff9a'); }
   if (e.type === 'final' && !NET.guest) setTimeout(runVictory, 2500);
   if (e.T.boss) { combo('plasma'); wflash = .8; freeze = .25; shake += 1; pop('wavebn', e.type === 'witch' ? 'Bruxa derrotada!' : e.type === 'golem' ? 'Golem derrotado!' : e.type === 'final' ? 'O Arauto caiu!' : 'Xerife derrotado!', '#ffd27a'); }
 }

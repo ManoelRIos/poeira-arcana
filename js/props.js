@@ -48,8 +48,8 @@ function makeProp(type, x, z) {
 function placeProps() {
   if (NET.guest) return;
   let alive = props.filter(p => !p.dead).length, tries = 0;
-  while (alive < (daily ? daily.props : 6) && tries++ < 200) {
-    const a = Math.random() * 6.283, d = rand(8, ARENA - 5), x = Math.cos(a) * d, z = Math.sin(a) * d;
+  while (alive < (FR.on ? 16 : daily ? daily.props : 6) && tries++ < 200) {
+    const a = Math.random() * 6.283, d = rand(8, arenaR - 5), x = Math.cos(a) * d, z = Math.sin(a) * d;
     if (Math.hypot(x - player.pos.x, z - player.pos.z) < 6) continue; if (colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1.6)) continue;
     let r = Math.random(), type = 'tnt'; for (const k in PROPDEF) { r -= PROPDEF[k].w; if (r <= 0) { type = k; break; } }
     makeProp(type, x, z); alive++;

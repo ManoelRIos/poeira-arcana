@@ -2,7 +2,7 @@
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ---------- mundos ---------- */
 function setWorld(i) {
-  curWorld = i; world.worlds.forEach((w, k) => w.root.visible = k === i); const L = LIGHTS[i];
+  curWorld = i; arenaR = world.worlds[i].R || ARENA; world.worlds.forEach((w, k) => w.root.visible = k === i); const L = LIGHTS[i];
   hemi.color.setHex(L.hemi[0]); hemi.groundColor.setHex(L.hemi[1]); hemi.intensity = L.hemi[2]; sun.color.setHex(L.sun[0]); sun.intensity = L.sun[1]; lightDir = L.dir;
   scene.fog.color.set(L.fog[0]); scene.fog.near = L.fog[1]; scene.fog.far = L.fog[2]; RIM.value.set(L.rim); bloom.strength = L.bloom[0]; bloom.threshold = L.bloom[1];
   for (const pr of props) scene.remove(pr.g); props.length = 0; propQ.length = 0;
@@ -23,7 +23,7 @@ function witchAI(e, dt, dist, dx, dz, face, slow) {
   if (e.sumT <= 0) { e.sumT = rage ? 11 : 15; e.st = 'cast'; e.stT = 1.4; eplay(e, 'Spellcasting', { once: true, force: true }); sfx('roar'); for (let i = 0; i < (rage ? 5 : 3); i++) setTimeout(() => { if (state === 'play' && !e.dead) spawnEnemy(Math.random() < .7 ? 'minion' : 'mage'); }, 300 + i * 250); }
   if (rage && e.blinkT <= 0) {
     e.blinkT = 6; const G = [.6, 2.4, 1.2]; puff(r.position.clone().setY(1.5), 20, [.45, .3, .6], 5, 1.6, 1, { up: 1 }); burst(add, r.position.clone().setY(2), 30, G, 8, .4, .5, { tile: 1 });
-    const a = Math.random() * 6.283, d = rand(11, 16); const tq = e.tp || player.pos; let nx = tq.x + Math.cos(a) * d, nz = tq.z + Math.sin(a) * d; const L = Math.hypot(nx, nz); if (L > ARENA - 3) { nx *= (ARENA - 3) / L; nz *= (ARENA - 3) / L; }
+    const a = Math.random() * 6.283, d = rand(11, 16); const tq = e.tp || player.pos; let nx = tq.x + Math.cos(a) * d, nz = tq.z + Math.sin(a) * d; const L = Math.hypot(nx, nz); if (L > arenaR - 3) { nx *= (arenaR - 3) / L; nz *= (arenaR - 3) / L; }
     r.position.x = nx; r.position.z = nz; burst(add, r.position.clone().setY(2), 30, G, 8, .4, .5, { tile: 1 }); sfx('zap');
   }
   r.position.y = (1.4 + Math.sin(time * 2) * .35) * e.fly;

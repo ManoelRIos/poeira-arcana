@@ -25,10 +25,11 @@ const chest = e => new V3(e.root.position.x, Math.max(0, e.root.position.y) + e.
 function nearest(p, maxD, ex = []) { let b = null, bd = maxD; for (const e of enemies) { if (!alive(e) || ex.includes(e)) continue; const d = Math.hypot(e.root.position.x - p.x, e.root.position.z - p.z); if (d < bd) { bd = d; b = e; } } return b; }
 function within(p, r) { return enemies.filter(e => alive(e) && Math.hypot(e.root.position.x - p.x, e.root.position.z - p.z) < r + e.T.rad * .5); }
 function spawnEnemy(type, elite = null, at = null) {
-  if (NET.guest && !at) return null; if (!TYPES[type]) return null;
-  const e = makeEnemy(type); e.id = at ? at.i : ++eidSeq; if (elite && ELITE[elite]) applyElite(e, elite); if (at && at.w && e.wardRing && EL[at.w]) { e.ward = at.w; e.wardRing.material.color.copy(HDR(...EL[at.w].col)); } if (weather === 'blood') e.spMul = (e.spMul || 1) * 1.2; if (daily) { e.spMul = (e.spMul || 1) * daily.fast; e.hp = e.maxHp = Math.round(e.maxHp * daily.hpMul); } let x, z, n = 0;
-  if (at) { x = at.x; z = at.z; e.hp = e.maxHp = at.hp; }
-  else do { const a = Math.random() * 6.283, d = rand(ARENA - 10, ARENA - 3); x = Math.cos(a) * d; z = Math.sin(a) * d; } while ((Math.hypot(x - player.pos.x, z - player.pos.z) < 14 || remotes.some(rp => Math.hypot(x - rp.pos.x, z - rp.pos.z) < 10)) && n++ < 15);
+  if (NET.guest && !(at && at.i)) return null; if (!TYPES[type]) return null;
+  const e = makeEnemy(type); e.id = at && at.i ? at.i : ++eidSeq; if (elite && ELITE[elite]) applyElite(e, elite); if (at && at.w && e.wardRing && EL[at.w]) { e.ward = at.w; e.wardRing.material.color.copy(HDR(...EL[at.w].col)); } if (weather === 'blood') e.spMul = (e.spMul || 1) * 1.2; if (daily) { e.spMul = (e.spMul || 1) * daily.fast; e.hp = e.maxHp = Math.round(e.maxHp * daily.hpMul); } let x, z, n = 0;
+  if (at) { x = at.x; z = at.z; if (at.hp) e.hp = e.maxHp = at.hp; }
+  else if (FR.on) { const q = frSpawnPoint(); x = q.x; z = q.z; }
+  else do { const a = Math.random() * 6.283, d = rand(arenaR - 10, arenaR - 3); x = Math.cos(a) * d; z = Math.sin(a) * d; } while ((Math.hypot(x - player.pos.x, z - player.pos.z) < 14 || remotes.some(rp => Math.hypot(x - rp.pos.x, z - rp.pos.z) < 10)) && n++ < 15);
   e.root.position.set(x, 0, z); e.root.rotation.y = Math.atan2(player.pos.x - x, player.pos.z - z); scene.add(e.root); enemies.push(e);
   if (!(at && at.hp)) { let k = runNight ? 1.6 : 1; if (NET.host) k *= TYPES[type].boss ? 1 + .5 * remotes.length : 1 + .25 * remotes.length; if (k !== 1) e.hp = e.maxHp = Math.round(e.maxHp * k); }
   if (type === 'final') decorFinal(e);

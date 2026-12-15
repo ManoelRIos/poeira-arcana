@@ -13,7 +13,7 @@ const TUT_STEPS = [
 ];
 function tutStart() {
   let done = false; try { done = localStorage.getItem('poeira-tutorial') === '1'; } catch (e) { }
-  if (done || daily || NET.on) { tut.on = false; hide('tut'); return; }
+  if (done || daily || NET.on || runMode !== 'arena') { tut.on = false; hide('tut'); return; }
   Object.assign(tut, { on: true, step: -1, t: 0, startPos: player.pos.clone(), shots0: player.shots, combo: null, dodged: false, dummies: [] }); tutNext();
 }
 function tutNext() {

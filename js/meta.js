@@ -22,14 +22,14 @@ async function selectHero(k) {
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { ui('page', .6); document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); document.querySelectorAll('.tabp').forEach(p => p.classList.toggle('hide', p.id !== t.dataset.t)); }));
 $('reroll').addEventListener('click', () => { if (state !== 'pick' || rerolled) return; rerolled = true; openPick(); });
 function lock() { try { const r = renderer.domElement.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
-function start(mode = null) { initAudio(); startMusic(); document.body.classList.remove('menu'); hide('menu'); hide('overov'); NET.paused = false; setRunMode(mode); daily = mode === 'daily' ? makeDaily() : null; curKit = kitOf(heroKey); reset(); applyDaily(); applyKitHud(); state = 'play'; tutStart(); lock(); }
+function start(mode = null) { initAudio(); startMusic(); document.body.classList.remove('menu'); hide('menu'); hide('overov'); NET.paused = false; setRunMode(mode); daily = mode === 'daily' ? makeDaily() : null; curKit = kitOf(heroKey); reset(); applyDaily(); applyKitHud(); if (runMode === 'front') frStart(); else frStop(); state = 'play'; tutStart(); lock(); }
 function pause() { if (state !== 'play') return; if (NET.on) { if (NET.paused) return; NET.paused = true; firing = false; aiming = false; blocking = false; keys.clear(); try { document.exitPointerLock(); } catch (e) { } show('pauseov'); return; } state = 'pause'; firing = false; aiming = false; show('pauseov'); }
 function resume() { hide('pauseov'); if (NET.on) { NET.paused = false; lockGrace = performance.now(); lock(); return; } state = 'play'; lock(); }
 $('play').addEventListener('click', () => { ui('confirm'); if (NET.on) { if (NET.host) netStartGame(); return; } start(gameMode); }); $('again').addEventListener('click', () => { ui('confirm'); if (NET.on) { if (NET.host) netStartGame(); return; } start(daily ? 'daily' : runMode); }); $('resume').addEventListener('click', () => { ui('click'); resume(); });
 $('tomenu').addEventListener('click', () => { ui('back'); toMenu(); }); $('quit').addEventListener('click', () => { ui('back'); toMenu(); });
 document.addEventListener('pointerdown', () => initAudio(), { once: true });
 function toMenu() {
-  if (NET.on) { netLeave(); return; } $('again').disabled = false; $('again').textContent = 'De novo';
+  if (NET.on) { netLeave(); return; } frStop(); $('again').disabled = false; $('again').textContent = 'De novo';
   tut.on = false; hide('tut'); daily = null; renderDaily();
   hide('overov'); hide('pauseov'); hide('pickov'); try { document.exitPointerLock(); } catch (e) { }
   reset(); state = 'menu'; document.body.classList.add('menu'); show('menu'); setupHero(heroKey); renderMeta();
