@@ -31,6 +31,7 @@ function updTornados(dt) {
     for (const e of enemies) {
       if (!alive(e)) continue; const dx = t.pos.x - e.root.position.x, dz = t.pos.z - e.root.position.z, d = Math.hypot(dx, dz);
       if (d < 5 * t.size) {
+        if (e.T.flying) e.grounded = 2.5;
         if (!e.T.boss) { e.kv.x += dx / (d || 1) * 18 * dt; e.kv.z += dz / (d || 1) * 18 * dt; }
         if (d < 3 * t.size) {
           dot(e, 9 * dt * t.size, EL.wind.hex);
@@ -103,6 +104,7 @@ function updProjs(dt) {
   }
 }
 function enemyShoot(e) {
+  if (e.T.ranged === 'dyn') { const to = (e.tp || player.pos).clone().setY(0).add(new V3(rand(-1.5, 1.5), 0, rand(-1.5, 1.5))); boulder(chest(e).add(new V3(0, .6, 0)), to, 1.1, 'dyn'); sfx('eshot'); return; }
   const from = chest(e).add(new V3(Math.sin(e.root.rotation.y) * .8, .2, Math.cos(e.root.rotation.y) * .8)), to = (e.tp || player.pos).clone().setY(1.1), dir = to.sub(from).normalize();
   let m; if (e.T.ranged === 'bolt') { m = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, .9), new THREE.MeshBasicMaterial({ color: HDR(3, 1.4, .5) })); m.add(glowSprite([2, .8, .3], 1.2)); }
   else { m = new THREE.Mesh(sph, new THREE.MeshBasicMaterial({ color: HDR(2.4, .5, 2.8) })); m.scale.setScalar(.3); const gs = glowSprite([2, .4, 2.4], 2); gs.scale.setScalar(2 / .3); m.add(gs); }
@@ -142,7 +144,7 @@ function updSlashes(dt) { for (let i = slashes.length - 1; i >= 0; i--) { const 
 function meleeHit(h, around = false) {
   const f = new V3(Math.sin(yaw), 0, Math.cos(yaw)); let n = 0; slashFx(h.range, h.col, around);
   for (const e of enemies) {
-    if (!alive(e)) continue; const dx = e.root.position.x - player.pos.x, dz = e.root.position.z - player.pos.z, d = Math.hypot(dx, dz) || .01;
+    if (!alive(e) || e.root.position.y > 2.5) continue; const dx = e.root.position.x - player.pos.x, dz = e.root.position.z - player.pos.z, d = Math.hypot(dx, dz) || .01;
     if (d > h.range + e.T.rad * .6) continue; if (!around && d > 1.3 && (dx * f.x + dz * f.z) / d < h.cos) continue; n++;
     let dmg = h.dmg; if (e.frozen > 0) dmg *= 2; const ch = e.charged > 0; hit(e, dmg, h.col); if (!e.dead && h.el) applyEl(e, h.el, 8);
     if (!e.T.boss && e.elite !== 'blind') e.kv.set(dx / d * h.kb, 0, dz / d * h.kb); burst(add, chest(e), 8, C.gold, 5, .3, .25, { tile: 1 });

@@ -17,6 +17,7 @@ function waveList(n) {
   if (n % 5 === 0) return [['boss', 'witch', 'golem'][Math.floor((n - 1) / 5) % 3], 'minion', 'minion', 'minion'];
   const list = [], count = 4 + n * 2;
   for (let i = 0; i < count; i++) { const r = Math.random(); list.push(n >= 3 && r < .14 ? 'mage' : n >= 2 && r < .32 ? 'rogue' : n >= 2 && r < .5 ? 'warrior' : 'minion'); }
+  { const wi = Math.floor((n - 1) / 5) % 3; for (let i = 0; i < list.length; i++) { const c = creatureWave(n, wi); if (c.length && list[i] === 'minion') list[i] = pick(c); } }
   return list;
 }
 function updWaves(dt) {

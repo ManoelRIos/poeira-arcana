@@ -3,7 +3,7 @@
 /* ================= enemies ================= */
 function weapon(k) { const w = assets[k].clone(); return w; }
 function makeEnemy(type) {
-  if (type === 'golem') return makeGolem();
+  if (type === 'golem') return makeGolem(); if (TYPES[type].proc) return makeCreature(type);
   const T = TYPES[type], A = assets[T.file], root = SkeletonUtils.clone(A.root); root.scale.setScalar(T.scale);
   const mats = []; root.traverse(o => { if (o.isMesh && !o.userData.ol) { o.material = charMat(o.material); mats.push(o.material); } });
   const hs = root.getObjectByName('handslotr'), hl = root.getObjectByName('handslotl');

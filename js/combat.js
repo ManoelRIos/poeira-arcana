@@ -2,14 +2,14 @@
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ================= combat core ================= */
 function hit(e, amt, col, big = false) {
-  if (e.dead) return; const cat = COLCAT[col] || 'basic'; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.corr > 0) amt *= 1.35 + S.corr; if (player.furyT > 0) amt *= 1.4; amt *= hitMods(e, cat, big); if (e.golem) { if (golemExposed(e)) amt *= 1.5; else { amt *= e.corr > 0 ? .45 : .25; col = '#c9c2d6'; } } if (e.elite === 'blind' && !big && !(e.corr > 0)) { amt *= .45; col = '#c9c2d6'; sfx('metal'); } else sfx('ehit');
+  if (e.dead) return; const cat = COLCAT[col] || 'basic'; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.corr > 0) amt *= 1.35 + S.corr; if (player.furyT > 0) amt *= 1.4; amt *= hitMods(e, cat, big); if (amt <= 0) return; if (e.golem) { if (golemExposed(e)) amt *= 1.5; else { amt *= e.corr > 0 ? .45 : .25; col = '#c9c2d6'; } } if (e.elite === 'blind' && !big && !(e.corr > 0)) { amt *= .45; col = '#c9c2d6'; sfx('metal'); } else sfx('ehit');
   if (NET.guest) { e.flash = .09; if (!NET.replay) num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40); return; } if (stats && state === 'play') { stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; if (amt > stats.maxHit) stats.maxHit = amt; } e.hp -= amt; e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40);
   if (!e.T.boss && amt >= 12 && e.st !== 'attack' && e.st !== 'shoot' && e.frozen <= 0 && e.hitT <= 0) { e.hitT = .5; eplay(e, 'Hit_A', { once: true, force: true, speed: 1.6, fade: .05 }); e.st = 'hit'; e.stT = .32; }
   if (e.hp <= 0) killE(e);
 }
 function dot(e, amt, col) { if (e.dead || NET.guest) return; if (stats && state === 'play') { const cat = COLCAT[col] || 'basic'; stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; } e.hp -= amt; e.dotAcc += amt; if (e.dotAcc >= 8) { num(chest(e).setY(e.T.chest + .7 * e.s), Math.round(e.dotAcc), col); e.dotAcc = 0; } if (e.hp <= 0) killE(e); }
 function killE(e) {
-  if (e.dead || (NET.guest && !NET.killOK)) return; if (NET.host) bcast({ t: 'kill', i: e.id }); if (stats && state === 'play') { stats.kills[e.type] = (stats.kills[e.type] || 0) + 1; if (e.elite) stats.elites++; if (e.T.boss) stats.bosses++; } e.dead = true; e.dying = 2.2; e.mixer.timeScale = 1; eplay(e, 'Death_C_Skeletons', { once: true, force: true, speed: 1.2, fade: .05 }); unfreeze(e);
+  if (e.dead || (NET.guest && !NET.killOK)) return; if (NET.host) bcast({ t: 'kill', i: e.id }); if (stats && state === 'play') { stats.kills[e.type] = (stats.kills[e.type] || 0) + 1; if (e.elite) stats.elites++; if (e.T.boss) stats.bosses++; } e.dead = true; e.dying = 2.2; e.mixer.timeScale = 1; eplay(e, 'Death_C_Skeletons', { once: true, force: true, speed: 1.2, fade: .05 }); unfreeze(e); if (e.type === 'kobold' && e.burn > 0) koboldBoom(e);
   const c = chest(e); burst(smoke, c, e.T.boss ? 60 : 18, [.95, .9, .78], 7, .22 * e.s, 1.1, { gr: -18, up: 4, dr: .8, tile: 3, spin: 8 });
   burst(add, c, 20, C.soul, 3, .35, 1.2, { up: 2.5, gr: 1, tile: 1 }); shock(c, C.soul, 1.6 * e.s, .3, 'sphere', { a: .6 });
   score += e.T.pts; sfx('kill'); if (Math.random() < (e.T.boss ? 1 : .12)) for (let i = 0; i < (e.T.boss ? 5 : 1); i++) spawnCandle(e.root.position.clone().add(new V3(rand(-2, 2), 0, rand(-2, 2))));
@@ -126,7 +126,7 @@ function updZones(dt) {
   for (let i = zones.length - 1; i >= 0; i--) {
     const z = zones[i]; z.t -= dt; z.grow = Math.min(1, z.grow + dt * 6); const fade = z.t < .5 ? Math.max(0, z.t / .5) : 1;
     z.g.scale.setScalar(z.r * (.3 + .7 * easeOut(z.grow)) * (.4 + .6 * fade));
-    const inside = enemies.filter(e => alive(e) && inZone(z, e.root.position));
+    const inside = enemies.filter(e => alive(e) && !(e.root.position.y > 2.5) && inZone(z, e.root.position));
     if (z.type === 'tar') { const k = .5 + .15 * Math.sin(time * 3 + z.x); z.rimM.color.setRGB(C.tar[0] * k, C.tar[1] * k, C.tar[2] * k); if (Math.random() < dt * 4 * z.r) { const q = randIn(z); add.emit(q.x, .15, q.z, 0, rand(.3, .8), 0, C.tar, .25, .6, { tile: 0, a: .8 }); } inside.forEach(e => { e.oil = Math.max(e.oil, 1); if (S.tarRoot && !e.tarHit) { e.tarHit = true; e.root2 = 1; burst(add, chest(e), 10, C.tar, 3, .3, .4); } }); }
     else if (z.type === 'fire') {
       const fl = .8 + .3 * Math.sin(time * 20 + z.x) * Math.sin(time * 13); z.rimM.color.setRGB(3 * fl, 1.2 * fl, .3); z.coreM.color.setRGB(1 * fl, .32 * fl, .05);

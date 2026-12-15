@@ -28,7 +28,7 @@ function step(now) {
   const raw = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; let dt = raw;
   if (freeze > 0) { freeze -= raw; dt *= .08; } else if (slowmo > 0) { slowmo -= raw; dt *= .3; } if (state === 'pause') dt = 0; time += dt;
   if (H) {
-    if (state === 'play') { updPlayer(dt); updCam(raw); computeAim(); if (firing && !NET.paused && cd.gun <= 0 && !player.dead && !(player.spinT > 0)) doAct('atk'); updSlashes(dt); updProjs(dt); updZones(dt); updTornados(dt); updKits(dt); if (NET.guest) updPuppets(dt); else updEnemies(dt); updPickups(dt); updTeles(dt); updMeteors(dt); updProps(dt); updGolem(dt); updHazards(dt); if (tut.on) updTut(dt); else if (!NET.guest) updWaves(dt); hud(); if (stats) stats.t += dt; }
+    if (state === 'play') { updPlayer(dt); updCam(raw); computeAim(); if (firing && !NET.paused && cd.gun <= 0 && !player.dead && !(player.spinT > 0)) doAct('atk'); updSlashes(dt); updProjs(dt); updZones(dt); updTornados(dt); updKits(dt); if (NET.guest) updPuppets(dt); else updEnemies(dt); updPickups(dt); updTeles(dt); updMeteors(dt); updProps(dt); updGolem(dt); updCreatures(dt); updPoison(dt); updHazards(dt); if (tut.on) updTut(dt); else if (!NET.guest) updWaves(dt); hud(); if (stats) stats.t += dt; }
     else if (state === 'menu') { menuDemo(dt); updCam(raw); updZones(dt); updProps(dt); }
     else if (state === 'over') { updPlayer(dt); updCam(raw); updProjs(dt); updZones(dt); updTornados(dt); updEnemies(dt); updTeles(dt); }
     else updCam(0);

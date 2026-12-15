@@ -116,7 +116,8 @@ function onGuestMsg(m) {
     case 'prop': { const pr = props.find(p => !p.dead && Math.abs(p.x - m.x) < .05 && Math.abs(p.z - m.z) < .05); if (pr) triggerProp(pr, m.d || 0); break; }
     case 'tele': { const p = new V3(m.p[0], 0, m.p[1]), r = m.r; tele(p, r, m.d, () => { shock(p.clone().setY(.3), [3, .8, .4], r * 1.2, .4, 'ring'); puff(p.clone().setY(.4), 14, [.9, .7, .55], r, 1.6, 1, { jit: r * .5 }); decal(p, r * .5); sfx('thud'); }); break; }
     case 'ep': ghostEproj(m); break;
-    case 'bd': boulder(new V3(...m.f), new V3(...m.to), m.tf); break;
+    case 'bd': boulder(new V3(...m.f), new V3(...m.to), m.tf, m.k === 'dyn' ? 'dyn' : 'rock'); break;
+    case 'poison': player.poisonT = Math.max(player.poisonT || 0, +m.s || 0); break;
     case 'clear': slowmo = 1; wflash = .25; pop('wavebn', 'Onda limpa!', '#8dff9a'); break;
     case 'pick': if (state === 'play') { NET.paused = false; hide('pauseov'); openPick(); } break;
     case 'resume': if (state === 'pick') { hide('pickov'); state = 'play'; lock(); } break;
@@ -306,7 +307,7 @@ function ghostEproj(m) {
 /* ---------- retrato do mundo enviado pelo anfitrião ---------- */
 const ONCE = new Set();
 function snapE(e) {
-  const a = e.cur, an = a ? a.getClip().name : '', f = (e.burn > 0 ? 1 : 0) | (e.charged > 0 ? 2 : 0) | (e.chill > 0 ? 4 : 0) | (e.frozen > 0 ? 8 : 0) | (e.oil > 0 ? 16 : 0) | (e.corr > 0 ? 32 : 0) | (e.mark > 0 ? 64 : 0) | (e.stun > 0 ? 128 : 0) | (e.shadowFire > 0 ? 256 : 0);
+  const a = e.cur, an = a ? a.getClip().name : '', f = (e.burn > 0 ? 1 : 0) | (e.charged > 0 ? 2 : 0) | (e.chill > 0 ? 4 : 0) | (e.frozen > 0 ? 8 : 0) | (e.oil > 0 ? 16 : 0) | (e.corr > 0 ? 32 : 0) | (e.mark > 0 ? 64 : 0) | (e.stun > 0 ? 128 : 0) | (e.shadowFire > 0 ? 256 : 0) | (e.phase > 0 ? 512 : 0);
   const r = e.root, out = [e.id, r2(r.position.x), r2(r.position.y), r2(r.position.z), r2(r.rotation.y), Math.ceil(e.hp), e.maxHp, an, a && a.loop === THREE.LoopOnce ? 1 : 0, a ? r2(a.timeScale) : 1, f, e.st === 'spawn' ? 0 : 1];
   if (e.golem) { const G = e.golem; out.push([r2(G.coreT), r2(G.armL.rotation.x), r2(G.armR.rotation.x), r2(G.legL.rotation.x), r2(G.legR.rotation.x), r2(G.body.rotation.x), r2(G.body.position.y)]); }
   return out;
@@ -327,7 +328,7 @@ function applySnap(m) {
     if (st && e.st === 'spawn') e.st = 'chase';
     if (an && e.acts[an] && (!e.cur || e.cur.getClip().name !== an)) eplay(e, an, { once: !!once, speed: spd || 1 });
     else if (e.cur) e.cur.timeScale = spd || 1;
-    e.burn = f & 1 ? 1 : 0; e.charged = f & 2 ? 1 : 0; e.chill = f & 4 ? 1 : 0; e.oil = f & 16 ? 1 : 0; e.corr = f & 32 ? 1 : 0; e.mark = f & 64 ? 1 : 0; e.stun = f & 128 ? 1 : 0; e.shadowFire = f & 256 ? 1 : 0;
+    e.burn = f & 1 ? 1 : 0; e.charged = f & 2 ? 1 : 0; e.chill = f & 4 ? 1 : 0; e.oil = f & 16 ? 1 : 0; e.corr = f & 32 ? 1 : 0; e.mark = f & 64 ? 1 : 0; e.stun = f & 128 ? 1 : 0; e.shadowFire = f & 256 ? 1 : 0; e.phase = f & 512 ? 1 : 0;
     if (f & 8) { if (!(e.frozen > 0)) freezeE(e); e.frozen = 9; } else if (e.frozen > 0) { unfreeze(e); burst(add, chest(e), 14, C.ice, 4, .3, .4, { tile: 3 }); }
     if (gx && e.golem) { const G = e.golem; G.coreT = gx[0]; G.armL.rotation.x = gx[1]; G.armR.rotation.x = gx[2]; G.legL.rotation.x = gx[3]; G.legR.rotation.x = gx[4]; G.body.rotation.x = gx[5]; G.body.position.y = gx[6]; }
   }
