@@ -62,18 +62,28 @@ function renderDaily() {
 $('dailybtn').addEventListener('click', () => { if (NET.on) return; ui('confirm'); start('daily'); });
 
 /* ---------- placar local (pronto para uma API) ---------- */
-/* Para um placar online, defina SCORE_API com a URL de um endpoint que aceite POST JSON
-   { heroi, onda, pontos, combos, data, diario } e responda GET com a lista ordenada. */
-const SCORE_API = '';
+/* Placar online: defina SCORE_API com a URL de um servidor como o de server/placar.mjs (GET devolve a lista,
+   POST recebe { nome, heroi, onda, pontos, combos, data, diario, modo, vitoria }). Também dá para abrir o jogo
+   com ?placar=URL, que fica salvo neste navegador. */
+let SCORE_API = '';
+try { const q = /[?&]placar=([^&]+)/.exec(location.search); if (q) localStorage.setItem('poeira-placar-api', decodeURIComponent(q[1])); SCORE_API = SCORE_API || localStorage.getItem('poeira-placar-api') || ''; if (!/^https?:\/\//.test(SCORE_API)) SCORE_API = ''; } catch (e) { }
 function loadBoard() { try { return JSON.parse(localStorage.getItem('poeira-placar') || '[]'); } catch (e) { return []; } }
 function addToBoard(run) {
   const b = loadBoard(); b.push(run); b.sort((a, c) => c.wave - a.wave || c.score - a.score); const top = b.slice(0, 10);
   try { localStorage.setItem('poeira-placar', JSON.stringify(top)); } catch (e) { }
-  if (SCORE_API) fetch(SCORE_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ heroi: run.hero, onda: run.wave, pontos: run.score, combos: run.combos, data: run.date, diario: run.daily }) }).catch(() => { });
+  if (SCORE_API) fetch(SCORE_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: myName(), heroi: run.hero, onda: run.wave, pontos: run.score, combos: run.combos, data: run.date, diario: run.daily, modo: run.mode || 'arena', vitoria: !!run.win }) }).then(() => renderBoard()).catch(() => { });
   if (daily) { const all = dailyBest(), cur = all[daily.key]; if (!cur || run.wave > cur.wave || (run.wave === cur.wave && run.score > cur.score)) { all[daily.key] = { wave: run.wave, score: run.score }; try { localStorage.setItem('poeira-diario', JSON.stringify(all)); } catch (e) { } } }
   return top.indexOf(run);
 }
+function renderOnlineBoard() {
+  const el = $('boardo'); if (!el) return; if (!SCORE_API) { el.innerHTML = ''; return; }
+  el.innerHTML = '<p class="note">Carregando o placar online…</p>';
+  fetch(SCORE_API).then(r => r.json()).then(l => { if (!Array.isArray(l)) throw 0; const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    el.innerHTML = `<h2>Placar online</h2><table><thead><tr><th>#</th><th>Nome</th><th>Herói</th><th>Onda</th><th>Pontos</th></tr></thead><tbody>${l.slice(0, 15).map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.nome)}</td><td>${HEROES[r.heroi] ? HEROES[r.heroi].n : '?'}${r.modo === 'exped' ? ' <span class="dtag">expedição</span>' : r.modo === 'front' ? ' <span class="dtag">fronteira</span>' : ''}</td><td>${+r.onda}</td><td>${+r.pontos}</td></tr>`).join('')}</tbody></table>`; })
+    .catch(() => { el.innerHTML = '<p class="note">Não consegui ler o placar online.</p>'; });
+}
 function renderBoard() {
+  setTimeout(renderOnlineBoard, 0);
   const b = loadBoard();
   $('boardl').innerHTML = b.length ? `<table><thead><tr><th>#</th><th>Herói</th><th>Onda</th><th>Pontos</th><th>Combos</th><th>Data</th></tr></thead><tbody>${b.map((r, i) => `<tr><td>${i + 1}</td><td>${HEROES[r.hero] ? HEROES[r.hero].n : '?'}${r.daily ? ' <span class="dtag">diário</span>' : ''}${r.mode === 'exped' ? ` <span class="dtag">expedição${r.win ? ' · vitória' : ''}${r.night ? ' · pesadelo' : ''}</span>` : r.mode === 'front' ? ` <span class="dtag">fronteira${r.win ? ' · vitória' : ''}</span>` : ''}</td><td>${+r.wave}</td><td>${+r.score}</td><td>${+r.combos}</td><td>${String(r.date).replace(/[^0-9-]/g, '')}</td></tr>`).join('')}</tbody></table>` : '<p class="note">Nenhuma partida ainda. Suas 10 melhores aparecem aqui.</p>';
 }

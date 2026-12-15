@@ -42,10 +42,15 @@ async function hostRoom() {
   Object.assign(NET, { peer, code, on: true, host: true, guest: false, id: 0, roster: [{ pid: 0, name: myName(), hero: heroKey, tint: tints[heroKey] || 'padrao' }] });
   peer.on('connection', conn => {
     conn.on('open', () => {
-      if (state !== 'menu' || NET.roster.length >= MAX_PLAYERS) { netSend({ t: 'no', why: state !== 'menu' ? 'A partida já começou.' : 'A sala está cheia.' }, conn); setTimeout(() => conn.close(), 300); return; }
-      let pid = 1; while (NET.roster.some(p => p.pid === pid)) pid++;
-      NET.conns.set(pid, conn); conn.pid = pid;
-      conn.on('data', m => onHostMsg(pid, m)); conn.on('close', () => dropPlayer(pid)); conn.on('error', () => dropPlayer(pid));
+      conn.once('data', first => {
+        const back = first && first.t === 'hi' && first.tok ? NET.roster.find(p => p.tok === first.tok) : null; if (back) { const old = NET.conns.get(back.pid); if (old && old !== conn) try { old.close(); } catch (e) { } }
+        if (!back && NET.roster.filter(p => !p.away).length >= MAX_PLAYERS) { netSend({ t: 'no', why: 'A sala está cheia.' }, conn); setTimeout(() => conn.close(), 300); return; }
+        let pid = back ? back.pid : 1; if (!back) while (NET.roster.some(p => p.pid === pid)) pid++;
+        NET.conns.set(pid, conn); conn.pid = pid;
+        conn.on('data', m => onHostMsg(pid, m)); conn.on('close', () => { if (NET.conns.get(pid) === conn) hostLost(pid); }); conn.on('error', () => { if (NET.conns.get(pid) === conn) hostLost(pid); });
+        if (back) { back.away = 0; const rp = remoteBy(pid); if (rp) { rp.away = false; if (rp.H) rp.H.root.visible = true; } toPid(pid, { t: 'welcome', id: pid, r: NET.roster, code: NET.code, mode: NET.mode || gameMode, night: !!NET.night }); bcast({ t: 'roster', r: NET.roster }); if (state !== 'menu') midSync(pid, true); renderLobby(); }
+        else onHostMsg(pid, first);
+      });
     });
   });
   peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) { } });
@@ -63,14 +68,14 @@ async function joinRoom(code) {
     const tmo = setTimeout(() => { if (!NET.on) setNetStatus('O anfitrião não respondeu. A rede de um dos dois pode estar bloqueando a conexão direta.'); }, 12000);
     conn.on('open', () => { clearTimeout(tmo); netSend({ t: 'hi', name: myName(), hero: heroKey, tint: tints[heroKey] || 'padrao', tok: netToken() }, conn); });
     conn.on('data', m => onGuestMsg(m));
-    conn.on('close', () => { if (NET.on) { netLeave(); pop('wavebn', 'O anfitrião saiu da sala', '#ff6b6b'); setNetStatus('A conexão com o anfitrião caiu.'); } });
+    conn.on('close', () => { if (NET.on && NET.hostConn === conn) guestLost(); });
   });
 }
 function netLeave() {
   if (NET.host) bcast({ t: 'bye' });
   try { NET.hostConn && NET.hostConn.close(); } catch (e) { } for (const c of NET.conns.values()) try { c.close(); } catch (e) { }
   try { NET.peer && NET.peer.destroy(); } catch (e) { }
-  clearRemotes(); Object.assign(NET, { on: false, host: false, guest: false, peer: null, hostConn: null, roster: [], code: '', paused: false }); NET.conns.clear(); NET.waiting.clear();
+  clearRemotes(); for (const p of netPings) scene.remove(p.g); netPings.length = 0; rejoinSave = null; Object.assign(NET, { bye: false, on: false, host: false, guest: false, peer: null, hostConn: null, roster: [], code: '', paused: false }); NET.conns.clear(); NET.waiting.clear();
   document.body.classList.remove('online'); renderLobby();
   if (state !== 'menu' && state !== 'load') toMenu();
 }
@@ -88,11 +93,15 @@ const myName = () => (NET.name || '').trim().slice(0, 14) || 'Jogador';
 function onHostMsg(pid, m) {
   if (!m || typeof m !== 'object') return; const rp = remoteBy(pid);
   if (m.t === 'hi') {
-    NET.roster.push({ pid, name: String(m.name || 'Jogador').slice(0, 14), hero: HEROES[m.hero] ? m.hero : 'mage', tint: TINTS.some(t => t.id === m.tint) ? m.tint : 'padrao' });
-    toPid(pid, { t: 'welcome', id: pid, r: NET.roster, code: NET.code, mode: gameMode, night: nightmare && nightOk }); bcast({ t: 'roster', r: NET.roster }, pid); renderLobby(); sfx('pick');
+    if (NET.roster.some(p => p.pid === pid)) return;
+    NET.roster.push({ pid, name: String(m.name || 'Jogador').slice(0, 14), hero: HEROES[m.hero] ? m.hero : 'mage', tint: TINTS.some(t => t.id === m.tint) ? m.tint : 'padrao', tok: String(m.tok || '').slice(0, 16) });
+    toPid(pid, { t: 'welcome', id: pid, r: NET.roster, code: NET.code, mode: state === 'menu' ? gameMode : NET.mode, night: state === 'menu' ? nightmare && nightOk : NET.night }); bcast({ t: 'roster', r: NET.roster }, pid); renderLobby(); sfx('pick');
+    if (state !== 'menu') { syncRoster(); midSync(pid, false); num(player.pos.clone().setY(3), `${NET.roster[NET.roster.length - 1].name} entrou`, '#8dff9a', true); }
   } else if (m.t === 'hero') { const p = NET.roster.find(x => x.pid === pid); if (p && HEROES[m.hero]) { p.hero = m.hero; p.tint = TINTS.some(t => t.id === m.tint) ? m.tint : 'padrao'; bcast({ t: 'roster', r: NET.roster }); renderLobby(); } }
   else if (m.t === 'st') { if (rp) { rp.last = m.s; setRemoteState(rp, m.s); } }
-  else if (m.t === 'act') { if (rp) { replayAct(rp, m); bcast({ ...m, pid }, pid); } }
+  else if (m.t === 'act') { if (rp) { replayAct(rp, m); bcast({ ...m, pid }, pid); if (m.k === 'ult') noteUlt(pid, m); } }
+  else if (m.t === 'ping') { const p = NET.roster.find(x => x.pid === pid); if (p) { addPing(+m.x || 0, +m.z || 0, (HEROES[p.hero] || HEROES.mage).col, p.name); bcast({ t: 'ping', pid, x: m.x, z: m.z }, pid); } }
+  else if (m.t === 'emote') { showEmote(pid, m.k); bcast({ t: 'emote', pid, k: m.k }, pid); }
   else if (m.t === 'S') { if (rp) { rp.S = { ...freshS(), ...m.S }; bcast({ t: 'S', pid, S: m.S }, pid); } }
   else if (m.t === 'picked') { NET.waiting.delete(pid); if (rp && m.S) { rp.S = { ...freshS(), ...m.S }; bcast({ t: 'S', pid, S: m.S }, pid); } checkPickDone(); }
 }
@@ -103,7 +112,10 @@ function onGuestMsg(m) {
     case 'welcome': Object.assign(NET, { on: true, guest: true, host: false, id: m.id, roster: m.r, mode: MODES[m.mode] ? m.mode : 'arena', night: !!m.night }); renderLobby(); renderModes(); setNetStatus(''); sfx('pick'); break;
     case 'mode': NET.mode = MODES[m.mode] ? m.mode : 'arena'; NET.night = !!m.night; renderLobby(); renderModes(); break;
     case 'roster': NET.roster = m.r; syncRoster(); renderLobby(); break;
-    case 'bye': netLeave(); pop('wavebn', 'O anfitrião fechou a sala', '#ff6b6b'); break;
+    case 'ping': { const p = NET.roster.find(x => x.pid === m.pid); if (p) addPing(+m.x || 0, +m.z || 0, (HEROES[p.hero] || HEROES.mage).col, p.name); break; }
+    case 'emote': showEmote(m.pid, m.k); break;
+    case 'combo2': comboUlt(new V3(+m.x || 0, 0, +m.z || 0), false); break;
+    case 'bye': NET.bye = true; netLeave(); pop('wavebn', 'O anfitrião fechou a sala', '#ff6b6b'); break;
     case 'start': netStartLocal(m); break;
     case 'snap': applySnap(m); break;
     case 'act': { const rp = remoteBy(m.pid); if (rp) replayAct(rp, m); break; }
@@ -139,7 +151,8 @@ function netStartGame() {
 function netStartLocal(m) {
   NET.roster = m.r; NET.mode = MODES[m.mode] ? m.mode : 'arena'; NET.night = !!m.night; hide('netov'); document.body.classList.add('online'); eidSeq = 0;
   start('online'); const i = NET.roster.findIndex(p => p.pid === NET.id), a = i / Math.max(1, NET.roster.length) * 6.283;
-  if (NET.roster.length > 1) { player.pos.set(Math.cos(a) * 2.5, 0, Math.sin(a) * 2.5); H.root.position.copy(player.pos); }
+  if (NET.roster.length > 1) { player.pos.set(Math.cos(a) * 2.5, 0, Math.sin(a) * (FR.on ? 2.5 : 2.5) + (FR.on ? 4 : 0)); }
+  if (m.mid) applyMid(m); if (m.re) restoreRejoin(); else rejoinSave = null; H.root.position.copy(player.pos);
   for (const r of remotes) { r.ctx = {}; r.dead = false; } syncRoster(); bcast({ t: 'S', pid: NET.id, S });
 }
 function checkPickDone() {
@@ -249,7 +262,7 @@ function doAct(k, a) {
   const m = { t: 'act', k, a, p: [r2(player.pos.x), r2(player.pos.y), r2(player.pos.z)], ap: [r2(aim.point.x), r2(aim.point.y), r2(aim.point.z)], ae: aim.enemy ? aim.enemy.id : 0, cd: [r2(camDir.x), r2(camDir.y), r2(camDir.z)], yaw: r2(yaw), pitch: r2(pitch), sh: player.shots, mv: [r2(mv.x), r2(mv.z)] };
   ACTS[k](a);
   const fired = k === 'ult' ? ult < u0 : key ? (b <= 0 && cd[key] > 0) : false;
-  if (fired && NET.on) bcast({ ...m, pid: NET.id });
+  if (fired && NET.on) { bcast({ ...m, pid: NET.id }); if (k === 'ult') noteUlt(NET.id, { ...m, a }); }
 }
 function replayAct(rp, m) {
   if (!ACTS[m.k] || (m.k === 'cast' && !EL[m.a]) || (m.k === 'ex' && !(m.a === 0 || m.a === 1)) || !rp.H) return;
@@ -367,7 +380,7 @@ function updPuppets(dt) {
 
 /* ---------- laço da rede ---------- */
 function netUpdate(dt, raw) {
-  updRemotes(raw);
+  updRemotes(raw); updPings(raw);
   if (state === 'menu' || state === 'load') return;
   netSendT -= raw; netSnapT -= raw;
   if (NET.guest && netSendT <= 0) { netSendT = .05; bcast({ t: 'st', s: myState() }); }
@@ -405,3 +418,67 @@ $('netgo').addEventListener('click', () => { ui('confirm'); netStartGame(); });
 $('netcopy').addEventListener('click', () => { const t = $('netlink'); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand && document.execCommand('copy'); } $('netcopy').textContent = 'Copiado!'; setTimeout(() => $('netcopy').textContent = 'Copiar convite', 1500); });
 $('pkgo').addEventListener('click', () => { NET.waiting.clear(); checkPickDone(); });
 { const m = /[?&]sala=([A-Za-z]{5})/.exec(location.search); if (m) { $('netcodein').value = m[1].toUpperCase(); const t = setInterval(() => { if (state === 'menu') { clearInterval(t); openNet(); } }, 300); } }
+
+/* ---------- entrar no meio da partida e reconectar ---------- */
+function midSync(pid, re) {
+  const host = player.pos;
+  const E = enemies.filter(e => !e.dead).map(e => ({ ty: e.type, el: e.elite || null, i: e.id, x: r2(e.root.position.x), z: r2(e.root.position.z), hp: e.maxHp, cur: Math.ceil(e.hp), w: e.ward || null, wanted: e.wanted ? 1 : 0 }));
+  toPid(pid, { t: 'start', r: NET.roster, mode: NET.mode, night: NET.night, mid: 1, re: re ? 1 : 0, world: curWorld, wave, wx: weather, at: [r2(host.x), r2(host.z)], props: props.filter(p => !p.dead).map(p => [p.type, r2(p.x), r2(p.z)]), E });
+}
+function applyMid(m) {
+  if (!FR.on && m.world !== curWorld && world.worlds[m.world]) setWorld(m.world);
+  wave = m.wave || 0; setWeather(m.wx, false);
+  for (const pr of props) { scene.remove(pr.g); const i = colliders.indexOf(pr.col); if (i >= 0) colliders.splice(i, 1); } props.length = 0; for (const [ty, x, z] of m.props || []) makeProp(ty, x, z);
+  for (const s of m.E || []) { const e = spawnEnemy(s.ty, s.el, s); if (e) { e.hp = s.cur; e.st = 'chase'; e.stT = 0; if (s.wanted) { e.wanted = true; frWantedLabel(e); } } }
+  if (m.at) player.pos.set(m.at[0] + rand(-2, 2), 0, m.at[1] + rand(2, 3));
+}
+let rejoinSave = null, rejoinT = 0;
+function guestLost() {
+  if (!NET.on || !NET.guest) return;
+  if (state === 'menu' || state === 'over' || NET.bye) { netLeave(); pop('wavebn', 'O anfitrião saiu da sala', '#ff6b6b'); setNetStatus('A conexão com o anfitrião caiu.'); return; }
+  rejoinSave = { S: { ...S }, lvl: { ...lvl }, relics: [...relics], hp: player.hp, maxHp: player.maxHp, ult, picked }; rejoinT = performance.now();
+  pop('wavebn', 'Conexão caiu, reconectando…', '#ffd27a'); tryRejoin();
+}
+function tryRejoin() {
+  if (!rejoinSave || !NET.code) return;
+  if (performance.now() - rejoinT > 40000) { rejoinSave = null; netLeave(); pop('wavebn', 'Não deu para reconectar', '#ff6b6b'); return; }
+  try { NET.peer && NET.peer.destroy(); } catch (e) { }
+  const code = NET.code; NET.hostConn = null; joinRoom(code).catch(() => { }); setTimeout(() => { if (rejoinSave && !(NET.hostConn && NET.hostConn.open)) tryRejoin(); }, 9000);
+}
+function restoreRejoin() {
+  const r = rejoinSave; if (!r) return; rejoinSave = null; Object.assign(S, r.S); lvl = r.lvl; relics = r.relics; player.maxHp = r.maxHp; player.hp = Math.max(1, r.hp); ult = r.ult; picked = r.picked; renderDons();
+  bcast({ t: 'S', pid: NET.id, S }); pop('combo', 'Reconectado!', '#8dff9a');
+}
+function hostLost(pid) {
+  if (state === 'menu') { dropPlayer(pid); return; }
+  const p = NET.roster.find(x => x.pid === pid), rp = remoteBy(pid); if (!p) return; NET.conns.delete(pid); p.away = Date.now();
+  if (rp) { rp.dead = true; rp.away = true; if (rp.H) rp.H.root.visible = false; } num(player.pos.clone().setY(3), `${p.name} caiu da conexão`, '#c9c2d6', true);
+  setTimeout(() => { const q = NET.roster.find(x => x.pid === pid); if (q && q.away && !NET.conns.has(pid)) { NET.conns.set(pid, { open: false, send() { } }); dropPlayer(pid); } }, 45000);
+}
+
+/* ---------- marcar ponto, mensagens rápidas e supergolpe combinado ---------- */
+const netPings = [];
+const EMOTES = { 2: 'Cuidado!', 3: 'Bom trabalho!', 4: 'Preciso de ajuda!' };
+function netPing() { if (!NET.on || state !== 'play') return; const p = aim.point.clone().setY(0); addPing(p.x, p.z, HEROES[heroKey].col, myName()); bcast({ t: 'ping', pid: NET.id, x: r2(p.x), z: r2(p.z) }); }
+function addPing(x, z, col, who) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); const c = new THREE.Color(col);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, 14, 10, 1, true), new THREE.MeshBasicMaterial({ color: HDR(c.r * 2.4, c.g * 2.4, c.b * 2.4), transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 7; g.add(beam);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.4, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: HDR(c.r * 2.4, c.g * 2.4, c.b * 2.4), transparent: true, depthWrite: false })); ring.position.y = .1; g.add(ring);
+  const lab = labelSprite(who || 'Aqui!', col); lab.position.y = 3.2; g.add(lab); scene.add(g); netPings.push({ g, ring, x, z, t: 5 }); samp('select', .6, 1.4);
+}
+function updPings(dt) { for (let i = netPings.length - 1; i >= 0; i--) { const p = netPings[i]; p.t -= dt; p.ring.scale.setScalar(1 + (time * 2 % 1)); p.ring.material.opacity = 1 - (time * 2 % 1); if (p.t <= 0) { scene.remove(p.g); netPings.splice(i, 1); } } }
+function netEmote(k) { if (!NET.on || !EMOTES[k]) return; num(player.pos.clone().setY(3.2), EMOTES[k], HEROES[heroKey].col, true); bcast({ t: 'emote', pid: NET.id, k }); }
+function showEmote(pid, k) { const rp = remoteBy(pid); if (rp && EMOTES[k]) { num(rp.pos.clone().setY(3.2), `${rp.name}: ${EMOTES[k]}`, rp.D.col, true); samp('click', .6); } }
+COMBOS.combinado = { n: 'Supergolpe Combinado', r: 'Dois supergolpes no mesmo lugar ao mesmo tempo (online)', c: '#ffe08a' }; COLCAT['#ffe08a'] = 'combo';
+const ultLog = [];
+function noteUlt(pid, m) {
+  if (!NET.host) return; const p = (m.a === 'chuva' || m.a === 'juizo') && m.ap ? new V3(m.ap[0], 0, m.ap[2]) : new V3(m.p[0], 0, m.p[2]);
+  const o = ultLog.find(u => u.pid !== pid && time - u.t < 3 && u.p.distanceTo(p) < 14); ultLog.push({ pid, p, t: time }); while (ultLog.length > 8) ultLog.shift();
+  if (o) { const c = o.p.clone().lerp(p, .5); ultLog.length = 0; setTimeout(() => { comboUlt(c, true); bcast({ t: 'combo2', x: r2(c.x), z: r2(c.z) }); }, 900); }
+}
+function comboUlt(c, real) {
+  combo('combinado'); const p = c.clone().setY(1); wflash = .7; shake += 1.2; freeze = Math.max(freeze, .1); sfx('boom');
+  shock(p, [3, 2.6, 1.2], 12, .6, 'sphere', { a: .8 }); shock(p, [3, 2.2, .8], 15, .7, 'ring'); burst(add, p, 160, [3, 2.4, 1], 16, .6, 1, { up: 6, tile: 1 }); flashL(p, [3, 2.6, 1.4], 200, 40); decal(c, 5);
+  for (let i = 0; i < 6; i++) bolt(c.clone().add(new V3(rand(-6, 6), 40, rand(-6, 6))), c.clone().add(new V3(rand(-4, 4), .2, rand(-4, 4))), .35, [3, 2.6, 1.4], 10, 16);
+  if (real) for (const e of within(c, 12)) { hit(e, 120 * S.comboDmg, COMBOS.combinado.c, true); if (!e.dead) e.stun = Math.max(e.stun, e.T.boss ? 1 : 2); }
+}

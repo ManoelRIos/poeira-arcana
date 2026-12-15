@@ -3,7 +3,7 @@
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); if (keys.has(k) && k !== 'escape') { if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); return; } keys.add(k); if (k === 'm') muted = !muted;
   if (state === 'play' && NET.paused) { if (k === 'p') resume(); }
-  else if (state === 'play') { { const i = KIT_KEYS.indexOf(k); if (i >= 0 && curKit[i]) doAct('cast', curKit[i]); const j = EX_KEYS.indexOf(k); if (j >= 0) doAct('ex', j); } if (k === 'shift') doAct('dodge'); if (k === ' ') jump(); if (k === 'x') doAct('ult'); if (k === 'z') doAct('skill'); if (k === 'enter' && tut.on) tutEnd(false); if (k === 'p' || k === 'escape') pause(); }
+  else if (state === 'play') { { const i = KIT_KEYS.indexOf(k); if (i >= 0 && curKit[i]) doAct('cast', curKit[i]); const j = EX_KEYS.indexOf(k); if (j >= 0) doAct('ex', j); } if (k === 'shift') doAct('dodge'); if (k === ' ') jump(); if (k === 'x') doAct('ult'); if (k === 'z') doAct('skill'); if (k === 'enter' && tut.on) tutEnd(false); if (k === 'p' || k === 'escape') pause(); if (NET.on) { if (k === '1') netPing(); else if ('234'.includes(k)) netEmote(+k); } }
   else if (state === 'pause' && k === 'p') resume();
   else if (state === 'pick' && '123'.includes(k)) choose(+k - 1);
   if (k === ' ' || k.startsWith('arrow') || k === 'tab') e.preventDefault();
