@@ -19,12 +19,13 @@ function killE(e) {
   if (e.elite === 'expl') { const p = e.root.position.clone(); tele(p, 3.6, .8, () => { const c = p.clone().setY(1); shock(c, C.fire, 4, .35, 'sphere', { a: .9 }); shock(c, C.fire, 5, .4, 'ring'); burst(add, c, 60, C.fire, 10, .55, .55, { up: 2 }); puff(c, 14, [.3, .18, .16], 4, 1.8, 1.3, { up: 2, a: .6 }); flashL(c, C.fire, 80, 18); shake += .5; sfx('boom'); decal(p, 2.4); for (const o of within(p, 3.8)) applyEl(o, 'fire', 40); hurtArea(p, 3.6, 15, 99); propsIn(p, 3.8); }); }
   if (S.vamp && state === 'play') player.hp = Math.min(player.maxHp, player.hp + 2 * S.vamp);
   if (state === 'play' && !NET.guest && !toSpawn.length && !enemies.some(o => !o.dead) && !e.T.boss) { if (NET.host) bcast({ t: 'clear' }); slowmo = 1; wflash = .25; pop('wavebn', 'Onda limpa!', '#8dff9a'); }
-  if (e.T.boss) { combo('plasma'); wflash = .8; freeze = .25; shake += 1; pop('wavebn', e.type === 'witch' ? 'Bruxa derrotada!' : e.type === 'golem' ? 'Golem derrotado!' : 'Xerife derrotado!', '#ffd27a'); }
+  if (e.type === 'final' && !NET.guest) setTimeout(runVictory, 2500);
+  if (e.T.boss) { combo('plasma'); wflash = .8; freeze = .25; shake += 1; pop('wavebn', e.type === 'witch' ? 'Bruxa derrotada!' : e.type === 'golem' ? 'Golem derrotado!' : e.type === 'final' ? 'O Arauto caiu!' : 'Xerife derrotado!', '#ffd27a'); }
 }
 function hurtPlayer(d, from) {
   if (player.inv > 0 || state !== 'play' || player.dead || (NET.guest && !NET.hurtOK)) return;
   if (heroKey === 'knight') { d *= .8; if (blocking) { d *= .25; hshot('Block_Hit', .3, 1.8); burst(add, player.pos.clone().setY(1.3).addScaledVector(new V3(Math.sin(yaw), 0, Math.cos(yaw)), .8), 16, C.gold, 5, .3, .3, { tile: 1 }); sfx('block'); } }
-  player.hp -= d; player.inv = .55; hurt = 1; shake += .4; sfx('hurt'); if (S.ghostBell && player.hp > 0 && Math.random() < .3) { player.stealthT = Math.max(player.stealthT || 0, 1.5); puff(player.pos.clone().setY(.8), 24, [.55, .5, .62], 5, 2, 1.5, { up: 1, a: .8 }); samp('bell', .4); }
+  if (runNight) d *= 1.3; player.hp -= d; player.inv = .55; hurt = 1; shake += .4; sfx('hurt'); if (S.ghostBell && player.hp > 0 && Math.random() < .3) { player.stealthT = Math.max(player.stealthT || 0, 1.5); puff(player.pos.clone().setY(.8), 24, [.55, .5, .62], 5, 2, 1.5, { up: 1, a: .8 }); samp('bell', .4); }
   burst(add, player.pos.clone().setY(1.4), 14, C.blood, 4, .25, .4, { tile: 1 }); if (H.full <= 0) hshot('Hit_A', .35, 1.6);
   if (from) { const dx = player.pos.x - from.x, dz = player.pos.z - from.z, l = Math.hypot(dx, dz) || 1; player.pos.x += dx / l * .6; player.pos.z += dz / l * .6; }
   if (player.hp <= 0) die();

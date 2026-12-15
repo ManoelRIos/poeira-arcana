@@ -12,7 +12,7 @@ function makeEnemy(type) {
   const wm = 1 + wave * .12, hp = Math.round(T.hp * (T.boss ? 1 + wave * .05 : wm));
   const e = { type, T, root, mixer, acts, cur: null, mats, hp, maxHp: hp, s: T.scale, burn: 0, charged: 0, chill: 0, frozen: 0, stun: 0, oil: 0, root2: 0, kv: new V3(), atk: rand(.5, 1.2), shootT: rand(1.5, 3), st: 'spawn', stT: 0, flash: 0, dotAcc: 0, dead: false, dying: 0, ice: null, ward: null, wardRing: null, strafe: Math.random() < .5 ? 1 : -1, hitT: 0 };
   if (T.ward) { e.ward = pick(['fire', 'volt', 'ice']); const r = new THREE.Mesh(new THREE.RingGeometry(.75, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: HDR(...EL[e.ward].col), transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })); r.position.y = .08 / T.scale; r.scale.setScalar(1 / T.scale * 1.1); root.add(r); e.wardRing = r; }
-  if (T.boss) { const w = type === 'witch'; mats.forEach(m => m.color.multiply(w ? new THREE.Color(1.05, .8, 1.35) : new THREE.Color(1.25, .8, .8))); const g = glowSprite(w ? [.5, 2.4, 1.2] : [2.4, .4, .3], 2.2); g.position.y = 1.55; root.add(g); }
+  if (T.boss) { const w = type === 'witch', fz = type === 'final'; mats.forEach(m => m.color.multiply(fz ? new THREE.Color(1.3, 1.1, .7) : w ? new THREE.Color(1.05, .8, 1.35) : new THREE.Color(1.25, .8, .8))); const g = glowSprite(fz ? [2.6, 1.8, .5] : w ? [.5, 2.4, 1.2] : [2.4, .4, .3], 2.2); g.position.y = 1.55; root.add(g); }
   return e;
 }
 function eplay(e, name, o = {}) {
@@ -30,6 +30,8 @@ function spawnEnemy(type, elite = null, at = null) {
   if (at) { x = at.x; z = at.z; e.hp = e.maxHp = at.hp; }
   else do { const a = Math.random() * 6.283, d = rand(ARENA - 10, ARENA - 3); x = Math.cos(a) * d; z = Math.sin(a) * d; } while ((Math.hypot(x - player.pos.x, z - player.pos.z) < 14 || remotes.some(rp => Math.hypot(x - rp.pos.x, z - rp.pos.z) < 10)) && n++ < 15);
   e.root.position.set(x, 0, z); e.root.rotation.y = Math.atan2(player.pos.x - x, player.pos.z - z); scene.add(e.root); enemies.push(e);
+  if (!(at && at.hp)) { let k = runNight ? 1.6 : 1; if (NET.host) k *= TYPES[type].boss ? 1 + .5 * remotes.length : 1 + .25 * remotes.length; if (k !== 1) e.hp = e.maxHp = Math.round(e.maxHp * k); }
+  if (type === 'final') decorFinal(e);
   if (NET.host) bcast({ t: 'spawn', ty: type, el: e.elite || null, i: e.id, x: r2(x), z: r2(z), hp: e.maxHp, w: e.ward || null });
   const sp = e.acts.Spawn_Ground_Skeletons; eplay(e, 'Spawn_Ground_Skeletons', { once: true, speed: 1.3 }); e.stT = sp ? sp.getClip().duration / 1.3 : 1;
   puff(new V3(x, .3, z), 16, [.9, .7, .55], 4, 1.1 * e.s, 1, { up: 1 }); burst(add, new V3(x, .3, z), 20, C.soul, 3, .3, 1, { up: 2, tile: 1 }); shock(new V3(x, 0, z), C.soul, 2.2 * e.s, .6);

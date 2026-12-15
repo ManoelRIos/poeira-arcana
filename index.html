@@ -163,6 +163,7 @@ button:focus-visible{outline:4px solid var(--volt);outline-offset:3px}
   <div class="card">
     <div class="head"><h1 class="stroke">Poeira Arcana</h1><div class="go"><button id="netbtn" class="btn2" style="font-size:18px;padding:8px 16px;min-height:48px">Jogar com amigos</button><button id="dailybtn" class="btn2" style="font-size:18px;padding:8px 16px;min-height:48px">Desafio do dia</button><span class="soul" title="Almas"><svg viewBox="0 0 24 24"><path d="M12 2c4 5 7 8 7 12a7 7 0 0 1-14 0c0-4 3-7 7-12z" fill="#9fe8ff" stroke="#2b1424" stroke-width="2"/></svg><span class="soulc">0</span></span><button id="play" disabled>Jogar</button></div></div>
     <p class="sub">Escolha seu herói, misture sete poderes e sobreviva às ondas. A cada 5 ondas a arena muda e um chefe aparece.</p>
+    <div id="modes"></div>
     <div class="tabs"><button class="tab on" data-t="t-heroi">Herói</button><button class="tab" data-t="t-altar">Altar</button><button class="tab" data-t="t-grim">Grimório <small class="gcount"></small></button><button class="tab" data-t="t-placar">Placar</button><button class="tab" data-t="t-ctl">Controles</button><button class="tab" data-t="t-opt">Opções</button></div>
     <section class="tabp" id="t-heroi"><div id="daily" class="hcard" style="--c:#c9a6ff;margin-bottom:10px;cursor:default"><span class="role">Desafio do dia</span><div id="dailyinfo"></div></div><div id="heroes"></div><div id="kitp"></div></section>
     <section class="tabp hide" id="t-placar"><div id="boardl"></div><p class="note">O placar fica salvo neste navegador.</p></section>
@@ -268,6 +269,7 @@ body:not(.online) #team{display:none}
 .kex{list-style:none;margin:0;padding:0;display:grid;gap:6px}.kex li{display:flex;gap:10px;align-items:flex-start}.kex li div{display:flex;flex-direction:column}.kex b{color:#fff}.kex em{font-style:normal;font-size:13px;color:var(--dim);font-weight:700}.kex small{font-size:12px;color:#ffc2cc}.kex li.lock{opacity:.6}
 #wxb{position:absolute;left:50%;top:66px;transform:translateX(-50%);padding:4px 14px;border:3px solid var(--line);border-radius:12px;background:rgba(43,20,36,.75);font-weight:800;font-size:14px;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
 .don.rel{border-style:dashed}
+#modes{margin:4px 0 10px}#modes .seg button{font-size:16px;padding:6px 14px}.night{display:inline-flex;gap:6px;align-items:center;font-weight:800;font-size:14px;margin:8px 0 0}.night.off{color:var(--dim)}.mdesc{margin:6px 0 0}
 #fps{position:absolute;left:16px;top:80px;font-size:13px;font-weight:900;color:var(--dim);text-shadow:0 2px 0 var(--line)}
 .btn2{background:linear-gradient(#e9d6ff,#b48cff)}
 </style>
@@ -278,7 +280,7 @@ body:not(.online) #team{display:none}
     <div class="orow"><label for="netname">Seu nome</label><input id="netname" maxlength="14" placeholder="Jogador" autocomplete="off"></div>
     <div id="netjoin"><div class="netcols"><div><h2>Criar uma sala</h2><p class="note">Você recebe um código para mandar aos amigos.</p><button id="nethost">Criar sala</button></div>
       <div><h2>Entrar numa sala</h2><input id="netcodein" maxlength="5" placeholder="CÓDIGO" autocomplete="off" spellcheck="false"><button id="netjoinb" class="btn2">Entrar</button></div></div></div>
-    <div id="netlobby" class="hide"><h2>Sala <span id="netcode" class="code"></span></h2>
+    <div id="netlobby" class="hide"><h2>Sala <span id="netcode" class="code"></span></h2><p id="netmode" class="note"></p>
       <div class="netinv"><input id="netlink" readonly><button id="netcopy" class="btn2">Copiar convite</button></div>
       <ul id="netlist"></ul>
       <div class="go"><button id="netgo">Começar</button><span id="netwait" class="note">Esperando o anfitrião começar…</span><button id="netleave" class="btn2" style="font-size:18px;padding:6px 18px;min-height:44px">Sair da sala</button></div></div>
@@ -288,7 +290,7 @@ body:not(.online) #team{display:none}
 <div class="ov hide" id="pauseov"><div class="card" style="width:min(760px,100%)"><div class="head"><h1 class="stroke" style="font-size:52px">Pausa</h1><div class="go"><button id="resume">Continuar</button></div></div>
 <div class="res" style="margin-top:0"><div><h2>Opções</h2><div class="opts"></div><button id="quit" class="btn2" style="font-size:18px;padding:6px 18px;min-height:44px">Voltar ao menu</button></div>
 <div><h2>Dons desta partida</h2><div class="dons"></div><h2>Grimório <small class="gcount"></small></h2><ul class="grim"></ul></div></div></div></div>
-<div class="ov hide" id="overov"><div class="card" style="width:min(820px,100%);text-align:center"><h1 class="stroke" style="font-size:52px;transform:rotate(-2deg);transform-origin:center">Caiu na poeira</h1><p class="sub" id="ovs" style="margin-inline:auto;max-width:none"></p>
+<div class="ov hide" id="overov"><div class="card" style="width:min(820px,100%);text-align:center"><h1 id="ovt" class="stroke" style="font-size:52px;transform:rotate(-2deg);transform-origin:center">Caiu na poeira</h1><p class="sub" id="ovs" style="margin-inline:auto;max-width:none"></p>
 <div class="res"><div><h2>Partida</h2><div id="rstats"></div><p id="rkills"></p></div><div><h2>Dano por fonte</h2><div id="rdmg"></div><h2 style="margin-top:14px">Sinergias mais usadas</h2><div class="dons" id="rcombo"></div></div></div>
 <div class="go" style="justify-content:center"><button id="again">De novo</button><button id="tomenu" class="btn2">Menu</button></div></div></div>
 

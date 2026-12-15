@@ -75,5 +75,5 @@ function addToBoard(run) {
 }
 function renderBoard() {
   const b = loadBoard();
-  $('boardl').innerHTML = b.length ? `<table><thead><tr><th>#</th><th>Herói</th><th>Onda</th><th>Pontos</th><th>Combos</th><th>Data</th></tr></thead><tbody>${b.map((r, i) => `<tr><td>${i + 1}</td><td>${HEROES[r.hero] ? HEROES[r.hero].n : '?'}${r.daily ? ' <span class="dtag">diário</span>' : ''}</td><td>${+r.wave}</td><td>${+r.score}</td><td>${+r.combos}</td><td>${String(r.date).replace(/[^0-9-]/g, '')}</td></tr>`).join('')}</tbody></table>` : '<p class="note">Nenhuma partida ainda. Suas 10 melhores aparecem aqui.</p>';
+  $('boardl').innerHTML = b.length ? `<table><thead><tr><th>#</th><th>Herói</th><th>Onda</th><th>Pontos</th><th>Combos</th><th>Data</th></tr></thead><tbody>${b.map((r, i) => `<tr><td>${i + 1}</td><td>${HEROES[r.hero] ? HEROES[r.hero].n : '?'}${r.daily ? ' <span class="dtag">diário</span>' : ''}${r.mode === 'exped' ? ` <span class="dtag">expedição${r.win ? ' · vitória' : ''}${r.night ? ' · pesadelo' : ''}</span>` : r.mode === 'front' ? ` <span class="dtag">fronteira${r.win ? ' · vitória' : ''}</span>` : ''}</td><td>${+r.wave}</td><td>${+r.score}</td><td>${+r.combos}</td><td>${String(r.date).replace(/[^0-9-]/g, '')}</td></tr>`).join('')}</tbody></table>` : '<p class="note">Nenhuma partida ainda. Suas 10 melhores aparecem aqui.</p>';
 }

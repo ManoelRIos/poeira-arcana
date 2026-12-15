@@ -1,14 +1,14 @@
 /* Poeira Arcana — Almas, altar, seleção de herói, opções e resultado.
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ---------- almas, altar e heróis ---------- */
-function gainSouls(n, p) { const g = Math.max(1, Math.round(n * (1 + .2 * (altar.ganancia || 0)) * (daily ? daily.soulMul : 1) * (S.soulMul || 1) * (weather === 'blood' ? 2 : 1))); souls += g; runSouls += g; saveMeta(); if (p) burst(add, p, 4 + g, [.6, 2, 2.8], 3, .25, .8, { up: 2.5, tile: 1 }); }
+function gainSouls(n, p) { const g = Math.max(1, Math.round(n * (1 + .2 * (altar.ganancia || 0)) * (daily ? daily.soulMul : 1) * (S.soulMul || 1) * (weather === 'blood' ? 2 : 1) * (runNight ? 2 : 1))); souls += g; runSouls += g; saveMeta(); if (p) burst(add, p, 4 + g, [.6, 2, 2.8], 3, .25, .8, { up: 2.5, tile: 1 }); }
 function renderMeta() {
   document.querySelectorAll('.soulc').forEach(el => el.textContent = souls);
   $('heroes').innerHTML = Object.entries(HEROES).map(([k, D]) => `<button class="hcard${k === heroKey ? ' on' : ''}" data-k="${k}" style="--c:${D.col}"><strong>${D.n}</strong><span class="role">${D.role} · ${D.hp} de vida</span><em>${D.d}</em><span class="role">Z: ${D.skill.n} · Nível ${heroLvl(k)}</span>${records[k] ? `<span class="role">Recorde: onda ${records[k].wave}</span>` : ''}<span class="hl" id="hl-${k}"></span></button>`).join('');
   $('heroes').querySelectorAll('.hcard').forEach(b => b.addEventListener('click', () => selectHero(b.dataset.k)));
   $('altarl').innerHTML = ALTAR.map(a => { const l = altar[a.id] || 0, mx = l >= a.max, c = mx ? 0 : a.cost(l); return `<li><div><strong>${a.n}</strong><em>${a.d}</em><span class="pips">${'<i class="on"></i>'.repeat(l)}${'<i></i>'.repeat(a.max - l)}</span></div><button class="buy" data-id="${a.id}" ${mx || souls < c ? 'disabled' : ''}>${mx ? 'Completo' : c + ' almas'}</button></li>`; }).join('');
   $('altarl').querySelectorAll('.buy').forEach(b => b.addEventListener('click', () => buy(b.dataset.id)));
-  renderKit();
+  renderKit(); renderModes();
 }
 function buy(id) { const a = ALTAR.find(x => x.id === id), l = altar[id] || 0; if (l >= a.max) return; const c = a.cost(l); if (souls < c) { ui('error'); return; } souls -= c; altar[id] = l + 1; saveMeta(); ui('coins', .7); renderMeta(); }
 let heroLoading = false;
@@ -22,10 +22,10 @@ async function selectHero(k) {
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { ui('page', .6); document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); document.querySelectorAll('.tabp').forEach(p => p.classList.toggle('hide', p.id !== t.dataset.t)); }));
 $('reroll').addEventListener('click', () => { if (state !== 'pick' || rerolled) return; rerolled = true; openPick(); });
 function lock() { try { const r = renderer.domElement.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
-function start(mode = null) { initAudio(); startMusic(); document.body.classList.remove('menu'); hide('menu'); hide('overov'); NET.paused = false; daily = mode === 'daily' ? makeDaily() : null; curKit = kitOf(heroKey); reset(); applyDaily(); applyKitHud(); state = 'play'; tutStart(); lock(); }
+function start(mode = null) { initAudio(); startMusic(); document.body.classList.remove('menu'); hide('menu'); hide('overov'); NET.paused = false; setRunMode(mode); daily = mode === 'daily' ? makeDaily() : null; curKit = kitOf(heroKey); reset(); applyDaily(); applyKitHud(); state = 'play'; tutStart(); lock(); }
 function pause() { if (state !== 'play') return; if (NET.on) { if (NET.paused) return; NET.paused = true; firing = false; aiming = false; blocking = false; keys.clear(); try { document.exitPointerLock(); } catch (e) { } show('pauseov'); return; } state = 'pause'; firing = false; aiming = false; show('pauseov'); }
 function resume() { hide('pauseov'); if (NET.on) { NET.paused = false; lockGrace = performance.now(); lock(); return; } state = 'play'; lock(); }
-$('play').addEventListener('click', () => { ui('confirm'); if (NET.on) { if (NET.host) netStartGame(); return; } start(); }); $('again').addEventListener('click', () => { ui('confirm'); if (NET.on) { if (NET.host) netStartGame(); return; } start(daily ? 'daily' : null); }); $('resume').addEventListener('click', () => { ui('click'); resume(); });
+$('play').addEventListener('click', () => { ui('confirm'); if (NET.on) { if (NET.host) netStartGame(); return; } start(gameMode); }); $('again').addEventListener('click', () => { ui('confirm'); if (NET.on) { if (NET.host) netStartGame(); return; } start(daily ? 'daily' : runMode); }); $('resume').addEventListener('click', () => { ui('click'); resume(); });
 $('tomenu').addEventListener('click', () => { ui('back'); toMenu(); }); $('quit').addEventListener('click', () => { ui('back'); toMenu(); });
 document.addEventListener('pointerdown', () => initAudio(), { once: true });
 function toMenu() {
@@ -60,7 +60,8 @@ const DCAT = { basic: ['Ataque básico', '#d6b4ff'], fire: ['Brasa', '#ff9a3d'],
 const TNAME = { minion: 'Lacaios', warrior: 'Guerreiros', rogue: 'Besteiros', mage: 'Magos', boss: 'Xerife', witch: 'Bruxa' };
 function showResults() {
   const st = stats || newStats(), D = HEROES[heroKey], rec = records[heroKey] || { wave: 0, score: 0 }, isRec = wave > rec.wave || (wave === rec.wave && score > rec.score);
-  const pos = addToBoard({ hero: heroKey, wave, score, combos, date: todayKey(), daily: !!daily }); renderBoard();
+  $('ovt').textContent = window.lastWin ? 'Vitória!' : 'Caiu na poeira';
+  const pos = addToBoard({ hero: heroKey, wave, score, combos, date: todayKey(), daily: !!daily, mode: runMode, win: !!window.lastWin, night: runNight }); renderBoard();
   if (pos >= 0) setTimeout(() => num(player.pos.clone().setY(3), `${pos + 1}º no placar!`, '#ffd27a', true), 200);
   if (isRec && !daily) { records[heroKey] = { wave, score }; try { localStorage.setItem('poeira-recordes', JSON.stringify(records)); } catch (e) { } }
   const kills = Object.values(st.kills).reduce((a, b) => a + b, 0), mm = Math.floor(st.t / 60), ss = Math.floor(st.t % 60);

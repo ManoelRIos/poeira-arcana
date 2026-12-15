@@ -89,7 +89,7 @@ function onHostMsg(pid, m) {
   if (!m || typeof m !== 'object') return; const rp = remoteBy(pid);
   if (m.t === 'hi') {
     NET.roster.push({ pid, name: String(m.name || 'Jogador').slice(0, 14), hero: HEROES[m.hero] ? m.hero : 'mage', tint: TINTS.some(t => t.id === m.tint) ? m.tint : 'padrao' });
-    toPid(pid, { t: 'welcome', id: pid, r: NET.roster, code: NET.code }); bcast({ t: 'roster', r: NET.roster }, pid); renderLobby(); sfx('pick');
+    toPid(pid, { t: 'welcome', id: pid, r: NET.roster, code: NET.code, mode: gameMode, night: nightmare && nightOk }); bcast({ t: 'roster', r: NET.roster }, pid); renderLobby(); sfx('pick');
   } else if (m.t === 'hero') { const p = NET.roster.find(x => x.pid === pid); if (p && HEROES[m.hero]) { p.hero = m.hero; p.tint = TINTS.some(t => t.id === m.tint) ? m.tint : 'padrao'; bcast({ t: 'roster', r: NET.roster }); renderLobby(); } }
   else if (m.t === 'st') { if (rp) { rp.last = m.s; setRemoteState(rp, m.s); } }
   else if (m.t === 'act') { if (rp) { replayAct(rp, m); bcast({ ...m, pid }, pid); } }
@@ -100,7 +100,8 @@ function onGuestMsg(m) {
   if (!m || typeof m !== 'object') return;
   switch (m.t) {
     case 'no': setNetStatus(m.why || 'Não deu para entrar.'); try { NET.peer.destroy(); } catch (e) { } NET.peer = null; break;
-    case 'welcome': Object.assign(NET, { on: true, guest: true, host: false, id: m.id, roster: m.r }); renderLobby(); setNetStatus(''); sfx('pick'); break;
+    case 'welcome': Object.assign(NET, { on: true, guest: true, host: false, id: m.id, roster: m.r, mode: MODES[m.mode] ? m.mode : 'arena', night: !!m.night }); renderLobby(); renderModes(); setNetStatus(''); sfx('pick'); break;
+    case 'mode': NET.mode = MODES[m.mode] ? m.mode : 'arena'; NET.night = !!m.night; renderLobby(); renderModes(); break;
     case 'roster': NET.roster = m.r; syncRoster(); renderLobby(); break;
     case 'bye': netLeave(); pop('wavebn', 'O anfitrião fechou a sala', '#ff6b6b'); break;
     case 'start': netStartLocal(m); break;
@@ -129,10 +130,10 @@ function onGuestMsg(m) {
 /* ---------- sala e início ---------- */
 function netStartGame() {
   if (!NET.host) return; NET.roster.forEach(p => { if (p.pid === 0) p.hero = heroKey; });
-  const m = { t: 'start', r: NET.roster }; bcast(m); netStartLocal(m);
+  NET.mode = gameMode; NET.night = nightmare && nightOk; const m = { t: 'start', r: NET.roster, mode: NET.mode, night: NET.night }; bcast(m); netStartLocal(m);
 }
 function netStartLocal(m) {
-  NET.roster = m.r; hide('netov'); document.body.classList.add('online'); eidSeq = 0;
+  NET.roster = m.r; NET.mode = MODES[m.mode] ? m.mode : 'arena'; NET.night = !!m.night; hide('netov'); document.body.classList.add('online'); eidSeq = 0;
   start('online'); const i = NET.roster.findIndex(p => p.pid === NET.id), a = i / Math.max(1, NET.roster.length) * 6.283;
   if (NET.roster.length > 1) { player.pos.set(Math.cos(a) * 2.5, 0, Math.sin(a) * 2.5); H.root.position.copy(player.pos); }
   for (const r of remotes) { r.ctx = {}; r.dead = false; } syncRoster(); bcast({ t: 'S', pid: NET.id, S });
@@ -143,12 +144,12 @@ function checkPickDone() {
   $('pkwait').classList.add('hide'); hide('pickov'); state = 'play'; lockGrace = performance.now(); lock(); bcast({ t: 'resume' });
 }
 function onWaveStart(n) {
-  if (NET.guest) { wave = n; if (n % 5) pop('wavebn', 'Onda ' + n, '#ffd27a'); sfx('wave'); if (n > 1) player.hp = Math.min(player.maxHp, player.hp + 20); }
+  if (NET.guest) { wave = n; if (n % 5) pop('wavebn', runMode === 'exped' && n >= EXP_WAVES ? 'Onda final: o Arauto da Poeira' : 'Onda ' + n, '#ffd27a'); sfx('wave'); if (n > 1) player.hp = Math.min(player.maxHp, player.hp + 20); }
   if (player.dead) { player.dead = false; player.hp = Math.round(player.maxHp * .5); player.inv = 2; H.full = 0; hplay('L', 'Idle', { force: true }); hplay('U', 'Idle', { force: true }); pop('combo', 'De volta à luta!', '#8dff9a'); burst(add, player.pos.clone().setY(1.2), 40, C.heal, 6, .4, .7, { up: 2, tile: 1 }); }
 }
 function netGameOver(m) {
   if (state === 'over') return; state = 'over'; firing = false; NET.paused = false; hide('pauseov'); hide('pickov');
-  if (m) { stats = m.stats; score = m.s; wave = m.w; combos = m.c; }
+  if (m) { stats = m.stats; score = m.s; wave = m.w; combos = m.c; window.lastWin = !!m.win; }
   setTimeout(() => { try { document.exitPointerLock(); } catch (e) { } showResults(); renderMeta(); $('again').disabled = !NET.host; $('again').textContent = NET.host ? 'De novo' : 'Esperando o anfitrião'; show('overov'); }, 1200);
 }
 function netCheckOver() {
@@ -353,7 +354,7 @@ function updPuppets(dt) {
     const fl = e.flash > 0 ? .9 : 0; e.flash -= dt; let gr = [0, 0, 0];
     if (e.frozen > 0) gr = [.25, .5, .8]; else if (e.burn > 0) gr = [.6, .18, 0]; else if (e.charged > 0) gr = [0, .25 + .15 * Math.sin(time * 20), .45]; else if (e.chill > 0) gr = [.1, .2, .35];
     for (const m of e.mats) m.emissive && m.emissive.setRGB(fl + gr[0], fl + gr[1], fl + gr[2]);
-    if (e.wardRing) e.wardRing.rotation.y += dt * 2;
+    if (e.wardRing) e.wardRing.rotation.y += dt * 2; if (e.rings) e.rings.forEach((m, k) => { m.rotation.x = time * (1 + k * .4); m.rotation.y = time * (.7 + k * .3); });
     if (e.elite) { const E = ELITE[e.elite]; e.eRing.rotation.y -= dt * 2.5; e.eRing.material.opacity = .6 + Math.sin(time * 6) * .25; if (Math.random() < dt * 14) add.emit(r.position.x + rand(-.6, .6) * e.s, rand(.2, e.T.chest * 1.6), r.position.z + rand(-.6, .6) * e.s, 0, rand(.8, 2), 0, E.col, rand(.25, .45), .6, { tile: e.elite === 'veloz' ? 1 : 0, a: .8 }); if (e.elite === 'fogo' && Math.random() < dt * 20) add.emit(r.position.x + rand(-1.4, 1.4), .3, r.position.z + rand(-1.4, 1.4), 0, rand(1.5, 3), 0, C.fire, .45, .5, { gr: 1, tile: 3 }); }
     if (e.type === 'witch' && Math.random() < dt * 14) add.emit(r.position.x + rand(-.8, .8), r.position.y + rand(0, 1), r.position.z + rand(-.8, .8), 0, -1, 0, [.5, 2.2, 1.1], .35, .6, { a: .7 });
   }
@@ -375,12 +376,12 @@ function inviteLink() { const u = new URL(location.href); u.hash = ''; u.searchP
 function renderLobby() {
   const box = $('netbody'); if (!box) return; $('netname').value = NET.name;
   $('play').textContent = NET.on ? (NET.host ? 'Começar' : 'Esperando…') : 'Jogar'; $('dailybtn').disabled = NET.on; $('netbtn').textContent = NET.on ? 'Sala ' + NET.code : 'Jogar com amigos';
-  if (!NET.on) { $('netjoin').classList.remove('hide'); $('netlobby').classList.add('hide'); return; }
+  if (!NET.on) { $('netjoin').classList.remove('hide'); $('netlobby').classList.add('hide'); renderModes(); return; }
   $('netjoin').classList.add('hide'); $('netlobby').classList.remove('hide');
-  $('netcode').textContent = NET.code; $('netlink').value = inviteLink();
+  $('netcode').textContent = NET.code; $('netlink').value = inviteLink(); { const md = NET.host ? gameMode : (NET.mode || 'arena'), nt = NET.host ? nightmare && nightOk : NET.night; $('netmode').textContent = 'Modo: ' + MODES[md].n + (nt && md !== 'arena' ? ' · Pesadelo' : '') + (NET.host ? ' (escolha no menu, atrás desta janela)' : ''); }
   $('netlist').innerHTML = NET.roster.map(p => { const D = HEROES[p.hero] || HEROES.mage; return `<li style="--c:${D.col}"><b>${escH(p.name)}</b><span>${D.n}${p.pid === 0 ? ' · anfitrião' : ''}${p.pid === NET.id ? ' · você' : ''}</span></li>`; }).join('') + '<li class="empty">Vaga livre</li>'.repeat(Math.max(0, MAX_PLAYERS - NET.roster.length));
   $('netgo').classList.toggle('hide', !NET.host); $('netwait').classList.toggle('hide', NET.host);
-  $('netgo').disabled = NET.roster.length < 1;
+  $('netgo').disabled = NET.roster.length < 1; renderModes();
 }
 function renderTeam() {
   const el = $('team'); if (!el) return;

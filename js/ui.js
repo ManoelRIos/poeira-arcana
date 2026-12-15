@@ -31,7 +31,7 @@ renderGrim();
 const slots = {}; ['gun', 'alt', 'fire', 'volt', 'tar', 'ice', 'wind', 'acid', 'shadow', 'skill', 'dodge'].forEach(k => { const s = $('s-' + k); if (s) slots[k] = { s, i: s.querySelector('i'), r: null }; });
 function hud() {
   $('hpf').style.width = Math.max(0, player.hp / player.maxHp * 100) + '%'; $('hpt').textContent = Math.max(0, Math.ceil(player.hp));
-  $('score').textContent = score; $('souls').textContent = runSouls; $('wavet').textContent = wave; $('combos').textContent = combos;
+  $('score').textContent = score; $('souls').textContent = runSouls; $('wavet').textContent = runMode === 'exped' ? wave + '/' + EXP_WAVES : wave; $('combos').textContent = combos;
   { const u = $('s-ult'); u.querySelector('i').style.height = (100 - ult) + '%'; u.classList.toggle('full', ult >= 100); u.querySelector('span').textContent = ult >= 100 ? 'Pronto!' : Math.floor(ult) + '%'; }
   for (const k in slots) { const o = slots[k], r = Math.max(0, cd[k] / CD[k]); o.i.style.height = r * 100 + '%'; const ready = r <= 0; if (o.r !== ready) { o.r = ready; o.s.classList.toggle('ready', ready); } }
   $('cross').classList.toggle('on', !!aim.enemy); $('cross').classList.toggle('aim', aiming);
