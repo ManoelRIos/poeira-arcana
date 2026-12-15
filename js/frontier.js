@@ -155,9 +155,10 @@ function updFrontierFx(dt) {
 }
 function drawMinimap() {
   const cv = $('mmap'); if (!cv) return; const x = cv.getContext('2d'), S2 = cv.width, sc = S2 / (2 * (FR.R + 4)), X = v => S2 / 2 + v * sc, Y = v => S2 / 2 + v * sc, O = FR.o;
-  x.clearRect(0, 0, S2, S2); x.save(); x.beginPath(); x.arc(S2 / 2, S2 / 2, S2 / 2 - 2, 0, 7); x.clip(); x.fillStyle = '#c98a5a'; x.fillRect(0, 0, S2, S2);
-  [[FDIST.cem, '#4a5a5a'], [FDIST.mine, '#6a3a30'], [FDIST.xer, '#9a5a3a']].forEach(([D, c]) => { x.fillStyle = c; x.beginPath(); x.arc(X(D.x), Y(D.z), (D.r + 4) * sc, 0, 7); x.fill(); });
-  x.fillStyle = '#e0b07a'; x.beginPath(); x.arc(X(0), Y(0), 16 * sc, 0, 7); x.fill();
+  x.clearRect(0, 0, S2, S2); x.save(); x.beginPath(); x.arc(S2 / 2, S2 / 2, S2 / 2 - 2, 0, 7); x.clip(); x.fillStyle = '#b39670'; x.fillRect(0, 0, S2, S2); for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(${i % 2 ? '90,60,30' : '255,240,210'},.06)`; x.beginPath(); x.arc((i * 37) % S2, (i * 61) % S2, 8 + (i * 13) % 22, 0, 7); x.fill(); }
+  [[FDIST.cem, '#6a6e66'], [FDIST.mine, '#7a4a38'], [FDIST.xer, '#9a6a48']].forEach(([D, c]) => { x.fillStyle = c; x.beginPath(); x.arc(X(D.x), Y(D.z), (D.r + 4) * sc, 0, 7); x.fill(); });
+  if (window.erMinimapBase) erMinimapBase(x, X, Y, sc);
+  x.fillStyle = '#d2b88a'; x.beginPath(); x.arc(X(0), Y(0), 16 * sc, 0, 7); x.fill();
   x.strokeStyle = 'rgba(80,40,20,.7)'; x.setLineDash([3, 3]); x.lineWidth = 2; x.beginPath(); FPATH.forEach(([a, b], i) => i ? x.lineTo(X(a), Y(b)) : x.moveTo(X(a), Y(b))); x.stroke(); x.setLineDash([]);
   x.fillStyle = 'rgba(255,60,60,.85)'; for (const e of enemies) if (!e.dead) { x.fillRect(X(e.root.position.x) - 1.5, Y(e.root.position.z) - 1.5, 3, 3); }
   FLAIRS.forEach((L, i) => { const s = O.lr[i]; x.fillStyle = s === 2 ? '#6a6a6a' : s === 1 ? '#ff4d4d' : '#2b1424'; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.arc(X(L.x), Y(L.z), 6, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.font = 'bold 9px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s === 2 ? '✓' : '!', X(L.x), Y(L.z) + .5); });
@@ -166,9 +167,10 @@ function drawMinimap() {
   if (O.wg.s !== 2) { x.fillStyle = O.wg.s === 3 ? '#8dff9a' : '#ffffff'; x.strokeStyle = '#2b1424'; x.beginPath(); x.arc(X(O.wg.x), Y(O.wg.z), 3.5, 0, 7); x.fill(); x.stroke(); }
   for (const id of O.wanted) { const e = enemyById(id); if (e) { x.fillStyle = '#ff9a3d'; x.beginPath(); x.arc(X(e.root.position.x), Y(e.root.position.z), 4.5, 0, 7); x.fill(); x.strokeStyle = '#2b1424'; x.stroke(); } }
   if (window.netPings) for (const p of netPings) { x.strokeStyle = '#ffd27a'; x.lineWidth = 2; x.beginPath(); x.arc(X(p.x), Y(p.z), 5 + (time * 8 % 4), 0, 7); x.stroke(); }
+  if (window.erMinimapIcons) erMinimapIcons(x, X, Y);
   for (const r of remotes) { x.fillStyle = r.D.col; x.strokeStyle = '#2b1424'; x.beginPath(); x.arc(X(r.pos.x), Y(r.pos.z), 4, 0, 7); x.fill(); x.stroke(); }
   x.save(); x.translate(X(player.pos.x), Y(player.pos.z)); x.rotate(-yaw + Math.PI); x.fillStyle = '#fff'; x.strokeStyle = '#2b1424'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0, -7); x.lineTo(5, 5); x.lineTo(0, 2); x.lineTo(-5, 5); x.closePath(); x.fill(); x.stroke(); x.restore();
-  x.restore(); x.strokeStyle = '#2b1424'; x.lineWidth = 3; x.beginPath(); x.arc(S2 / 2, S2 / 2, S2 / 2 - 2, 0, 7); x.stroke(); x.fillStyle = '#fff'; x.font = 'bold 10px sans-serif'; x.textAlign = 'center'; x.fillText('N', S2 / 2, 12);
+  x.restore(); const vg = x.createRadialGradient(S2 / 2, S2 / 2, S2 * .3, S2 / 2, S2 / 2, S2 / 2); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(40,20,5,.55)'); x.fillStyle = vg; x.beginPath(); x.arc(S2 / 2, S2 / 2, S2 / 2 - 1, 0, 7); x.fill();
 }
 function renderObjs() {
   const el = $('objs'); if (!el) return; const O = FR.o, tw = O.tw.filter(p => p < 0).length, tp = Math.max(0, ...O.tw), ch = O.ch.filter(s => s === 2).length, lr = O.lr.filter(s => s === 2).length, W = O.wg;
@@ -176,8 +178,8 @@ function renderObjs() {
   el.innerHTML = `<b>Objetivos</b><div class="${tw === 3 ? 'ok' : ''}">Torres de vigia ${tw}/3${tp > 0 ? ` · ${Math.round(tp / 20 * 100)}%` : ''}</div><div class="${ch === 3 ? 'ok' : ''}">Baús amaldiçoados ${ch}/3</div><div class="${W.s === 3 ? 'ok' : ''}">Carroça: ${wtxt}</div><div>Procurados ${FR.wantedN - O.wanted.length}/${FR.wantedN}</div><div class="${lr === 3 ? 'ok' : ''}">Chefes nos covis ${lr}/3</div>${O.fin ? `<div class="fin">${O.fin === 3 ? 'Arauto derrotado' : 'Derrote o Arauto na cidade!'}</div>` : ''}`;
 }
 /* ---------- sincronização ---------- */
-function frSnap() { const O = FR.o; return [Math.round(FR.t), Math.round(FR.threat * 100), O.tw.map(v => Math.round(v * 10) / 10), O.ch, [Math.round(O.wg.x * 10) / 10, Math.round(O.wg.z * 10) / 10, Math.round(O.wg.hp), O.wg.max, O.wg.s, Math.round(O.wg.resp)], O.lr, O.fin, O.wanted, FR.wantedN]; }
+function frSnap() { const O = FR.o; return [Math.round(FR.t), Math.round(FR.threat * 100), O.tw.map(v => Math.round(v * 10) / 10), O.ch, [Math.round(O.wg.x * 10) / 10, Math.round(O.wg.z * 10) / 10, Math.round(O.wg.hp), O.wg.max, O.wg.s, Math.round(O.wg.resp)], O.lr, O.fin, O.wanted, FR.wantedN, window.erSnap ? erSnap() : null]; }
 function frApply(F) {
   if (!FR.on || !FR.o || !Array.isArray(F)) return; const O = FR.o; FR.t = F[0]; FR.threat = F[1] / 100; O.tw = F[2]; O.ch = F[3];
-  const w = F[4]; Object.assign(O.wg, { x: w[0], z: w[1], hp: w[2], max: w[3], s: w[4], resp: w[5] }); O.lr = F[5]; O.fin = F[6]; O.wanted = F[7] || []; FR.wantedN = F[8] || 0;
+  const w = F[4]; Object.assign(O.wg, { x: w[0], z: w[1], hp: w[2], max: w[3], s: w[4], resp: w[5] }); O.lr = F[5]; O.fin = F[6]; O.wanted = F[7] || []; FR.wantedN = F[8] || 0; if (F[9] && window.erApply) erApply(F[9]);
 }

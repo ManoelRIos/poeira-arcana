@@ -4,7 +4,7 @@
 function setWorld(i) {
   curWorld = i; arenaR = world.worlds[i].R || ARENA; world.worlds.forEach((w, k) => w.root.visible = k === i); const L = LIGHTS[i];
   hemi.color.setHex(L.hemi[0]); hemi.groundColor.setHex(L.hemi[1]); hemi.intensity = L.hemi[2]; sun.color.setHex(L.sun[0]); sun.intensity = L.sun[1]; lightDir = L.dir;
-  scene.fog.color.set(L.fog[0]); scene.fog.near = L.fog[1]; scene.fog.far = L.fog[2]; RIM.value.set(L.rim); bloom.strength = L.bloom[0]; bloom.threshold = L.bloom[1];
+  scene.fog.color.set(L.fog[0]); scene.fog.near = L.fog[1]; scene.fog.far = L.fog[2]; applyEnv(i); RIM.value.set(L.rim); bloom.strength = L.bloom[0]; bloom.threshold = L.bloom[1];
   for (const pr of props) scene.remove(pr.g); props.length = 0; propQ.length = 0;
   for (const z of zones) scene.remove(z.g); zones.length = 0; for (const t of tornados) scene.remove(t.g); tornados.length = 0;
   colliders.length = 0; colliders.push(...world.worlds[i].colliders);

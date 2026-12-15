@@ -2,6 +2,8 @@
 
 Jogo de ação em terceira pessoa no navegador: um herói no faroeste místico enfrenta ondas de esqueletos combinando cinco poderes elementais (Brasa, Trovão, Piche, Geada e Vendaval) para disparar sinergias.
 
+O visual é realista: personagens com corpo e animações de verdade, materiais PBR com textura procedural, céu de fim de tarde, neblina, oclusão de ambiente (na qualidade alta), bloom e correção de cor.
+
 Feito em JavaScript puro com [three.js](https://threejs.org/) 0.160 (carregado via CDN), sem etapa de build.
 
 ## Como rodar
@@ -19,12 +21,13 @@ python3 -m http.server 8080
 
 | Arquivo | Conteúdo |
 |---|---|
-| `index.html` | Interface (HUD, menus, cartas de dom, opções, resultado) e estilos |
+| `index.html`, `css/realista.css` | Interface (HUD, menus, cartas de dom, opções, resultado) e estilos; o CSS dá o visual de pergaminho e metal escuro ao HUD |
 | `js/core.js` | Renderizador, pós-processamento, luzes e mundos |
 | `js/data.js` | Poderes, sinergias, dons, heróis, altar, inimigos e estado |
 | `js/audio.js` | Efeitos sonoros e trilha procedural |
 | `js/ui.js` | Números de dano, banners, grimório e HUD |
 | `js/assets.js` | Carregamento dos modelos e configuração do herói |
+| `js/pessoas.js` | Corpos realistas (heróis, esqueletos e NPCs) com roupas pintadas por shader e as animações |
 | `js/enemies.js`, `js/enemy-ai.js` | Criação e comportamento dos inimigos |
 | `js/combat.js` | Dano, reações elementais, sinergias e zonas |
 | `js/powers.js` | Tornado, projéteis e ações do jogador |
@@ -40,9 +43,11 @@ python3 -m http.server 8080
 | `js/relics.js` | Relíquias, clima e transição de luz |
 | `js/expedicao.js` | Modos de jogo, Pesadelo e o chefe final (Arauto da Poeira) |
 | `js/frontier.js` | Fronteira: mapa aberto, objetivos, covis, minimapa |
+| `js/errantes.js` | Fronteira viva: Forte Abandonado, Desfiladeiro do Trovão, Oásis Envenenado, Trem Fantasma, chefes errantes (Cascavel de Cristal) e mistérios |
+| `js/feiticos.js` | Os 6 Feitiços do Oeste (teclas T e G) |
 | `js/acess.js` | Controle de videogame e modo daltônico |
 | `server/placar.mjs` | Servidor de exemplo para o placar online (Node, sem dependências) |
-| `js/gfx.js`, `js/fx.js`, `js/world.js` | Materiais toon, partículas e efeitos, cenários |
+| `js/gfx.js`, `js/fx.js`, `js/world.js` | Materiais PBR realistas, céu, partículas e efeitos, cenários |
 | `m/`, `s/` | Modelos 3D (glTF em base64 dentro de JSON) e sons (OGG) |
 
 ## Controles
@@ -51,6 +56,7 @@ WASD move, Espaço pula, Shift esquiva, clique ataca, botão direito usa a habil
 
 - **Q E R F**: os 4 elementos do kit, na ordem escolhida na aba Herói.
 - **C e V**: os 2 poderes exclusivos do herói. **Z**: habilidade única. **X**: supergolpe.
+- **T e G**: os 2 Feitiços do Oeste escolhidos na aba Herói.
 - **Online**: 1 marca um ponto para todos; 2, 3 e 4 mandam mensagens rápidas.
 - **Controle de videogame**: analógicos andam e giram a câmera, RT ataca, LT botão direito, A pula, B esquiva, X habilidade, Y supergolpe, LB/RB poderes exclusivos, direcional os elementos, Start pausa, Select marca ponto.
 
@@ -68,6 +74,21 @@ Cada herói leva 4 dos 7 elementos e tem 2 poderes só dele. Os poderes conversa
 | Cavaleiro | Estandarte (aumenta o dano da equipe e cura), Escudo Arremessado | Juízo |
 
 Jogar dá XP ao herói: o 2º poder exclusivo libera no nível 2, o supergolpe próprio no 3 e cores de roupa nos níveis 4, 6, 8 e 10.
+
+## Feitiços do Oeste
+
+Cada herói leva 2 dos 6 feitiços, escolhidos na aba Herói (seção "Feitiços do Oeste"). Eles usam as teclas T e G e funcionam no cooperativo.
+
+| Feitiço | Recarga | O que faz |
+| --- | --- | --- |
+| Laço de Raio | 9 s | Laça o inimigo na mira, puxa para perto e dá choques que saltam para outro inimigo |
+| Dinamite Rúnica | 8 s | Joga 3 bananas de dinamite com runas; explodem em sequência com fogo e empurrão |
+| Tornado de Areia e Vidro | 12 s | Um tornado de areia com cacos de vidro persegue inimigos, puxa e corta |
+| Muralha de Gelo | 11 s | Ergue uma muralha de espinhos de gelo que congela e bloqueia a passagem |
+| Coiotes Fantasmas | 15 s | Três coiotes espectrais caçam inimigos diferentes e mordem |
+| Duelo ao Meio-Dia | 16 s | O tempo desacelera, a tela fica dourada e o herói marca e acerta até 6 alvos com tiros críticos |
+
+Padrões: Mago com Laço e Duelo, Bárbaro com Dinamite e Tornado, Ladina com Coiotes e Duelo, Cavaleiro com Muralha e Laço.
 
 ## Jogar com amigos (online)
 
@@ -91,6 +112,10 @@ Como funciona:
 - **Arena**: ondas sem fim; a cada 5 ondas a arena muda e um chefe aparece.
 - **Expedição**: 15 ondas pelas três regiões (Xerife, Bruxa e Golem) e a onda final contra o **Arauto da Poeira**. Vencer libera o **Pesadelo** (inimigos com 60% a mais de vida e 30% a mais de dano, almas em dobro).
 - **Fronteira**: mapa aberto de raio 84 com a cidade no centro, Cemitério ao norte, Mina a leste e o Covil do Xerife a sudoeste. Objetivos: acender 3 torres de vigia, abrir 3 baús amaldiçoados (emboscada de elites), capturar os procurados e escoltar a carroça. Os chefes esperam nos covis; depois dos três, o Arauto desperta na cidade.
+  - **Distritos novos**: Forte Abandonado (oeste, com o cartaz de procurado), Desfiladeiro do Trovão (nordeste, com tempestade, raios que caem perto de quem entra, cristais roxos e a ponte de pedra) e Oásis Envenenado (sudeste, com água tóxica que envenena e um círculo de pedras).
+  - **Chefes errantes**: de tempos em tempos um chefe surge sozinho em algum distrito longe dos jogadores, aparece no minimapa com uma caveira vermelha e anda pelo mapa. O principal é a **Cascavel de Cristal**: sai da terra entre cristais e pedras, dá botes, faz brotar espinhos de cristal sob os jogadores e mergulha na areia para emergir embaixo deles. Também podem aparecer o Pistoleiro em Chamas e a Bruxa Errante. Derrotar um dá relíquia, almas e um dom.
+  - **Trem Fantasma**: atravessa o mapa de leste a oeste pelos trilhos (o apito avisa antes). Atropela jogadores e inimigos e deixa cair cargas fantasmas que valem relíquias.
+  - **Mistérios ("?" no mapa)**: três pedras com runa. Ao chegar perto pode ser uma emboscada, um tesouro enterrado ou um chefe errante despertando.
 - **Desafio do dia**: kit de 4 elementos e um modificador sorteados pela data, almas ×1,5.
 - **Tutorial**: aparece na primeira partida. Enter pula; o botão "Refazer tutorial" nas Opções faz ele voltar.
 

@@ -70,7 +70,8 @@ function toggleKitEl(el) {
 function applyTint(root, id) {
   const T = TINTS.find(t => t.id === id) || TINTS[0];
   root.traverse(o => {
-    if (!o.isMesh || o.userData.ol || !o.material || !o.material.color) return;
+    if (!o.isMesh || o.userData.ol || o.userData.keep || !o.material || !o.material.color) return;
+    if (o.material.userData && o.material.userData.cloth) { const c = T.c || [1, 1, 1]; o.material.userData.cloth.cTint.value.setRGB(c[0], c[1], c[2]); return; }
     if (!o.userData.baseCol) o.userData.baseCol = o.material.color.toArray();
     if (!o.userData.ownMat) { o.material = o.material.clone(); o.userData.ownMat = true; }
     const b = o.userData.baseCol, c = T.c || [1, 1, 1]; o.material.color.setRGB(b[0] * c[0], b[1] * c[1], b[2] * c[2]);

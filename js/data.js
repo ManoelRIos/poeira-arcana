@@ -57,13 +57,13 @@ try { souls = +(localStorage.getItem('poeira-almas') || 0) || 0; altar = JSON.pa
 function saveOpts() { try { localStorage.setItem('poeira-opcoes', JSON.stringify(opts)); } catch (e) { } }
 function saveMeta() { try { localStorage.setItem('poeira-almas', souls); localStorage.setItem('poeira-altar', JSON.stringify(altar)); } catch (e) { } }
 const TYPES = {
-  minion: { file: 'minion', scale: 1.45, hp: 28, speed: 4.4, dmg: 8, range: 1.5, weapon: 'blade', chest: .8, rad: .6, run: 'Running_C', pts: 20 },
-  warrior: { file: 'warrior', scale: .95, hp: 105, speed: 2.7, dmg: 16, range: 2.1, weapon: 'axe', shield: true, chest: 1.5, rad: .85, run: 'Walking_D_Skeletons', pts: 50 },
-  rogue: { file: 'rogue', scale: .9, hp: 42, speed: 3.6, dmg: 9, ranged: 'bolt', keep: 13, weapon: 'crossbow', chest: 1.3, rad: .75, run: 'Running_C', pts: 40 },
-  mage: { file: 'mage', scale: .85, hp: 52, speed: 3, dmg: 12, ranged: 'orb', keep: 15, weapon: 'staff', ward: true, chest: 1.35, rad: .75, run: 'Walking_D_Skeletons', pts: 60 },
-  witch: { file: 'mage', scale: 2, hp: 1300, speed: 3.4, dmg: 14, range: 3, weapon: 'staff', boss: true, chest: 2.6, rad: 1.5, run: 'Walking_D_Skeletons', pts: 1200, name: 'Bruxa de Santa Íria' },
+  minion: { file: 'minion', scale: 1.12, hp: 28, speed: 4.4, dmg: 8, range: 1.5, weapon: 'blade', chest: 1.35, rad: .6, run: 'Running_C', pts: 20 },
+  warrior: { file: 'warrior', scale: 1.38, hp: 105, speed: 2.7, dmg: 16, range: 2.1, weapon: 'axe', shield: true, chest: 1.65, rad: .85, run: 'Walking_D_Skeletons', pts: 50 },
+  rogue: { file: 'rogue', scale: 1.2, hp: 42, speed: 3.6, dmg: 9, ranged: 'bolt', keep: 13, weapon: 'crossbow', chest: 1.45, rad: .75, run: 'Running_C', pts: 40 },
+  mage: { file: 'mage', scale: 1.24, hp: 52, speed: 3, dmg: 12, ranged: 'orb', keep: 15, weapon: 'staff', ward: true, chest: 1.5, rad: .75, run: 'Walking_D_Skeletons', pts: 60 },
+  witch: { file: 'witch', scale: 2.3, hp: 1300, speed: 3.4, dmg: 14, range: 3, weapon: 'staff', boss: true, chest: 2.8, rad: 1.5, run: 'Walking_D_Skeletons', pts: 1200, name: 'Bruxa de Santa Íria' },
   golem: { name: 'Golem de Minério', file: null, scale: 1, hp: 1700, speed: 2.5, dmg: 26, range: 4.6, boss: true, chest: 3.5, rad: 2.2, pts: 1500 },
-  boss: { name: 'Xerife Ossudo', file: 'warrior', scale: 2.1, hp: 1500, speed: 3.4, dmg: 24, range: 4.2, weapon: 'axe', boss: true, chest: 3.2, rad: 1.8, run: 'Running_C', pts: 1000 }
+  boss: { name: 'Xerife Ossudo', file: 'boss', scale: 2.5, hp: 1500, speed: 3.4, dmg: 24, range: 4.2, weapon: 'axe', boss: true, chest: 3.1, rad: 1.8, run: 'Running_C', pts: 1000 }
 };
 
 /* ================= state ================= */

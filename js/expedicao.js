@@ -8,7 +8,7 @@ const MODES = {
 };
 let gameMode = 'arena', nightmare = false, runMode = 'arena', runNight = false, nightOk = false;
 try { gameMode = MODES[localStorage.getItem('poeira-modo')] ? localStorage.getItem('poeira-modo') : 'arena'; nightOk = localStorage.getItem('poeira-pesadelo') === '1'; nightmare = nightOk && localStorage.getItem('poeira-pesadelo-on') === '1'; } catch (e) { }
-TYPES.final = { name: 'Arauto da Poeira', file: 'mage', scale: 2.6, hp: 4200, speed: 3.2, dmg: 22, range: 3.4, weapon: 'staff', boss: true, chest: 3.3, rad: 1.9, run: 'Walking_D_Skeletons', pts: 3000 };
+TYPES.final = { name: 'Arauto da Poeira', file: 'final', scale: 2.8, hp: 4200, speed: 3.2, dmg: 22, range: 3.4, weapon: 'staff', boss: true, chest: 3.3, rad: 1.9, run: 'Walking_D_Skeletons', pts: 3000 };
 const EXP_WAVES = 16;
 function renderModes() {
   const box = $('modes'); if (!box) return; const lockMode = NET.on && !NET.host, m = NET.on && NET.guest ? (NET.mode || 'arena') : gameMode;

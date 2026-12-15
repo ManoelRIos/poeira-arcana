@@ -19,7 +19,11 @@ function atlas() {
   x.save(); x.translate(96, 32); g = x.createRadialGradient(0, 0, 0, 0, 0, 30); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g;
   for (let i = 0; i < 2; i++) { x.beginPath(); x.moveTo(0, -30); x.quadraticCurveTo(3, -3, 30, 0); x.quadraticCurveTo(3, 3, 0, 30); x.quadraticCurveTo(-3, 3, -30, 0); x.quadraticCurveTo(-3, -3, 0, -30); x.fill(); x.rotate(Math.PI / 4); x.scale(.55, .55); }
   x.restore();
-  x.save(); x.translate(160, 32); x.fillStyle = '#c8c8c8'; x.beginPath(); x.arc(0, 0, 26, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(-5, -6, 20, 0, 7); x.fill(); x.restore();
+  /* fumaça: nuvem macia e irregular (mais clara em cima), em vez de um disco chapado */
+  x.save(); x.beginPath(); x.rect(128, 0, 64, 64); x.clip(); x.translate(160, 32);
+  for (let i = 0; i < 16; i++) { const a = Math.random() * 6.283, r = Math.random() * 11, bx = Math.cos(a) * r, by = Math.sin(a) * r, br = 10 + Math.random() * 11, sh = Math.max(120, Math.min(255, 238 - (by + 10) * 4)) | 0;
+    const g2 = x.createRadialGradient(bx, by, 0, bx, by, br); g2.addColorStop(0, `rgba(${sh},${sh},${sh},.5)`); g2.addColorStop(.6, `rgba(${sh},${sh},${sh},.22)`); g2.addColorStop(1, `rgba(${sh},${sh},${sh},0)`); x.fillStyle = g2; x.beginPath(); x.arc(bx, by, br, 0, 7); x.fill(); }
+  x.restore();
   x.save(); x.translate(224, 32); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, -30); x.lineTo(9, 0); x.lineTo(0, 30); x.lineTo(-9, 0); x.closePath(); x.fill(); x.restore();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; return t;
 }

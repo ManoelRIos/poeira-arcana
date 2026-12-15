@@ -1,9 +1,12 @@
 /* Poeira Arcana — Carregamento dos modelos e configuração do herói.
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ================= loading ================= */
-const FILES = { minion: 'm/minion.json', warrior: 'm/warrior.json', rogue: 'm/rogue.json', mage: 'm/mage.json', axe: 'm/w_axe.json', blade: 'm/w_blade.json', crossbow: 'm/w_crossbow.json', staff: 'm/w_staff.json', shield: 'm/w_shield_large_a.json' };
-const SIZES = { minion: 735539, warrior: 954311, rogue: 826263, mage: 760727, axe: 47531, blade: 42915, crossbow: 50407, staff: 87091, shield: 54467 };
+/* corpos realistas e animações (CC0, Quaternius) — ver CREDITS.md */
+const FILES = { body_m: 'm/real_m.json', body_f: 'm/real_f.json', anim_a: 'm/anim_a.json', anim_b: 'm/anim_b.json', coiote: 'm/coiote.json' };
+const SIZES = { body_m: 739446, body_f: 698962, anim_a: 1005574, anim_b: 870362, coiote: 164434 };
+const HSC = 1.22; /* escala do herói no mundo */
 const gltfLoader = new GLTFLoader();
+gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 gltfLoader.register(parser => { parser.textureLoader = new THREE.TextureLoader(parser.options.manager); return { name: 'plain_textures' }; });
 async function fetchGLB(url, onBytes) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
@@ -13,11 +16,11 @@ async function fetchGLB(url, onBytes) {
   return new Promise((ok, no) => gltfLoader.parse(u8.buffer, '', ok, no));
 }
 function loadAll() {
-  const files = { ...FILES, hero: HEROES[heroKey].file }, sizes = { ...SIZES, hero: HEROES[heroKey].size }, got = {}, total = Object.values(sizes).reduce((a, b) => a + b, 0);
+  const files = { ...FILES }, sizes = { ...SIZES }, got = {}, total = Object.values(sizes).reduce((a, b) => a + b, 0);
   const prog = () => { const l = Object.keys(sizes).reduce((a, k) => a + Math.min(sizes[k], got[k] || 0), 0); $('loadf').style.width = (l / total * 100).toFixed(0) + '%'; $('loadt').textContent = `Carregando personagens… ${(l / 1e6).toFixed(1)} de ${(total / 1e6).toFixed(1)} MB`; };
   return Promise.all(Object.entries(files).map(([k, f]) => fetchGLB(f, b => { got[k] = b; prog(); }).then(g => { got[k] = sizes[k]; prog(); return [k, g]; }))).then(list => Object.fromEntries(list));
 }
-async function loadHero(key, onP) { if (assets.heroes[key]) return; const D = HEROES[key]; const g = await fetchGLB(D.file, b => onP && onP(Math.min(1, b / D.size))); assets.heroes[key] = prepChar(g); }
+async function loadHero(key, onP) { if (assets.heroes[key]) return; assets.heroes[key] = { root: buildPerson(key), clips: aliasClips(HERO_ANIM, HERO_ANIM_X[key]) }; onP && onP(1); }
 function prepChar(g) {
   g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; o.material = charMat(o.material); } });
   skinOutline(g.scene, .02); return { root: g.scene, clips: g.animations };
@@ -25,12 +28,12 @@ function prepChar(g) {
 function prepProp(g) { const ms = []; g.scene.traverse(o => { if (o.isMesh) ms.push(o); }); ms.forEach(o => { o.castShadow = true; o.material = charMat(o.material); outline(o, .02); }); return g.scene; }
 
 /* ================= hero ================= */
-const UPPER = /^(spine|chest|upperarm|lowerarm|wrist|hand|handslot|head|elbowIK|handIK|Mage_Hat|1H_Wand|2H_Staff|Spellbook)/;
+const UPPER = /^(spine_0[123]|neck|Head|clavicle|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky|handslot)/;
 function splitClip(c) { const up = [], lo = []; c.tracks.forEach(t => (UPPER.test(t.name.split('.')[0]) ? up : lo).push(t)); return { up: new THREE.AnimationClip(c.name + '_U', c.duration, up), lo: new THREE.AnimationClip(c.name + '_L', c.duration, lo) }; }
 function setupHero(key) {
   const D = HEROES[key], A = assets.heroes[key], root = A.root;
   if (H) { scene.remove(H.root); scene.remove(H.orb); H.mixer.stopAllAction(); }
-  root.scale.setScalar(.82); root.rotation.set(0, 0, 0); root.position.copy(player.pos); root.visible = true;
+  root.scale.setScalar(HSC); root.rotation.set(0, 0, 0); root.position.copy(player.pos); root.visible = true;
   D.hide.forEach(n => { const o = root.getObjectByName(n); if (o) o.visible = false; });
   scene.add(root);
   const mixer = new THREE.AnimationMixer(root), acts = { U: {}, L: {} };

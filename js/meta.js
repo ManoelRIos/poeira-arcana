@@ -39,7 +39,7 @@ function applyVolumes() { if (sfxBus) sfxBus.gain.value = opts.sfx; if (musicBus
 function applyQuality() {
   const q = opts.quality; DPR = q === 'alta' ? Math.min(window.devicePixelRatio || 1, 1.25) : q === 'media' ? 1 : .75; renderer.setPixelRatio(DPR);
   sun.castShadow = q !== 'baixa'; const ms = q === 'alta' ? 2048 : 1024; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-  bloom.enabled = q !== 'baixa'; setDensity(q === 'alta' ? 1 : q === 'media' ? .7 : .45); resize();
+  bloom.enabled = q !== 'baixa'; gtao.enabled = q === 'alta'; setDensity(q === 'alta' ? 1 : q === 'media' ? .7 : .45); resize();
 }
 function applyOpts() { applyVolumes(); applyQuality(); $('fps').classList.toggle('hide', !opts.fps); }
 function renderOpts() {

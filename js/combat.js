@@ -20,7 +20,7 @@ function killE(e) {
   if (S.vamp && state === 'play') player.hp = Math.min(player.maxHp, player.hp + 2 * S.vamp);
   if (state === 'play' && !NET.guest && !FR.on && !toSpawn.length && !enemies.some(o => !o.dead) && !e.T.boss) { if (NET.host) bcast({ t: 'clear' }); slowmo = 1; wflash = .25; pop('wavebn', 'Onda limpa!', '#8dff9a'); }
   if (e.type === 'final' && !NET.guest) setTimeout(runVictory, 2500);
-  if (e.T.boss) { combo('plasma'); wflash = .8; freeze = .25; shake += 1; pop('wavebn', e.type === 'witch' ? 'Bruxa derrotada!' : e.type === 'golem' ? 'Golem derrotado!' : e.type === 'final' ? 'O Arauto caiu!' : 'Xerife derrotado!', '#ffd27a'); }
+  if (e.T.boss) { combo('plasma'); wflash = .8; freeze = .25; shake += 1; pop('wavebn', e.T.killMsg || (e.type === 'witch' ? 'Bruxa derrotada!' : e.type === 'golem' ? 'Golem derrotado!' : e.type === 'final' ? 'O Arauto caiu!' : 'Xerife derrotado!'), '#ffd27a'); }
 }
 function hurtPlayer(d, from) {
   if (player.inv > 0 || state !== 'play' || player.dead || (NET.guest && !NET.hurtOK)) return;

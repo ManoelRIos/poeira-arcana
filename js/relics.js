@@ -82,7 +82,8 @@ function updLights(dt) {
   _c1.setHex(L.sun[0]); if (W && W.sunc) _c1.lerp(_c2.set(W.sunc), .6); sun.color.lerp(_c1, k); sun.intensity += (L.sun[1] * (W ? W.sun : 1) - sun.intensity) * k;
   lightDir = lightDir.clone().lerp(L.dir, k).normalize();
   _c1.set(L.fog[0]); if (W) _c1.lerp(_c2.set(W.fog), W.k); scene.fog.color.lerp(_c1, k);
-  scene.fog.near += (L.fog[1] * (W ? W.near : 1) - scene.fog.near) * k; scene.fog.far += (L.fog[2] * (W ? W.far : 1) - scene.fog.far) * k;
+  if (scene.fog.isFogExp2) { const d = (L.fog[3] || 1.8 / L.fog[2]) / (W ? Math.max(.2, W.far) : 1); scene.fog.density += (d - scene.fog.density) * k; }
+  else { scene.fog.near += (L.fog[1] * (W ? W.near : 1) - scene.fog.near) * k; scene.fog.far += (L.fog[2] * (W ? W.far : 1) - scene.fog.far) * k; }
   _c1.set(L.rim); if (W && W.rim) _c1.lerp(_c2.set(W.rim), .6); RIM.value.lerp(_c1, k);
   bloom.strength += (L.bloom[0] - bloom.strength) * k; bloom.threshold += (L.bloom[1] - bloom.threshold) * k;
 }

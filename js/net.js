@@ -135,6 +135,7 @@ function onGuestMsg(m) {
     case 'rm': { const e = enemyById(m.i); if (e && !e.dead) { scene.remove(e.root); unfreeze(e); enemies.splice(enemies.indexOf(e), 1); } break; }
     case 'wanted': { const e = enemyById(m.i); if (e) { e.wanted = true; frWantedLabel(e); } break; }
     case 'frmsg': pop('wavebn', String(m.x || ''), m.c || '#ffd27a'); break;
+    case 'erfx': if (window.erFx) erFx(m); break;
     case 'poison': player.poisonT = Math.max(player.poisonT || 0, +m.s || 0); break;
     case 'clear': slowmo = 1; wflash = .25; pop('wavebn', 'Onda limpa!', '#8dff9a'); break;
     case 'pick': if (state === 'play') { NET.paused = false; hide('pauseov'); openPick(); } break;
@@ -188,15 +189,15 @@ function addRemote(p) {
 }
 function buildAvatar(rp) {
   const D = HEROES[rp.hero], A = assets.heroes[rp.hero], root = SkeletonUtils.clone(A.root);
-  root.scale.setScalar(.82); root.rotation.set(0, rp.ry, 0); root.position.copy(rp.pos); root.visible = true;
+  root.scale.setScalar(HSC); root.rotation.set(0, rp.ry, 0); root.position.copy(rp.pos); root.visible = true;
   D.hide.forEach(n => { const o = root.getObjectByName(n); if (o) o.visible = false; }); scene.add(root);
-  root.traverse(o => { if (o.isMesh && !o.userData.ol && o.material) { o.material = o.material.clone(); o.userData.ownMat = true; } }); applyTint(root, rp.tint);
+  root.traverse(o => { if (o.isMesh && !o.userData.ol && !o.userData.keep && o.material) { o.material = charMat(o.material); o.userData.ownMat = true; } }); applyTint(root, rp.tint);
   const mixer = new THREE.AnimationMixer(root), acts = { U: {}, L: {} };
   for (const c of A.clips) { const s2 = splitClip(c); acts.U[c.name] = mixer.clipAction(s2.up); acts.L[c.name] = mixer.clipAction(s2.lo); }
   const orb = glowSprite(C.arcane, .7); scene.add(orb);
-  const lab = labelSprite(rp.name, D.col); lab.position.y = 2.9 / .82; lab.scale.multiplyScalar(1 / .82); root.add(lab);
+  const lab = labelSprite(rp.name, D.col); lab.position.y = 2.9 / HSC; lab.scale.multiplyScalar(1 / HSC); root.add(lab);
   const ring = new THREE.Mesh(new THREE.RingGeometry(.62, .78, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(D.col).multiplyScalar(2), transparent: true, opacity: .7, depthWrite: false }));
-  ring.position.y = .06 / .82; ring.scale.setScalar(1 / .82); root.add(ring);
+  ring.position.y = .06 / HSC; ring.scale.setScalar(1 / HSC); root.add(ring);
   rp.H = { key: rp.hero, D, root, mixer, acts, cur: { U: null, L: null }, spine: root.getObjectByName('spine'), chest: root.getObjectByName('chest'), hand: root.getObjectByName('handslotr'), handL: root.getObjectByName('handslotl'), shot: 0, full: 0, orb, orbCol: C.arcane, lab };
   rp.ready = true; rplay(rp, 'L', 'Idle'); rplay(rp, 'U', 'Idle');
 }
@@ -254,18 +255,18 @@ function remoteTick(dt) {
 }
 
 /* ---------- ações: executar aqui, enviar aos outros, repetir a dos outros ---------- */
-const ACTS = { atk: () => attack(), alt: () => altAction(), cast: a => cast(a), skill: () => skill(), ult: a => ultimate(a), dodge: () => dodge(), ex: a => exPower(+a) };
+const ACTS = { atk: () => attack(), alt: () => altAction(), cast: a => cast(a), skill: () => skill(), ult: a => ultimate(a), dodge: () => dodge(), ex: a => exPower(+a), ws: a => castWS(a) };
 const ACT_CD = { atk: 'gun', alt: 'alt', skill: 'skill', dodge: 'dodge' };
 function doAct(k, a) {
   if (NET.paused) return; if (k === 'ult' && !a) a = myUltKind();
-  const mv = moveVec(), key = k === 'cast' ? a : k === 'ex' ? 'ex' + a : ACT_CD[k], b = key ? cd[key] : 0, u0 = ult;
+  const mv = moveVec(), key = k === 'cast' || k === 'ws' ? a : k === 'ex' ? 'ex' + a : ACT_CD[k], b = key ? cd[key] : 0, u0 = ult;
   const m = { t: 'act', k, a, p: [r2(player.pos.x), r2(player.pos.y), r2(player.pos.z)], ap: [r2(aim.point.x), r2(aim.point.y), r2(aim.point.z)], ae: aim.enemy ? aim.enemy.id : 0, cd: [r2(camDir.x), r2(camDir.y), r2(camDir.z)], yaw: r2(yaw), pitch: r2(pitch), sh: player.shots, mv: [r2(mv.x), r2(mv.z)] };
   ACTS[k](a);
   const fired = k === 'ult' ? ult < u0 : key ? (b <= 0 && cd[key] > 0) : false;
   if (fired && NET.on) { bcast({ ...m, pid: NET.id }); if (k === 'ult') noteUlt(NET.id, { ...m, a }); }
 }
 function replayAct(rp, m) {
-  if (!ACTS[m.k] || (m.k === 'cast' && !EL[m.a]) || (m.k === 'ex' && !(m.a === 0 || m.a === 1)) || !rp.H) return;
+  if (!ACTS[m.k] || (m.k === 'cast' && !EL[m.a]) || (m.k === 'ex' && !(m.a === 0 || m.a === 1)) || (m.k === 'ws' && !(typeof WSP !== 'undefined' && WSP[m.a])) || !rp.H) return;
   asRemote(rp, m, () => ACTS[m.k](m.a));
 }
 function asRemote(rp, m, fn) {

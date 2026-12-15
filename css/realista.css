@@ -1,0 +1,82 @@
+/* Poeira Arcana — HUD e menus no visual realista (arte aprovada no Figma):
+   metal escuro envelhecido, filetes de bronze, barras finas, ícones redondos e pergaminho para missões. */
+:root{--ink:#f1e4c8;--dim:#c4b293;--line:#0e0b09;--panel:#2a231d;--panel2:#16120f;--gold:#d8b468;--bronze:#9a7a44;--iron1:#3a332c;--iron2:#191512;--parch:#d9c69c;--parch2:#b89c6a;--sepia:#3a2414}
+html,body{background:#120e0b}
+h1,h2,.lil{font-family:Cinzel,"Lilita One",serif;font-weight:800;letter-spacing:.04em}
+.stroke{text-shadow:0 1px 0 #000,0 0 6px rgba(0,0,0,.85),0 2px 3px rgba(0,0,0,.9)}
+/* moldura de metal reutilizável */
+.slot,#hpb,#bossb,#ultb,.card,.tab,.seg button,#objs{border-color:#0b0907!important}
+
+/* ---------- vida e carga do supergolpe ---------- */
+#hpw{width:min(360px,48vw);gap:10px}
+#heart{display:none}
+#hpw::before{content:'';flex:none;width:58px;height:58px;border-radius:50%;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='%23e9e2d0' stroke='%23000' stroke-width='1'%3E%3Cpath d='M32 6l4 20 20 6-20 6-4 20-4-20-20-6 20-6z'/%3E%3Cpath d='M32 18l2.5 11.5L46 32l-11.5 2.5L32 46l-2.5-11.5L18 32l11.5-2.5z' fill='%23b9a67a'/%3E%3C/g%3E%3C/svg%3E") center/70% no-repeat,radial-gradient(circle at 40% 35%,#3c342c,#120e0b 70%);
+  border:3px solid #0b0907;box-shadow:0 0 0 2px var(--bronze),0 0 0 5px #0b0907,0 4px 10px rgba(0,0,0,.7),inset 0 0 12px rgba(0,0,0,.9)}
+#hpcol small{font-family:Cinzel,serif;font-size:12px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
+#hpb{height:14px;border:2px solid #0b0907;border-radius:2px;background:linear-gradient(#1a0606,#2a0a0a);box-shadow:0 0 0 1px var(--bronze),0 0 0 3px #0b0907,0 3px 8px rgba(0,0,0,.6);clip-path:polygon(0 0,100% 0,97% 100%,0 100%)}
+#hpf{border-radius:0;background:linear-gradient(#ff6a5e 0,#c8141e 45%,#7a0a10 100%);box-shadow:inset 0 1px 0 rgba(255,200,180,.5)}
+#ultb{height:9px;margin-top:6px;width:86%;border:2px solid #0b0907;border-radius:2px;background:#060c16;box-shadow:0 0 0 1px #5a4a2a,0 0 0 3px #0b0907;overflow:hidden;clip-path:polygon(0 0,100% 0,96% 100%,0 100%)}
+#ultf{display:block;height:100%;width:0;background:linear-gradient(#7fd0ff,#1f6fd0 55%,#0b3a80);transition:width .2s}
+#stats{font-family:Cinzel,serif;letter-spacing:.04em;color:var(--dim)}
+#stats b{font-family:Cinzel,serif;font-weight:800;color:var(--gold)}
+
+/* ---------- barra do chefe com caveira ---------- */
+#bossbar{top:10px;width:min(560px,62vw)}
+#bossbar span{display:block;font-family:Cinzel,serif;font-weight:800;font-size:18px;letter-spacing:.12em;text-transform:uppercase;color:#ff5a4a;text-shadow:0 0 10px rgba(255,40,20,.8),0 2px 2px #000;margin-bottom:22px}
+#bossbar::before{content:'';position:absolute;left:50%;top:20px;width:46px;height:46px;transform:translateX(-50%);z-index:2;border-radius:50%;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 10c-11 0-19 8-19 18 0 6 3 10 6 12v8h6v-5h3v5h8v-5h3v5h6v-8c3-2 6-6 6-12 0-10-8-18-19-18z' fill='%23ff4a3a' stroke='%23200' stroke-width='2'/%3E%3Ccircle cx='24' cy='29' r='5' fill='%23200'/%3E%3Ccircle cx='40' cy='29' r='5' fill='%23200'/%3E%3Cpath d='M32 34l-3 6h6z' fill='%23200'/%3E%3C/svg%3E") center/68% no-repeat,radial-gradient(#2a0c0a,#0b0605 70%);
+  border:2px solid #0b0907;box-shadow:0 0 0 2px #8a1a12,0 0 0 4px #0b0907,0 0 22px rgba(255,40,20,.55)}
+#bossbar::after{content:'';position:absolute;left:-30px;right:-30px;top:16px;height:54px;z-index:-1;background:radial-gradient(ellipse at center,rgba(160,10,10,.55),transparent 70%);filter:blur(4px)}
+#bossb{height:14px;border:2px solid #0b0907;border-radius:0;background:#120404;box-shadow:0 0 0 1px #6a5230,0 0 0 3px #0b0907,0 4px 10px rgba(0,0,0,.7);clip-path:polygon(2% 0,98% 0,100% 50%,98% 100%,2% 100%,0 50%)}
+#bossf{background:linear-gradient(#ff5a4a,#b0101a 55%,#5a0408)}
+
+/* ---------- ícones redondos dos poderes ---------- */
+#slots{gap:8px;bottom:16px}
+.slot,.slot.sm,.slot.ult{width:60px;height:60px;border-radius:50%;border:2px solid #0b0907;overflow:hidden;justify-content:center;
+  background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 55%,#000) 0,color-mix(in srgb,var(--c) 22%,#0a0806) 48%,#0a0806 72%);
+  box-shadow:0 0 0 2px #4a3d2a,0 0 0 4px #0b0907,0 0 0 5px rgba(154,122,68,.55),0 4px 10px rgba(0,0,0,.7),inset 0 0 14px rgba(0,0,0,.85)}
+.slot.sm{width:50px;height:50px}
+.slot.ult{width:66px;height:66px}
+.slot svg{width:30px;height:30px;color:color-mix(in srgb,var(--c) 70%,#fff);filter:drop-shadow(0 0 6px var(--c)) drop-shadow(0 1px 1px #000)}
+.slot svg [stroke="#2b1424"]{stroke:#120c08}
+.slot b{top:auto;bottom:2px;left:0;right:0;text-align:center;font-family:Cinzel,serif;font-weight:800;font-size:10px;color:var(--ink);text-shadow:0 1px 2px #000;z-index:2}
+.slot span{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-family:Cinzel,serif;letter-spacing:.03em;color:var(--dim);text-shadow:0 1px 2px #000;display:none}
+.slot:hover span{display:block}
+.slot i{background:rgba(5,3,2,.72)}
+.slot.ready{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 70%,#4a3d2a),0 0 0 4px #0b0907,0 0 0 5px rgba(154,122,68,.6),0 0 16px color-mix(in srgb,var(--c) 55%,transparent),inset 0 0 12px rgba(0,0,0,.8)}
+.slot.ult.full{border-color:var(--gold)}
+
+/* ---------- minimapa com bússola ---------- */
+body.front #mmap{right:16px;top:16px;width:170px;height:170px;border-radius:50%;box-shadow:0 0 0 3px #0b0907,0 0 0 6px #3a3128,0 0 0 8px #0b0907,0 0 0 9px rgba(154,122,68,.6),0 6px 14px rgba(0,0,0,.7)}
+#mring{display:none}
+body.front #mring{display:block;position:absolute;right:16px;top:16px;width:170px;height:170px;pointer-events:none}
+#mring b{position:absolute;font:800 11px Cinzel,serif;color:#e9dcc0;text-shadow:0 1px 2px #000;width:14px;text-align:center}
+#mring b:nth-child(1){left:78px;top:-15px}#mring b:nth-child(2){right:-15px;top:77px}#mring b:nth-child(3){left:78px;bottom:-15px}#mring b:nth-child(4){left:-15px;top:77px}
+body.front #stats{margin-right:196px}
+
+/* ---------- missões em pergaminho ---------- */
+body.front #objs{left:auto;right:16px;top:206px;min-width:214px;max-width:250px;padding:12px 14px 12px 16px;border:0;border-radius:2px;color:var(--sepia);font-family:Nunito,sans-serif;font-weight:800;font-size:12.5px;line-height:1.6;
+  background:radial-gradient(ellipse at 30% 20%,rgba(255,250,230,.5),transparent 60%),radial-gradient(ellipse at 80% 90%,rgba(120,80,30,.35),transparent 55%),linear-gradient(var(--parch),var(--parch2));
+  box-shadow:0 6px 14px rgba(0,0,0,.6),inset 0 0 18px rgba(90,50,10,.45);
+  clip-path:polygon(0 3%,4% 0,30% 2%,55% 0,80% 1.5%,100% 0,98% 30%,100% 60%,99% 100%,70% 98%,40% 100%,10% 98%,0 100%,2% 60%)}
+#objs b{display:block;font-family:Cinzel,serif;font-weight:800;font-size:14px;color:#2a1608;letter-spacing:.06em;border-bottom:1px solid rgba(60,30,10,.4);margin-bottom:4px}
+#objs div{padding-left:16px;position:relative}
+#objs div::before{content:'';position:absolute;left:2px;top:6px;width:7px;height:7px;transform:rotate(45deg);border:1.5px solid #3a2414}
+#objs .ok{color:#3e5a22}#objs .ok::before{background:#3e5a22}
+#objs .fin{color:#7a1a10}#objs .fin::before{background:#7a1a10}
+#objs .warn{color:#8a1408;font-weight:900}#objs .warn::before{background:#c0201a;border-color:#5a0a04;box-shadow:0 0 6px rgba(220,40,20,.7)}
+
+/* ---------- menus ---------- */
+.card{background:linear-gradient(180deg,rgba(38,31,25,.94),rgba(18,14,11,.95))!important;border:2px solid #0b0907!important;border-radius:6px!important;box-shadow:0 0 0 1px rgba(154,122,68,.55),0 0 0 4px #0b0907,0 20px 50px rgba(0,0,0,.6)!important}
+.card h1,.pickw h1{transform:none;font-family:Cinzel,serif;font-weight:800;color:var(--gold);text-shadow:0 2px 0 #000,0 0 18px rgba(216,180,104,.25)}
+button{font-family:Cinzel,serif;font-weight:800;letter-spacing:.04em;color:#1a0f06;background:linear-gradient(#e7c27a,#a8782e);border:2px solid #0b0907;border-radius:4px;box-shadow:0 0 0 1px rgba(255,220,150,.35) inset,0 3px 0 #0b0907,0 6px 14px rgba(0,0,0,.5)}
+.btn2{background:linear-gradient(#5a4c3c,#2e261e);color:var(--ink)}
+.tab,.seg button{font-family:Cinzel,serif;font-weight:800;background:#1a1511;color:var(--dim);border:2px solid #0b0907;border-radius:3px;box-shadow:0 0 0 1px rgba(154,122,68,.35)}
+.tab.on,.seg button.on{background:linear-gradient(#e7c27a,#a8782e);color:#1a0f06}
+#bossbar{width:min(460px,40vw)}
+#wavebn,#combo{font-family:Cinzel,serif!important;font-weight:800;letter-spacing:.05em}
+#daily,.daily,.dcard{background:linear-gradient(180deg,rgba(58,44,30,.95),rgba(30,22,16,.95))!important;border-color:#0b0907!important;box-shadow:0 0 0 1px rgba(154,122,68,.45)!important}
+.hcard{background:linear-gradient(180deg,rgba(52,42,32,.92),rgba(24,19,15,.94))!important;border:2px solid #0b0907!important;border-radius:4px!important;box-shadow:0 0 0 1px rgba(154,122,68,.4)!important}
+.hcard.on{box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(216,180,104,.35)!important}
+.role{font-family:Cinzel,serif;letter-spacing:.06em}

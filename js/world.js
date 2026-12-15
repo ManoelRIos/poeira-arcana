@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { V3, HDR, toon, mk, outline, canvasTex, GRAD, addRim, rand } from './gfx.js';
+import { V3, HDR, toon, mk, outline, canvasTex, GRAD, addRim, rand, realMat, realSky } from './gfx.js';
 import { glowSprite, C, smoke, add } from './fx.js';
 
 export const ARENA = 36;
@@ -9,39 +9,45 @@ const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed 
 const R = (a, b) => a + rnd() * (b - a);
 function hash(x, z) { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }
 function vn(x, z) { const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf); const a = hash(xi, zi), b = hash(xi + 1, zi), c = hash(xi, zi + 1), d = hash(xi + 1, zi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
-export const SUN_DIR = new V3(-.62, .34, -.7).normalize();
+export const SUN_DIR = new V3(-.62, .24, -.74).normalize();
 export const MOON_DIR = new V3(.55, .42, -.72).normalize();
 
+
+/* geometria natural: pedras com ruído, cactos com gomos, mesas erodidas */
+function n3(x, y, z) { return vn(x + z * 1.7, y + z * .6) * .6 + vn(x * 2.1 - y, z * 2.1 + 4) * .4; }
+const rockGeos = [];
+function rockGeo() {
+  if (rockGeos.length < 6) { const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position, v = new V3(), o = rockGeos.length * 13.7;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = n3(v.x * 1.6 + o, v.y * 1.6, v.z * 1.6) * .55 + n3(v.x * 4 + o, v.y * 4, v.z * 4) * .18; v.multiplyScalar(.72 + n); if (v.y < -.2) v.y = -.2 - (v.y + .2) * .3; p.setXYZ(i, v.x, v.y, v.z); }
+    g.computeVertexNormals(); rockGeos.push(g); return g; }
+  return rockGeos[Math.floor(rnd() * rockGeos.length)];
+}
+function ribCyl(rt, rb, h, ribs = 14) {
+  const g = new THREE.CylinderGeometry(rt, rb, h, ribs * 2, 6), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 1e-4) continue; const a = Math.atan2(z, x), k = 1 + Math.cos(a * ribs) * .07; p.setX(i, x * k); p.setZ(i, z * k); }
+  g.computeVertexNormals(); return g;
+}
+function mesaGeo(rt, rb, h) {
+  const g = new THREE.CylinderGeometry(rt, rb, h, 64, 14), p = g.attributes.position, o = rnd() * 50;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 1e-3) continue; const a = Math.atan2(z, x);
+    const k = 1 + (vn(a * 3 + o, y * .08) - .5) * .28 + (vn(a * 11 + o, y * .35) - .5) * .1 + (y > h / 2 - .01 ? -.04 : 0); p.setX(i, x * k); p.setZ(i, z * k); }
+  g.computeVertexNormals(); return g;
+}
 function buildDesert(scene) {
   const colliders = [], anim = [], K = Math.min(5, (AR / ARENA) ** 2);
   const inside = (x, z, pad = 2) => Math.hypot(x, z) < AR + pad;
   const col = (x, z, r) => { if (inside(x, z)) colliders.push({ x, z, r }); };
 
-  /* sky */
+  /* sky: dispersão atmosférica do fim de tarde, com nuvens procedurais */
   const sky = new THREE.Group(); scene.add(sky);
-  sky.add(new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sd: { value: SUN_DIR }, tint: { value: new THREE.Color(1, 1, 1) } },
-    vertexShader: `varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform vec3 sd;uniform vec3 tint;varying vec3 vP;void main(){float h=vP.y;
-vec3 top=vec3(.06,.13,.42);vec3 mid=vec3(.45,.36,.75);vec3 hor=vec3(1.25,.62,.42);vec3 low=vec3(1.1,.5,.38);
-vec3 c=mix(hor,mid,smoothstep(.02,.22,h));c=mix(c,top,smoothstep(.2,.7,h));if(h<.02)c=mix(low,hor,smoothstep(-.1,.02,h));
-float s=max(dot(vP,sd),0.);c+=vec3(1.2,.55,.25)*pow(s,8.)*.35;c+=vec3(1.4,.8,.4)*pow(s,64.)*.55;c+=vec3(3.2,2.3,1.3)*smoothstep(.9975,.9988,s);c*=tint;
-gl_FragColor=vec4(c,1.);}`
-  })));
-  const cloudM = toon('#ffe6ee', { rim: .9, fog: false });
-  for (let i = 0; i < 18; i++) {
-    const g = new THREE.Group(), a = R(0, 6.28), d = R(220, 330);
-    g.position.set(Math.cos(a) * d, R(55, 120), Math.sin(a) * d); g.lookAt(0, g.position.y, 0);
-    const n = 4 + Math.floor(rnd() * 5);
-    for (let k = 0; k < n; k++) mk(new THREE.SphereGeometry(1, 12, 8), cloudM, g, R(-22, 22), R(-3, 5), R(-4, 4), { s: [R(9, 18), R(5, 9), R(6, 10)], ol: false, shadow: false });
-    sky.add(g);
-  }
+  const skyM = realSky({ sun: SUN_DIR, zen: [.06, .1, .28], mid: [.3, .32, .55], hor: [1.35, .66, .32], low: [.5, .3, .2], sunC: [3.6, 2.2, 1.1], cl: .66, clC: [1.25, .7, .45] });
+  sky.add(new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), skyM)); anim.push(t => skyM.uniforms.t.value = t);
 
   /* ground */
   {
     const g = new THREE.PlaneGeometry(420, 420, 160, 160); g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position, cols = [];
-    const sand = new THREE.Color('#f2b56f'), sand2 = new THREE.Color('#e8975a'), clay = new THREE.Color('#c96b4c'), pale = new THREE.Color('#ffd49a'), t = new THREE.Color();
+    const sand = new THREE.Color('#c99868'), sand2 = new THREE.Color('#b88458'), clay = new THREE.Color('#9a5f44'), pale = new THREE.Color('#dcb88e'), t = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i), d = Math.hypot(x, z), n = vn(x * .05, z * .05);
       let y = (vn(x * .4, z * .4) - .5) * .1;
@@ -51,7 +57,7 @@ gl_FragColor=vec4(c,1.);}`
       cols.push(t.r, t.g, t.b);
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, toon(0xffffff, { vertexColors: true, rim: 0 })); m.receiveShadow = true; scene.add(m);
+    const m = new THREE.Mesh(g, realMat(0xffffff, { vertexColors: true, sat: 1, grain: .3, scale: 4, bump: 1.3, ripple: 1, rough: .97 })); m.receiveShadow = true; scene.add(m);
   }
 
   /* arcane circle */
@@ -71,37 +77,37 @@ gl_FragColor=vec4(c,1.);}`
 
   /* materials */
   const M = {
-    cac: toon('#4fae5f'), cac2: toon('#3e9a55'), flower: toon('#ff6fa8', { rim: 0 }), rock: toon('#c4705a'), rock2: toon('#a85a50'), rockT: toon('#e09a6c'),
-    wood: toon('#9a5b34'), wood2: toon('#7a4528'), metal: toon('#6f6a78'), stone: toon('#8d7aa0'), stoneD: toon('#6a5a80'), bone: toon('#f4ead2'),
-    cloth: toon('#e2483f'), sign: toon('#f2c45a'), dead: toon('#6e4a3a'), mesa: [toon('#d9714c', { rim: .3 }), toon('#c25a42', { rim: .3 }), toon('#e88a5a', { rim: .3 }), toon('#b44e3e', { rim: .3 })]
+    cac: toon('#5f7d4c', { rough: .6, scale: 2.2, grain: .22, bump: .5 }), cac2: toon('#52724a', { rough: .6, scale: 2.2, grain: .22, bump: .5 }), flower: toon('#e8749a', { rim: 0 }), rock: toon('#a8705a', { grain: .7, scale: 1.4, bump: 1.5 }), rock2: toon('#8f5e4e', { grain: .7, scale: 1.4, bump: 1.5 }), rockT: toon('#c08a66', { grain: .7, scale: 1.4, bump: 1.5 }),
+    wood: toon('#7e5434', { scale: 4, grain: .6 }), wood2: toon('#5e3e28', { scale: 4, grain: .6 }), metal: toon('#5d5a60', { rough: .45, metal: .8 }), stone: toon('#8a7c8e', { grain: .6 }), stoneD: toon('#665a70', { grain: .6 }), bone: toon('#e6dcc4'),
+    cloth: toon('#a8423a', { scale: 6 }), sign: toon('#c8a25a'), dead: toon('#5e4436'), mesa: [toon('#b8705a', { strata: 1, grain: .55, scale: .45, bump: 2 }), toon('#a86450', { strata: 1, grain: .55, scale: .45, bump: 2 }), toon('#c4805e', { strata: 1, grain: .55, scale: .45, bump: 2 }), toon('#9a5a48', { strata: 1, grain: .55, scale: .45, bump: 2 })]
   };
 
   /* cacti */
   function cactus(x, z, h) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = R(0, 6.28); const m = rnd() < .5 ? M.cac : M.cac2;
-    mk(new THREE.CylinderGeometry(.42, .5, h, 10), m, g, 0, h / 2, 0);
-    mk(new THREE.SphereGeometry(.42, 10, 6, 0, 6.3, 0, 1.6), m, g, 0, h, 0);
+    mk(ribCyl(.4, .46, h, 12), m, g, 0, h / 2, 0);
+    mk(new THREE.SphereGeometry(.42, 24, 8, 0, 6.3, 0, 1.6), m, g, 0, h, 0, { s: [1, .8, 1] });
     const arms = 1 + Math.floor(rnd() * 2);
     for (let i = 0; i < arms; i++) {
       const sd = i ? -1 : 1, ay = h * R(.38, .6), al = R(.45, .75), up = R(.7, 1.4);
-      mk(new THREE.CylinderGeometry(.24, .24, al, 8), m, g, sd * (al / 2 + .3), ay, 0, { rz: Math.PI / 2 });
-      mk(new THREE.SphereGeometry(.24, 8, 6), m, g, sd * (al + .3), ay, 0, { ol: false });
-      mk(new THREE.CylinderGeometry(.24, .26, up, 8), m, g, sd * (al + .3), ay + up / 2, 0);
-      mk(new THREE.SphereGeometry(.24, 8, 5, 0, 6.3, 0, 1.6), m, g, sd * (al + .3), ay + up, 0);
+      mk(ribCyl(.22, .22, al, 9), m, g, sd * (al / 2 + .3), ay, 0, { rz: Math.PI / 2 });
+      mk(new THREE.SphereGeometry(.235, 18, 10), m, g, sd * (al + .3), ay, 0, { ol: false });
+      mk(ribCyl(.22, .24, up, 9), m, g, sd * (al + .3), ay + up / 2, 0);
+      mk(new THREE.SphereGeometry(.23, 18, 6, 0, 6.3, 0, 1.6), m, g, sd * (al + .3), ay + up, 0, { s: [1, .8, 1] });
     }
-    for (let k = 0; k < 3; k++) mk(new THREE.IcosahedronGeometry(.13, 0), M.flower, g, R(-.2, .2), h + .38, R(-.2, .2), { ol: .02 });
+    for (let k = 0; k < 3; k++) mk(new THREE.IcosahedronGeometry(.09, 1), M.flower, g, R(-.2, .2), h + .3, R(-.2, .2), { ol: .02 });
     scene.add(g); col(x, z, .7);
   }
   function rock(x, z, s) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = R(0, 6);
-    const m1 = mk(new THREE.DodecahedronGeometry(1, 0), rnd() < .5 ? M.rock : M.rock2, g, 0, s * .45, 0, { s: [s * R(1, 1.4), s * R(.7, 1), s * R(.9, 1.3)], ol: .05 / s });
-    mk(new THREE.DodecahedronGeometry(1, 0), M.rockT, g, s * .2, s * .95, 0, { s: [s * .6, s * .3, s * .55], ol: .05 / s });
-    if (rnd() < .6) mk(new THREE.DodecahedronGeometry(1, 0), M.rock2, g, s * 1.2, s * .25, s * .4, { s: s * .4, ol: .05 / s });
+    const m1 = mk(rockGeo(), rnd() < .5 ? M.rock : M.rock2, g, 0, s * .45, 0, { s: [s * R(1, 1.4), s * R(.7, 1), s * R(.9, 1.3)], ol: .05 / s });
+    mk(rockGeo(), M.rockT, g, s * .2, s * .85, 0, { s: [s * .6, s * .35, s * .55], ol: .05 / s });
+    if (rnd() < .6) mk(rockGeo(), M.rock2, g, s * 1.2, s * .2, s * .4, { s: s * .45, ol: .05 / s });
     scene.add(g); col(x, z, s * 1.3); return m1;
   }
   function mesa(x, z, r, h) {
     const g = new THREE.Group(); g.position.set(x, -2, z); let y = 0; const tiers = 2 + Math.floor(rnd() * 3);
-    for (let i = 0; i < tiers; i++) { const th = h / tiers * (i ? .75 : 1.4), rr = r * (1 - i * .16); mk(new THREE.CylinderGeometry(rr * .88, rr, th, 9), M.mesa[i % 4], g, 0, y + th / 2, 0, { ol: .35, shadow: false }); y += th; }
+    for (let i = 0; i < tiers; i++) { const th = h / tiers * (i ? .75 : 1.4), rr = r * (1 - i * .16); mk(mesaGeo(rr * .88, rr, th), M.mesa[i % 4], g, 0, y + th / 2, 0, { ol: .35, shadow: false }); y += th; }
     scene.add(g);
   }
   function barrel(x, z) { const g = new THREE.Group(); g.position.set(x, 0, z); mk(new THREE.CylinderGeometry(.45, .4, 1.1, 12), M.wood, g, 0, .55, 0); [.2, .9].forEach(y => mk(new THREE.CylinderGeometry(.47, .47, .08, 12), M.metal, g, 0, y, 0, { ol: false })); scene.add(g); col(x, z, .55); }
@@ -236,28 +242,15 @@ function buildCemetery(scene) {
   seed = 77;
   /* night sky */
   const sky = new THREE.Group(); scene.add(sky);
-  sky.add(new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { md: { value: MOON_DIR } },
-    vertexShader: `varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform vec3 md;varying vec3 vP;void main(){float h=vP.y;
-vec3 top=vec3(.012,.02,.07);vec3 mid=vec3(.05,.05,.16);vec3 hor=vec3(.2,.13,.32);vec3 low=vec3(.12,.1,.22);
-vec3 c=mix(hor,mid,smoothstep(.0,.25,h));c=mix(c,top,smoothstep(.2,.75,h));if(h<0.)c=low;
-float s=max(dot(vP,md),0.);c+=vec3(.35,.45,.8)*pow(s,12.)*.6;c+=vec3(.5,.6,1.)*pow(s,90.)*.8;
-float disc=smoothstep(.9965,.9975,s);vec3 mc=vec3(2.6,2.7,2.9);float crater=sin(vP.x*900.)*sin(vP.y*700.)*.5+.5;mc*=1.-.12*smoothstep(.4,.9,crater)*disc;c=mix(c,mc,disc);
-gl_FragColor=vec4(c,1.);}`
-  })));
-  { const n = 900, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = R(0, 6.283), u = R(.12, 1), q = Math.sqrt(1 - u * u); p.set([Math.cos(a) * q * 480, u * 480, Math.sin(a) * q * 480], i * 3); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); sky.add(new THREE.Points(g, new THREE.PointsMaterial({ color: HDR(1.6, 1.6, 2), size: 1.6, sizeAttenuation: false, fog: false }))); }
-  const cloudM = toon('#3a3466', { rim: 1.2, fog: false });
-  for (let i = 0; i < 14; i++) { const g = new THREE.Group(), a = R(0, 6.28), d = R(220, 330); g.position.set(Math.cos(a) * d, R(50, 110), Math.sin(a) * d); g.lookAt(0, g.position.y, 0);
-    const n = 4 + Math.floor(rnd() * 4); for (let k = 0; k < n; k++) mk(new THREE.SphereGeometry(1, 12, 8), cloudM, g, R(-20, 20), R(-3, 4), R(-4, 4), { s: [R(9, 17), R(4, 7), R(6, 10)], ol: false, shadow: false }); sky.add(g); }
+  const skyM = realSky({ sun: MOON_DIR, zen: [.012, .02, .07], mid: [.05, .06, .16], hor: [.2, .16, .32], low: [.08, .07, .14], sunC: [1.6, 1.8, 2.4], cl: .42, clC: [.16, .17, .28], stars: 1 });
+  sky.add(new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), skyM)); anim.push(t => skyM.uniforms.t.value = t);
   /* ground */
   { const g = new THREE.PlaneGeometry(420, 420, 160, 160); g.rotateX(-Math.PI / 2); const pos = g.attributes.position, cols = [];
     const gr = new THREE.Color('#3f6b4e'), gr2 = new THREE.Color('#2f5844'), dirt = new THREE.Color('#5a4646'), moss = new THREE.Color('#5d8a55'), t = new THREE.Color();
     for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), dd = Math.hypot(x, z), n = vn(x * .05 + 40, z * .05); let y = (vn(x * .4, z * .4) - .5) * .12;
       if (dd > ARENA + 6) y += (n * n * 8 + vn(x * .02, z * .02) * 5) * Math.min(1, (dd - ARENA - 6) / 30); pos.setY(i, y);
       t.copy(gr).lerp(gr2, vn(x * .12 + 3, z * .12)); if (n > .62) t.lerp(dirt, .55); if (vn(x * .3 + 9, z * .3) > .74) t.lerp(moss, .5); if (Math.abs(Math.sin(Math.atan2(z, x) * 2)) < .06 && dd < ARENA) t.lerp(dirt, .6); cols.push(t.r, t.g, t.b); }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, toon(0xffffff, { vertexColors: true, rim: 0 })); m.receiveShadow = true; scene.add(m); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, realMat(0xffffff, { vertexColors: true, sat: .85, grain: .4, scale: 3, bump: 1.4, rough: .95 })); m.receiveShadow = true; scene.add(m); }
   /* arcane circle, ghost green */
   { const tex = canvasTex(512, 512, (x) => { x.translate(256, 256); x.strokeStyle = '#fff'; x.fillStyle = '#fff'; [[240, 6], [222, 3], [150, 4], [60, 4]].forEach(([r, lw]) => { x.lineWidth = lw; x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); });
       x.lineWidth = 3; x.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; x.lineTo(Math.cos(a) * 150, Math.sin(a) * 150); } x.closePath(); x.stroke(); x.beginPath(); for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3 - Math.PI / 2; x.lineTo(Math.cos(a) * 150, Math.sin(a) * 150); } x.closePath(); x.stroke();
@@ -343,24 +336,14 @@ function buildMine(scene) {
   seed = 133;
   /* ember sky */
   const sky = new THREE.Group(); scene.add(sky);
-  sky.add(new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sd: { value: MINE_DIR } },
-    vertexShader: `varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform vec3 sd;varying vec3 vP;void main(){float h=vP.y;
-vec3 top=vec3(.06,.02,.08);vec3 mid=vec3(.35,.08,.1);vec3 hor=vec3(1.1,.32,.12);
-vec3 c=mix(hor,mid,smoothstep(.0,.22,h));c=mix(c,top,smoothstep(.2,.7,h));if(h<0.)c=hor*.7;
-float s=max(dot(vP,sd),0.);c+=vec3(1.4,.5,.15)*pow(s,6.)*.5;c+=vec3(3.,1.2,.4)*smoothstep(.996,.998,s);
-gl_FragColor=vec4(c,1.);}`
-  })));
-  const smokeM = toon('#4a2a32', { rim: 1, fog: false });
-  for (let i = 0; i < 12; i++) { const g = new THREE.Group(), a = R(0, 6.28), d = R(220, 330); g.position.set(Math.cos(a) * d, R(45, 100), Math.sin(a) * d); g.lookAt(0, g.position.y, 0);
-    for (let k = 0; k < 5; k++) mk(new THREE.SphereGeometry(1, 10, 7), smokeM, g, R(-20, 20), R(-3, 4), R(-4, 4), { s: [R(8, 16), R(4, 7), R(6, 10)], ol: false, shadow: false }); sky.add(g); }
+  const skyM = realSky({ sun: MINE_DIR, zen: [.06, .02, .05], mid: [.3, .08, .08], hor: [1.05, .34, .14], low: [.5, .18, .1], sunC: [3, 1.2, .45], cl: .62, clC: [.32, .14, .12] });
+  sky.add(new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), skyM)); anim.push(t => skyM.uniforms.t.value = t);
   /* pit floor */
   { const g = new THREE.PlaneGeometry(420, 420, 160, 160); g.rotateX(-Math.PI / 2); const pos = g.attributes.position, cols = [];
     const r1 = new THREE.Color('#6b5552'), r2 = new THREE.Color('#57454a'), dust = new THREE.Color('#8a6a56'), ore = new THREE.Color('#9a6a3a'), t = new THREE.Color();
     for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), n = vn(x * .07 + 90, z * .07); pos.setY(i, (vn(x * .5, z * .5) - .5) * .14);
       t.copy(r1).lerp(r2, vn(x * .15, z * .15 + 5)); if (n > .66) t.lerp(dust, .5); if (vn(x * .4 + 3, z * .4) > .8) t.lerp(ore, .5); cols.push(t.r, t.g, t.b); }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, toon(0xffffff, { vertexColors: true, rim: 0 })); m.receiveShadow = true; scene.add(m); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, realMat(0xffffff, { vertexColors: true, sat: .85, grain: .4, scale: 3, bump: 1.4, rough: .95 })); m.receiveShadow = true; scene.add(m); }
   /* terraced pit walls */
   const wallC = ['#7a4f45', '#8d5a48', '#6c4540', '#9a6650', '#7f5046'];
   for (let k = 0; k < 5; k++) { const r = ARENA + 7 + k * 9, h = 6 + k * .5, y = k * 6;
