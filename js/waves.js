@@ -21,8 +21,8 @@ function waveList(n) {
   return list;
 }
 function updWaves(dt) {
-  if (toSpawn.length) { spawnT -= dt; if (spawnT <= 0 && enemies.filter(e => !e.dead).length < 20) { spawnT = Math.max(.3, .8 - wave * .04); const t = toSpawn.shift(); let el = null; if (!TYPES[t].boss && wave >= 2 && Math.random() < Math.min(.32, .06 + wave * .025) * (daily ? daily.eliteMul : 1)) el = pick(Object.keys(ELITE).filter(k => !(k === 'fogo' && TYPES[t].ward))); spawnEnemy(t, el); } }
-  else if (!enemies.some(e => !e.dead)) { between -= dt; if (wave > 0 && picked < wave && between <= 2.2) { openPick(); return; } if (between <= 0) { wave++; toSpawn = waveList(wave); between = 3.5; if (NET.host) { bcast({ t: 'wave', n: wave }); onWaveStart(wave); }
+  if (toSpawn.length) { spawnT -= dt; if (spawnT <= 0 && enemies.filter(e => !e.dead).length < 20) { spawnT = Math.max(.3, .8 - wave * .04); const t = toSpawn.shift(); let el = null; if (!TYPES[t].boss && wave >= 2 && Math.random() < Math.min(.32, .06 + wave * .025) * (daily ? daily.eliteMul : 1) * (weather === 'blood' ? 2 : 1)) el = pick(Object.keys(ELITE).filter(k => !(k === 'fogo' && TYPES[t].ward))); spawnEnemy(t, el); } }
+  else if (!enemies.some(e => !e.dead)) { between -= dt; if (wave > 0 && picked < wave && between <= 2.2) { openPick(); return; } if (between <= 0) { wave++; toSpawn = waveList(wave); between = 3.5; if (NET.host) { bcast({ t: 'wave', n: wave }); onWaveStart(wave); } rollWeather();
       const wi = Math.floor((wave - 1) / 5) % 3; if (wi !== curWorld) { spawnT = 2; if (NET.host) bcast({ t: 'world', i: wi }); $('fade').classList.add('on'); setTimeout(() => { setWorld(wi); placeProps(); pop('wavebn', world.worlds[wi].name, ['#ffd27a', '#8dffb0', '#ffb04a'][wi]); $('fade').classList.remove('on'); }, 600); } else placeProps(); spawnT = .4; if (wave % 5) pop('wavebn', 'Onda ' + wave, '#ffd27a'); sfx('wave'); if (wave > 1) player.hp = Math.min(player.maxHp, player.hp + 20); } }
 }
 

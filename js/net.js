@@ -117,6 +117,7 @@ function onGuestMsg(m) {
     case 'tele': { const p = new V3(m.p[0], 0, m.p[1]), r = m.r; tele(p, r, m.d, () => { shock(p.clone().setY(.3), [3, .8, .4], r * 1.2, .4, 'ring'); puff(p.clone().setY(.4), 14, [.9, .7, .55], r, 1.6, 1, { jit: r * .5 }); decal(p, r * .5); sfx('thud'); }); break; }
     case 'ep': ghostEproj(m); break;
     case 'bd': boulder(new V3(...m.f), new V3(...m.to), m.tf, m.k === 'dyn' ? 'dyn' : 'rock'); break;
+    case 'wx': setWeather(m.k, false); break;
     case 'poison': player.poisonT = Math.max(player.poisonT || 0, +m.s || 0); break;
     case 'clear': slowmo = 1; wflash = .25; pop('wavebn', 'Onda limpa!', '#8dff9a'); break;
     case 'pick': if (state === 'play') { NET.paused = false; hide('pauseov'); openPick(); } break;

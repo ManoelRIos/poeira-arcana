@@ -26,7 +26,7 @@ function nearest(p, maxD, ex = []) { let b = null, bd = maxD; for (const e of en
 function within(p, r) { return enemies.filter(e => alive(e) && Math.hypot(e.root.position.x - p.x, e.root.position.z - p.z) < r + e.T.rad * .5); }
 function spawnEnemy(type, elite = null, at = null) {
   if (NET.guest && !at) return null; if (!TYPES[type]) return null;
-  const e = makeEnemy(type); e.id = at ? at.i : ++eidSeq; if (elite && ELITE[elite]) applyElite(e, elite); if (at && at.w && e.wardRing && EL[at.w]) { e.ward = at.w; e.wardRing.material.color.copy(HDR(...EL[at.w].col)); } if (daily) { e.spMul = (e.spMul || 1) * daily.fast; e.hp = e.maxHp = Math.round(e.maxHp * daily.hpMul); } let x, z, n = 0;
+  const e = makeEnemy(type); e.id = at ? at.i : ++eidSeq; if (elite && ELITE[elite]) applyElite(e, elite); if (at && at.w && e.wardRing && EL[at.w]) { e.ward = at.w; e.wardRing.material.color.copy(HDR(...EL[at.w].col)); } if (weather === 'blood') e.spMul = (e.spMul || 1) * 1.2; if (daily) { e.spMul = (e.spMul || 1) * daily.fast; e.hp = e.maxHp = Math.round(e.maxHp * daily.hpMul); } let x, z, n = 0;
   if (at) { x = at.x; z = at.z; e.hp = e.maxHp = at.hp; }
   else do { const a = Math.random() * 6.283, d = rand(ARENA - 10, ARENA - 3); x = Math.cos(a) * d; z = Math.sin(a) * d; } while ((Math.hypot(x - player.pos.x, z - player.pos.z) < 14 || remotes.some(rp => Math.hypot(x - rp.pos.x, z - rp.pos.z) < 10)) && n++ < 15);
   e.root.position.set(x, 0, z); e.root.rotation.y = Math.atan2(player.pos.x - x, player.pos.z - z); scene.add(e.root); enemies.push(e);

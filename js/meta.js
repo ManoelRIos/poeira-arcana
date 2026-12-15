@@ -1,7 +1,7 @@
 /* Poeira Arcana — Almas, altar, seleção de herói, opções e resultado.
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ---------- almas, altar e heróis ---------- */
-function gainSouls(n, p) { const g = Math.max(1, Math.round(n * (1 + .2 * (altar.ganancia || 0)) * (daily ? daily.soulMul : 1))); souls += g; runSouls += g; saveMeta(); if (p) burst(add, p, 4 + g, [.6, 2, 2.8], 3, .25, .8, { up: 2.5, tile: 1 }); }
+function gainSouls(n, p) { const g = Math.max(1, Math.round(n * (1 + .2 * (altar.ganancia || 0)) * (daily ? daily.soulMul : 1) * (S.soulMul || 1) * (weather === 'blood' ? 2 : 1))); souls += g; runSouls += g; saveMeta(); if (p) burst(add, p, 4 + g, [.6, 2, 2.8], 3, .25, .8, { up: 2.5, tile: 1 }); }
 function renderMeta() {
   document.querySelectorAll('.soulc').forEach(el => el.textContent = souls);
   $('heroes').innerHTML = Object.entries(HEROES).map(([k, D]) => `<button class="hcard${k === heroKey ? ' on' : ''}" data-k="${k}" style="--c:${D.col}"><strong>${D.n}</strong><span class="role">${D.role} · ${D.hp} de vida</span><em>${D.d}</em><span class="role">Z: ${D.skill.n} · Nível ${heroLvl(k)}</span>${records[k] ? `<span class="role">Recorde: onda ${records[k].wave}</span>` : ''}<span class="hl" id="hl-${k}"></span></button>`).join('');
@@ -74,5 +74,6 @@ function showResults() {
   $('rstats').innerHTML = [['Onda', wave], ['Tempo', `${mm}:${String(ss).padStart(2, '0')}`], ['Pontos', score], ['Abates', kills], ['Elites', st.elites], ['Chefes', st.bosses], ['Sinergias', combos], ['Maior golpe', Math.round(st.maxHit)], ['Almas', '+' + runSouls]].map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('');
   $('rdmg').innerHTML = dm.length ? dm.map(([k, v]) => { const c = DCAT[k] || [k, '#fff']; return `<div class="bar"><span>${c[0]}</span><i style="--w:${(v / top * 100).toFixed(1)}%;--c:${c[1]}"></i><b>${Math.round(v / tot * 100)}%</b></div>`; }).join('') : '<p class="note">Nenhum dano causado.</p>';
   $('rcombo').innerHTML = topC.length ? topC.map(([k, v]) => `<span class="don" style="--c:${COMBOS[k].c}">${COMBOS[k].n} ×${v}</span>`).join('') : '<span class="note">Nenhuma sinergia nesta partida. Tente misturar dois poderes no mesmo alvo.</span>';
+  if (relics.length) $('rcombo').innerHTML += relicChips();
   $('rkills').textContent = Object.entries(st.kills).map(([k, v]) => `${TNAME[k] || k} ${v}`).join(' · ');
 }
