@@ -2,31 +2,36 @@
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ================= combat core ================= */
 function hit(e, amt, col, big = false) {
-  if (e.dead) return; const cat = COLCAT[col] || 'basic'; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.corr > 0) amt *= 1.35 + S.corr; if (player.furyT > 0) amt *= 1.4; if (e.golem) { if (golemExposed(e)) amt *= 1.5; else { amt *= e.corr > 0 ? .45 : .25; col = '#c9c2d6'; } } if (e.elite === 'blind' && !big && !(e.corr > 0)) { amt *= .45; col = '#c9c2d6'; sfx('metal'); } else sfx('ehit'); if (stats && state === 'play') { stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; if (amt > stats.maxHit) stats.maxHit = amt; } e.hp -= amt; e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40);
+  if (e.dead) return; if (NET.guest) { if (!NET.replay) { e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40); } return; } const cat = COLCAT[col] || 'basic'; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.corr > 0) amt *= 1.35 + S.corr; if (player.furyT > 0) amt *= 1.4; if (e.golem) { if (golemExposed(e)) amt *= 1.5; else { amt *= e.corr > 0 ? .45 : .25; col = '#c9c2d6'; } } if (e.elite === 'blind' && !big && !(e.corr > 0)) { amt *= .45; col = '#c9c2d6'; sfx('metal'); } else sfx('ehit'); if (stats && state === 'play') { stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; if (amt > stats.maxHit) stats.maxHit = amt; } e.hp -= amt; e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40);
   if (!e.T.boss && amt >= 12 && e.st !== 'attack' && e.st !== 'shoot' && e.frozen <= 0 && e.hitT <= 0) { e.hitT = .5; eplay(e, 'Hit_A', { once: true, force: true, speed: 1.6, fade: .05 }); e.st = 'hit'; e.stT = .32; }
   if (e.hp <= 0) killE(e);
 }
-function dot(e, amt, col) { if (e.dead) return; if (stats && state === 'play') { const cat = COLCAT[col] || 'basic'; stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; } e.hp -= amt; e.dotAcc += amt; if (e.dotAcc >= 8) { num(chest(e).setY(e.T.chest + .7 * e.s), Math.round(e.dotAcc), col); e.dotAcc = 0; } if (e.hp <= 0) killE(e); }
+function dot(e, amt, col) { if (e.dead || NET.guest) return; if (stats && state === 'play') { const cat = COLCAT[col] || 'basic'; stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; } e.hp -= amt; e.dotAcc += amt; if (e.dotAcc >= 8) { num(chest(e).setY(e.T.chest + .7 * e.s), Math.round(e.dotAcc), col); e.dotAcc = 0; } if (e.hp <= 0) killE(e); }
 function killE(e) {
-  if (e.dead) return; if (stats && state === 'play') { stats.kills[e.type] = (stats.kills[e.type] || 0) + 1; if (e.elite) stats.elites++; if (e.T.boss) stats.bosses++; } e.dead = true; e.dying = 2.2; e.mixer.timeScale = 1; eplay(e, 'Death_C_Skeletons', { once: true, force: true, speed: 1.2, fade: .05 }); unfreeze(e);
+  if (e.dead || (NET.guest && !NET.killOK)) return; if (NET.host) bcast({ t: 'kill', i: e.id }); if (stats && state === 'play') { stats.kills[e.type] = (stats.kills[e.type] || 0) + 1; if (e.elite) stats.elites++; if (e.T.boss) stats.bosses++; } e.dead = true; e.dying = 2.2; e.mixer.timeScale = 1; eplay(e, 'Death_C_Skeletons', { once: true, force: true, speed: 1.2, fade: .05 }); unfreeze(e);
   const c = chest(e); burst(smoke, c, e.T.boss ? 60 : 18, [.95, .9, .78], 7, .22 * e.s, 1.1, { gr: -18, up: 4, dr: .8, tile: 3, spin: 8 });
   burst(add, c, 20, C.soul, 3, .35, 1.2, { up: 2.5, gr: 1, tile: 1 }); shock(c, C.soul, 1.6 * e.s, .3, 'sphere', { a: .6 });
   score += e.T.pts; sfx('kill'); if (Math.random() < (e.T.boss ? 1 : .12)) for (let i = 0; i < (e.T.boss ? 5 : 1); i++) spawnCandle(e.root.position.clone().add(new V3(rand(-2, 2), 0, rand(-2, 2))));
   if (e.mark > 0) harvest(e);
   ult = Math.min(100, ult + (e.elite ? 15 : 2)); if (state === 'play') gainSouls(e.T.boss ? 40 : e.elite ? 6 : e.type === 'minion' ? 1 : 2, chest(e));
   if (e.elite) { score += e.T.pts * 2; spawnCandle(e.root.position.clone().add(new V3(rand(-1, 1), 0, rand(-1, 1)))); }
-  if (e.elite === 'expl') { const p = e.root.position.clone(); tele(p, 3.6, .8, () => { const c = p.clone().setY(1); shock(c, C.fire, 4, .35, 'sphere', { a: .9 }); shock(c, C.fire, 5, .4, 'ring'); burst(add, c, 60, C.fire, 10, .55, .55, { up: 2 }); puff(c, 14, [.3, .18, .16], 4, 1.8, 1.3, { up: 2, a: .6 }); flashL(c, C.fire, 80, 18); shake += .5; sfx('boom'); decal(p, 2.4); for (const o of within(p, 3.8)) applyEl(o, 'fire', 40); if (Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 3.6) hurtPlayer(15, p); propsIn(p, 3.8); }); }
+  if (e.elite === 'expl') { const p = e.root.position.clone(); tele(p, 3.6, .8, () => { const c = p.clone().setY(1); shock(c, C.fire, 4, .35, 'sphere', { a: .9 }); shock(c, C.fire, 5, .4, 'ring'); burst(add, c, 60, C.fire, 10, .55, .55, { up: 2 }); puff(c, 14, [.3, .18, .16], 4, 1.8, 1.3, { up: 2, a: .6 }); flashL(c, C.fire, 80, 18); shake += .5; sfx('boom'); decal(p, 2.4); for (const o of within(p, 3.8)) applyEl(o, 'fire', 40); hurtArea(p, 3.6, 15, 99); propsIn(p, 3.8); }); }
   if (S.vamp && state === 'play') player.hp = Math.min(player.maxHp, player.hp + 2 * S.vamp);
-  if (state === 'play' && !toSpawn.length && !enemies.some(o => !o.dead) && !e.T.boss) { slowmo = 1; wflash = .25; pop('wavebn', 'Onda limpa!', '#8dff9a'); }
+  if (state === 'play' && !NET.guest && !toSpawn.length && !enemies.some(o => !o.dead) && !e.T.boss) { if (NET.host) bcast({ t: 'clear' }); slowmo = 1; wflash = .25; pop('wavebn', 'Onda limpa!', '#8dff9a'); }
   if (e.T.boss) { combo('plasma'); wflash = .8; freeze = .25; shake += 1; pop('wavebn', e.type === 'witch' ? 'Bruxa derrotada!' : e.type === 'golem' ? 'Golem derrotado!' : 'Xerife derrotado!', '#ffd27a'); }
 }
 function hurtPlayer(d, from) {
-  if (player.inv > 0 || state !== 'play' || player.dead) return;
+  if (player.inv > 0 || state !== 'play' || player.dead || (NET.guest && !NET.hurtOK)) return;
   if (heroKey === 'knight') { d *= .8; if (blocking) { d *= .25; hshot('Block_Hit', .3, 1.8); burst(add, player.pos.clone().setY(1.3).addScaledVector(new V3(Math.sin(yaw), 0, Math.cos(yaw)), .8), 16, C.gold, 5, .3, .3, { tile: 1 }); sfx('block'); } }
   player.hp -= d; player.inv = .55; hurt = 1; shake += .4; sfx('hurt');
   burst(add, player.pos.clone().setY(1.4), 14, C.blood, 4, .25, .4, { tile: 1 }); if (H.full <= 0) hshot('Hit_A', .35, 1.6);
   if (from) { const dx = player.pos.x - from.x, dz = player.pos.z - from.z, l = Math.hypot(dx, dz) || 1; player.pos.x += dx / l * .6; player.pos.z += dz / l * .6; }
   if (player.hp <= 0) die();
+}
+function hurtArea(p, r, d, maxY = 1.2) {
+  if (NET.guest) return;
+  if (Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < r && player.pos.y < maxY) hurtPlayer(d, p);
+  if (NET.host) for (const rp of remotes) if (!rp.dead && Math.hypot(rp.pos.x - p.x, rp.pos.z - p.z) < r && rp.pos.y < maxY) netHurt(rp, d, p);
 }
 function applyEl(e, el, amt) {
   if (e.dead) return; const c = chest(e), col = EL[el] ? EL[el].hex : '#fff';
@@ -43,7 +48,7 @@ function applyEl(e, el, amt) {
   else if (el === 'shadow') { hit(e, amt, col); if (!e.dead) markE(e); }
   else hit(e, amt, col);
 }
-function chill(e, v) { if (e.dead || e.frozen > 0 || e.ward === 'ice') return; e.chill += v * S.chill * (e.T.boss ? .35 : 1); if (e.chill >= 2) freezeE(e); }
+function chill(e, v) { if (NET.guest || e.dead || e.frozen > 0 || e.ward === 'ice') return; e.chill += v * S.chill * (e.T.boss ? .35 : 1); if (e.chill >= 2) freezeE(e); }
 function freezeE(e) {
   e.chill = 0; e.frozen = e.T.boss ? 1 + S.freezeBonus * .3 : 2.6 + S.freezeBonus; e.mixer.timeScale = 0; sfx('ice');
   if (!e.ice) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshToonMaterial({ color: '#bfe9ff', transparent: true, opacity: .55, emissive: new THREE.Color(.2, .45, .7), gradientMap: null })); m.scale.set(.8 * e.T.rad + .3, e.T.chest * 1.1, .8 * e.T.rad + .3); m.position.copy(e.root.position).setY(e.T.chest * .75); scene.add(m); outline(m, .04); e.ice = m; }

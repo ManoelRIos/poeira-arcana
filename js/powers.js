@@ -93,20 +93,21 @@ function updProjs(dt) {
   }
   for (let i = eprojs.length - 1; i >= 0; i--) {
     const p = eprojs[i]; p.life -= dt; p.prev.copy(p.pos);
-    if (p.homing) { const to = player.pos.clone().setY(1.2).sub(p.pos).normalize().multiplyScalar(p.vel.length()); p.vel.lerp(to, Math.min(1, dt * p.homing)); }
+    if (p.homing) { const to = (p.tgt || player.pos).clone().setY(1.2).sub(p.pos).normalize().multiplyScalar(p.vel.length()); p.vel.lerp(to, Math.min(1, dt * p.homing)); }
     p.pos.addScaledVector(p.vel, dt); p.m.position.copy(p.pos); if (p.type === 'bolt') p.m.lookAt(p.pos.clone().add(p.vel));
     add.emit(p.pos.x, p.pos.y, p.pos.z, 0, 0, 0, p.col, p.type === 'orb' ? .6 : .3, .25, { a: .8 });
     let done = p.life <= 0 || p.pos.y < .1;
     if (!done && segHit(p.prev, p.pos, player.pos.clone().setY(1.1), blocking ? 1.2 : .75)) { if (blocking && heroKey === 'knight') { done = true; const dir = aim.point.clone().sub(p.pos).normalize(); spawnProj('arcane', p.pos.clone(), dir.multiplyScalar(55), { life: 1.4, dmg: 22 }); num(player.pos.clone().setY(2.6), 'Refletido!', '#6fe3ff'); burst(add, p.pos, 14, C.gold, 5, .3, .3, { tile: 1 }); sfx('zap'); } else if (player.inv <= 0) { hurtPlayer(p.dmg, p.pos); done = true; } }
+    if (!done && NET.host && !p.ghost) for (const rp of remotes) if (!rp.dead && segHit(p.prev, p.pos, rp.pos.clone().setY(1.1), .75)) { if (!rp.inv) { netHurt(rp, p.dmg, p.pos); done = true; } break; }
     if (done) { burst(add, p.pos, 10, p.col, 4, .3, .3, { tile: 1 }); scene.remove(p.m); p.m.traverse(o => o.material && o.material.dispose()); eprojs.splice(i, 1); }
   }
 }
 function enemyShoot(e) {
-  const from = chest(e).add(new V3(Math.sin(e.root.rotation.y) * .8, .2, Math.cos(e.root.rotation.y) * .8)), to = player.pos.clone().setY(1.1), dir = to.sub(from).normalize();
+  const from = chest(e).add(new V3(Math.sin(e.root.rotation.y) * .8, .2, Math.cos(e.root.rotation.y) * .8)), to = (e.tp || player.pos).clone().setY(1.1), dir = to.sub(from).normalize();
   let m; if (e.T.ranged === 'bolt') { m = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, .9), new THREE.MeshBasicMaterial({ color: HDR(3, 1.4, .5) })); m.add(glowSprite([2, .8, .3], 1.2)); }
   else { m = new THREE.Mesh(sph, new THREE.MeshBasicMaterial({ color: HDR(2.4, .5, 2.8) })); m.scale.setScalar(.3); const gs = glowSprite([2, .4, 2.4], 2); gs.scale.setScalar(2 / .3); m.add(gs); }
   m.position.copy(from); scene.add(m); sfx('eshot');
-  eprojs.push({ m, type: e.T.ranged, pos: from.clone(), prev: from.clone(), vel: dir.multiplyScalar(e.T.ranged === 'bolt' ? 28 : 13), dmg: e.T.dmg, life: 3.5, col: e.T.ranged === 'bolt' ? [3, 1.4, .5] : [2.4, .5, 2.8], homing: e.T.ranged === 'orb' ? 1.4 : 0 });
+  eprojs.push({ m, type: e.T.ranged, pos: from.clone(), prev: from.clone(), vel: dir.multiplyScalar(e.T.ranged === 'bolt' ? 28 : 13), dmg: e.T.dmg, life: 3.5, col: e.T.ranged === 'bolt' ? [3, 1.4, .5] : [2.4, .5, 2.8], homing: e.T.ranged === 'orb' ? 1.4 : 0, tgt: e.tp, tgtPid: e.tgk }); netEproj(eprojs[eprojs.length - 1]);
 }
 
 /* ================= telegraphs (boss) ================= */
@@ -197,7 +198,7 @@ function jump() { if (!player.ground || player.dead || player.dodgeT > 0) return
 /* ---------- habilidade única do herói (Z) ---------- */
 function skill() {
   if (cd.skill > 0 || player.dead || state !== 'play') return; cd.skill = CD.skill * S.cdMul; const D = HEROES[heroKey], f = new V3(Math.sin(yaw), 0, Math.cos(yaw));
-  pop('combo', D.skill.n, D.col);
+  if (!NET.replay) pop('combo', D.skill.n, D.col);
   if (heroKey === 'mage') {
     const mv = moveVec(), dir = mv.lengthSq() > 0 ? mv : f, from = player.pos.clone(); blink(from);
     player.pos.addScaledVector(dir, 9); collide(player.pos, .55); player.inv = Math.max(player.inv, .35); blink(player.pos.clone()); samp('phaser', .6, .8); fovK = 8;

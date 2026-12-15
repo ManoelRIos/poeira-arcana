@@ -28,13 +28,13 @@ if (isTouch) {
   view.addEventListener('touchend', endT); view.addEventListener('touchcancel', endT);
   const hold = (id, down, up) => { const b = $(id); if (!b) return; b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); initAudio(); b.classList.add('press'); down(); }, { passive: false }); const u = e => { e.preventDefault(); b.classList.remove('press'); if (up) up(); }; b.addEventListener('touchend', u); b.addEventListener('touchcancel', u); };
   hold('t-atk', () => { if (state === 'play') firing = true; }, () => firing = false);
-  hold('t-alt', () => { if (state === 'play') altAction(); }, () => { aiming = false; blocking = false; });
+  hold('t-alt', () => { if (state === 'play') doAct('alt'); }, () => { aiming = false; blocking = false; });
   hold('t-jump', () => { if (state === 'play') jump(); });
   hold('t-pause', () => { if (state === 'play') pause(); });
-  const tap = { 's-dodge': dodge, 's-skill': skill, 's-ult': ultimate, 's-gun': null, 's-alt': null }; for (const k in EL) tap['s-' + k] = () => cast(k);
+  const tap = { 's-dodge': () => doAct('dodge'), 's-skill': () => doAct('skill'), 's-ult': () => doAct('ult'), 's-gun': null, 's-alt': null }; for (const k in EL) tap['s-' + k] = () => doAct('cast', k);
   for (const id in tap) if (tap[id]) hold(id, () => { if (state === 'play') tap[id](); });
   hold('s-gun', () => { if (state === 'play') firing = true; }, () => firing = false);
-  hold('s-alt', () => { if (state === 'play') altAction(); }, () => { aiming = false; blocking = false; });
+  hold('s-alt', () => { if (state === 'play') doAct('alt'); }, () => { aiming = false; blocking = false; });
   /* mira assistida: se nada estiver na mira, escolhe o inimigo mais próximo do centro dentro de um cone */
   const baseAim = computeAim;
   computeAim = function () {

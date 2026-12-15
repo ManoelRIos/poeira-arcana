@@ -76,6 +76,7 @@ body.menu #hud{display:none}
     </div>
     <div id="stats" class="stroke">Onda <b id="wavet">0</b>Pontos <span id="score">0</span> · Combos <span id="combos">0</span><br>Almas <span id="souls">0</span><span id="dailytag" class="hide"><br><b style="font-size:16px;color:#c9a6ff">Desafio do dia</b></span></div>
   </div>
+  <div id="team"></div>
   <div id="bossbar" class="hide"><span class="stroke" id="bossn">Xerife Ossudo</span><div id="bossb"><div id="bossf"></div></div></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div>
   <div id="combo" class="stroke"></div>
@@ -157,7 +158,7 @@ button:focus-visible{outline:4px solid var(--volt);outline-offset:3px}
 </style>
 <div class="ov" id="menu">
   <div class="card">
-    <div class="head"><h1 class="stroke">Poeira Arcana</h1><div class="go"><button id="dailybtn" class="btn2" style="font-size:18px;padding:8px 16px;min-height:48px">Desafio do dia</button><span class="soul" title="Almas"><svg viewBox="0 0 24 24"><path d="M12 2c4 5 7 8 7 12a7 7 0 0 1-14 0c0-4 3-7 7-12z" fill="#9fe8ff" stroke="#2b1424" stroke-width="2"/></svg><span class="soulc">0</span></span><button id="play" disabled>Jogar</button></div></div>
+    <div class="head"><h1 class="stroke">Poeira Arcana</h1><div class="go"><button id="netbtn" class="btn2" style="font-size:18px;padding:8px 16px;min-height:48px">Jogar com amigos</button><button id="dailybtn" class="btn2" style="font-size:18px;padding:8px 16px;min-height:48px">Desafio do dia</button><span class="soul" title="Almas"><svg viewBox="0 0 24 24"><path d="M12 2c4 5 7 8 7 12a7 7 0 0 1-14 0c0-4 3-7 7-12z" fill="#9fe8ff" stroke="#2b1424" stroke-width="2"/></svg><span class="soulc">0</span></span><button id="play" disabled>Jogar</button></div></div>
     <p class="sub">Escolha seu herói, misture sete poderes e sobreviva às ondas. A cada 5 ondas a arena muda e um chefe aparece.</p>
     <div class="tabs"><button class="tab on" data-t="t-heroi">Herói</button><button class="tab" data-t="t-altar">Altar</button><button class="tab" data-t="t-grim">Grimório <small class="gcount"></small></button><button class="tab" data-t="t-placar">Placar</button><button class="tab" data-t="t-ctl">Controles</button><button class="tab" data-t="t-opt">Opções</button></div>
     <section class="tabp" id="t-heroi"><div id="daily" class="hcard" style="--c:#c9a6ff;margin-bottom:10px;cursor:default"><span class="role">Desafio do dia</span><div id="dailyinfo"></div></div><div id="heroes"></div></section>
@@ -202,7 +203,7 @@ background:linear-gradient(170deg,color-mix(in srgb,var(--c) 22%,#4a2346),#2e143
 .dons{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
 .don{font-weight:900;font-size:14px;padding:4px 11px;border-radius:99px;border:2px solid var(--c);color:var(--c);background:rgba(20,6,20,.45)}
 </style>
-<div class="ov hide" id="pickov"><div class="pickw"><h1 class="stroke">Escolha um dom</h1><p class="sub stroke">Onda <span id="pkw"></span> limpa. Clique numa carta ou use 1, 2 e 3.</p><div id="cards"></div><button id="reroll" class="hide" style="margin-top:18px;font-size:20px;padding:8px 24px">Trocar cartas</button></div></div>
+<div class="ov hide" id="pickov"><div class="pickw"><h1 class="stroke">Escolha um dom</h1><p class="sub stroke">Onda <span id="pkw"></span> limpa. Clique numa carta ou use 1, 2 e 3.</p><div id="cards"></div><div id="pkwait" class="hide stroke">Esperando <span></span> escolher… <button id="pkgo" class="btn2">Continuar sem esperar</button></div><button id="reroll" class="hide" style="margin-top:18px;font-size:20px;padding:8px 24px">Trocar cartas</button></div></div>
 <style>
 .orow{display:grid;gap:6px;margin-bottom:14px}.orow label{display:flex;justify-content:space-between;font-weight:800;font-size:15px}.orow b{color:var(--gold)}
 .orow input[type=range]{width:100%;accent-color:var(--gold);height:26px}
@@ -236,9 +237,42 @@ body.touch #tip,body.touch .slot>b{display:none}
 body.touch #slots{left:auto;right:auto;transform:none;left:50%;translate:-50% 0}
 @media (orientation:portrait){body.touch #rot{display:flex}}
 #rot{display:none;position:fixed;inset:0;z-index:40;background:#2b1424;color:var(--ink);align-items:center;justify-content:center;text-align:center;font-family:"Lilita One";font-size:26px;padding:24px}
+#netov{z-index:25;background:rgba(43,20,36,.6)}
+.netcols{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}@media(max-width:620px){.netcols{grid-template-columns:1fr}}
+.netcols h2,#netlobby h2{margin:6px 0}
+#netbody input{font:800 18px Nunito,sans-serif;color:var(--ink);background:#2b1424;border:3px solid var(--line);border-radius:12px;padding:8px 12px;width:100%;box-sizing:border-box}
+#netcodein{text-transform:uppercase;letter-spacing:.3em;font-family:"Lilita One"!important;font-size:24px!important;margin-bottom:10px;text-align:center}
+#netbody .orow{display:flex;flex-direction:column;gap:6px}
+.code{font-family:"Lilita One";letter-spacing:.18em;color:var(--gold);font-size:34px}
+.netinv{display:flex;gap:10px;margin:8px 0 12px}.netinv input{flex:1;font-size:13px!important}.netinv button{font-size:16px;padding:6px 14px;min-height:40px;white-space:nowrap}
+#netlist{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+#netlist li{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:3px solid var(--line);border-radius:14px;background:#3a1838;border-left:8px solid var(--c)}
+#netlist li b{font-family:"Lilita One";font-weight:400;font-size:20px;color:var(--c)}#netlist li span{font-weight:800;font-size:14px;color:var(--dim)}
+#netlist li.empty{border-left-color:#2b1424;color:var(--dim);font-weight:800;opacity:.6}
+#netst{margin-top:10px;color:#ffc2cc}
+#team{position:absolute;left:16px;top:92px;display:flex;flex-direction:column;gap:6px}
+.tm{display:grid;grid-template-columns:auto;gap:2px;font-weight:900;font-size:14px;text-shadow:0 2px 0 var(--line)}.tm b{color:var(--c)}
+.tm i{display:block;width:150px;height:9px;background:#2b1424;border:2px solid var(--line);border-radius:6px;overflow:hidden}.tm u{display:block;height:100%;background:linear-gradient(#ff8a9a,#ff4d6d);text-decoration:none}
+.tm.dead{opacity:.6}.tm em{font-style:normal;font-size:12px;color:#ffc2cc}
+#pkwait{margin-top:18px;font-size:20px;font-weight:900}#pkwait button{margin-left:12px;font-size:16px;padding:6px 16px;min-height:40px}
+body:not(.online) #team{display:none}
 #fps{position:absolute;left:16px;top:80px;font-size:13px;font-weight:900;color:var(--dim);text-shadow:0 2px 0 var(--line)}
 .btn2{background:linear-gradient(#e9d6ff,#b48cff)}
 </style>
+<div class="ov hide" id="netov"><div class="card" style="width:min(620px,100%)">
+  <div class="head"><h1 class="stroke" style="font-size:46px">Jogar com amigos</h1><div class="go"><button id="netclose" class="btn2" style="font-size:18px;padding:6px 18px;min-height:44px">Fechar</button></div></div>
+  <p class="sub">Até 4 jogadores na mesma arena. Cada um escolhe o próprio herói na aba Herói. Quem cria a sala roda a partida, então é melhor que seja quem tem a internet mais estável.</p>
+  <div id="netbody">
+    <div class="orow"><label for="netname">Seu nome</label><input id="netname" maxlength="14" placeholder="Jogador" autocomplete="off"></div>
+    <div id="netjoin"><div class="netcols"><div><h2>Criar uma sala</h2><p class="note">Você recebe um código para mandar aos amigos.</p><button id="nethost">Criar sala</button></div>
+      <div><h2>Entrar numa sala</h2><input id="netcodein" maxlength="5" placeholder="CÓDIGO" autocomplete="off" spellcheck="false"><button id="netjoinb" class="btn2">Entrar</button></div></div></div>
+    <div id="netlobby" class="hide"><h2>Sala <span id="netcode" class="code"></span></h2>
+      <div class="netinv"><input id="netlink" readonly><button id="netcopy" class="btn2">Copiar convite</button></div>
+      <ul id="netlist"></ul>
+      <div class="go"><button id="netgo">Começar</button><span id="netwait" class="note">Esperando o anfitrião começar…</span><button id="netleave" class="btn2" style="font-size:18px;padding:6px 18px;min-height:44px">Sair da sala</button></div></div>
+    <p id="netst" class="note hide"></p>
+  </div>
+</div></div>
 <div class="ov hide" id="pauseov"><div class="card" style="width:min(760px,100%)"><div class="head"><h1 class="stroke" style="font-size:52px">Pausa</h1><div class="go"><button id="resume">Continuar</button></div></div>
 <div class="res" style="margin-top:0"><div><h2>Opções</h2><div class="opts"></div><button id="quit" class="btn2" style="font-size:18px;padding:6px 18px;min-height:44px">Voltar ao menu</button></div>
 <div><h2>Dons desta partida</h2><div class="dons"></div><h2>Grimório <small class="gcount"></small></h2><ul class="grim"></ul></div></div></div></div>
