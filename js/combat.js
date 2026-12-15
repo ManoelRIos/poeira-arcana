@@ -2,28 +2,30 @@
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ================= combat core ================= */
 function hit(e, amt, col, big = false) {
-  if (e.dead) return; if (NET.guest) { if (!NET.replay) { e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40); } return; } const cat = COLCAT[col] || 'basic'; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.corr > 0) amt *= 1.35 + S.corr; if (player.furyT > 0) amt *= 1.4; if (e.golem) { if (golemExposed(e)) amt *= 1.5; else { amt *= e.corr > 0 ? .45 : .25; col = '#c9c2d6'; } } if (e.elite === 'blind' && !big && !(e.corr > 0)) { amt *= .45; col = '#c9c2d6'; sfx('metal'); } else sfx('ehit'); if (stats && state === 'play') { stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; if (amt > stats.maxHit) stats.maxHit = amt; } e.hp -= amt; e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40);
+  if (e.dead) return; const cat = COLCAT[col] || 'basic'; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.corr > 0) amt *= 1.35 + S.corr; if (player.furyT > 0) amt *= 1.4; amt *= hitMods(e, cat, big); if (amt <= 0) return; if (e.golem) { if (golemExposed(e)) amt *= 1.5; else { amt *= e.corr > 0 ? .45 : .25; col = '#c9c2d6'; } } if (e.elite === 'blind' && !big && !(e.corr > 0)) { amt *= .45; col = '#c9c2d6'; sfx('metal'); } else sfx('ehit');
+  if (NET.guest) { e.flash = .09; if (!NET.replay) num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40); return; } if (stats && state === 'play') { stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; if (amt > stats.maxHit) stats.maxHit = amt; } e.hp -= amt; e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40);
   if (!e.T.boss && amt >= 12 && e.st !== 'attack' && e.st !== 'shoot' && e.frozen <= 0 && e.hitT <= 0) { e.hitT = .5; eplay(e, 'Hit_A', { once: true, force: true, speed: 1.6, fade: .05 }); e.st = 'hit'; e.stT = .32; }
   if (e.hp <= 0) killE(e);
 }
 function dot(e, amt, col) { if (e.dead || NET.guest) return; if (stats && state === 'play') { const cat = COLCAT[col] || 'basic'; stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; } e.hp -= amt; e.dotAcc += amt; if (e.dotAcc >= 8) { num(chest(e).setY(e.T.chest + .7 * e.s), Math.round(e.dotAcc), col); e.dotAcc = 0; } if (e.hp <= 0) killE(e); }
 function killE(e) {
-  if (e.dead || (NET.guest && !NET.killOK)) return; if (NET.host) bcast({ t: 'kill', i: e.id }); if (stats && state === 'play') { stats.kills[e.type] = (stats.kills[e.type] || 0) + 1; if (e.elite) stats.elites++; if (e.T.boss) stats.bosses++; } e.dead = true; e.dying = 2.2; e.mixer.timeScale = 1; eplay(e, 'Death_C_Skeletons', { once: true, force: true, speed: 1.2, fade: .05 }); unfreeze(e);
+  if (e.dead || (NET.guest && !NET.killOK)) return; if (NET.host) bcast({ t: 'kill', i: e.id }); if (stats && state === 'play') { stats.kills[e.type] = (stats.kills[e.type] || 0) + 1; if (e.elite) stats.elites++; if (e.T.boss) stats.bosses++; } e.dead = true; e.dying = 2.2; e.mixer.timeScale = 1; eplay(e, 'Death_C_Skeletons', { once: true, force: true, speed: 1.2, fade: .05 }); unfreeze(e); if (e.type === 'kobold' && e.burn > 0) koboldBoom(e);
   const c = chest(e); burst(smoke, c, e.T.boss ? 60 : 18, [.95, .9, .78], 7, .22 * e.s, 1.1, { gr: -18, up: 4, dr: .8, tile: 3, spin: 8 });
   burst(add, c, 20, C.soul, 3, .35, 1.2, { up: 2.5, gr: 1, tile: 1 }); shock(c, C.soul, 1.6 * e.s, .3, 'sphere', { a: .6 });
-  score += e.T.pts; sfx('kill'); if (Math.random() < (e.T.boss ? 1 : .12)) for (let i = 0; i < (e.T.boss ? 5 : 1); i++) spawnCandle(e.root.position.clone().add(new V3(rand(-2, 2), 0, rand(-2, 2))));
+  score += e.T.pts; sfx('kill'); if (e.T.boss) dropRelic(e.root.position.clone().add(new V3(rand(-2, 2), 0, rand(-2, 2)))); else if (e.elite && Math.random() < .2) dropRelic(e.root.position.clone()); if (Math.random() < (e.T.boss ? 1 : .12)) for (let i = 0; i < (e.T.boss ? 5 : 1); i++) spawnCandle(e.root.position.clone().add(new V3(rand(-2, 2), 0, rand(-2, 2))));
   if (e.mark > 0) harvest(e);
-  ult = Math.min(100, ult + (e.elite ? 15 : 2)); if (state === 'play') gainSouls(e.T.boss ? 40 : e.elite ? 6 : e.type === 'minion' ? 1 : 2, chest(e));
+  ult = Math.min(100, ult + (e.elite ? 15 : 2) * (S.ultGain || 1)); if (state === 'play') gainSouls(e.T.boss ? 40 : e.elite ? 6 : e.type === 'minion' ? 1 : 2, chest(e));
   if (e.elite) { score += e.T.pts * 2; spawnCandle(e.root.position.clone().add(new V3(rand(-1, 1), 0, rand(-1, 1)))); }
   if (e.elite === 'expl') { const p = e.root.position.clone(); tele(p, 3.6, .8, () => { const c = p.clone().setY(1); shock(c, C.fire, 4, .35, 'sphere', { a: .9 }); shock(c, C.fire, 5, .4, 'ring'); burst(add, c, 60, C.fire, 10, .55, .55, { up: 2 }); puff(c, 14, [.3, .18, .16], 4, 1.8, 1.3, { up: 2, a: .6 }); flashL(c, C.fire, 80, 18); shake += .5; sfx('boom'); decal(p, 2.4); for (const o of within(p, 3.8)) applyEl(o, 'fire', 40); hurtArea(p, 3.6, 15, 99); propsIn(p, 3.8); }); }
   if (S.vamp && state === 'play') player.hp = Math.min(player.maxHp, player.hp + 2 * S.vamp);
-  if (state === 'play' && !NET.guest && !toSpawn.length && !enemies.some(o => !o.dead) && !e.T.boss) { if (NET.host) bcast({ t: 'clear' }); slowmo = 1; wflash = .25; pop('wavebn', 'Onda limpa!', '#8dff9a'); }
-  if (e.T.boss) { combo('plasma'); wflash = .8; freeze = .25; shake += 1; pop('wavebn', e.type === 'witch' ? 'Bruxa derrotada!' : e.type === 'golem' ? 'Golem derrotado!' : 'Xerife derrotado!', '#ffd27a'); }
+  if (state === 'play' && !NET.guest && !FR.on && !toSpawn.length && !enemies.some(o => !o.dead) && !e.T.boss) { if (NET.host) bcast({ t: 'clear' }); slowmo = 1; wflash = .25; pop('wavebn', 'Onda limpa!', '#8dff9a'); }
+  if (e.type === 'final' && !NET.guest) setTimeout(runVictory, 2500);
+  if (e.T.boss) { combo('plasma'); wflash = .8; freeze = .25; shake += 1; pop('wavebn', e.type === 'witch' ? 'Bruxa derrotada!' : e.type === 'golem' ? 'Golem derrotado!' : e.type === 'final' ? 'O Arauto caiu!' : 'Xerife derrotado!', '#ffd27a'); }
 }
 function hurtPlayer(d, from) {
   if (player.inv > 0 || state !== 'play' || player.dead || (NET.guest && !NET.hurtOK)) return;
   if (heroKey === 'knight') { d *= .8; if (blocking) { d *= .25; hshot('Block_Hit', .3, 1.8); burst(add, player.pos.clone().setY(1.3).addScaledVector(new V3(Math.sin(yaw), 0, Math.cos(yaw)), .8), 16, C.gold, 5, .3, .3, { tile: 1 }); sfx('block'); } }
-  player.hp -= d; player.inv = .55; hurt = 1; shake += .4; sfx('hurt');
+  if (runNight) d *= 1.3; player.hp -= d; player.inv = .55; hurt = 1; shake += .4; sfx('hurt'); if (S.ghostBell && player.hp > 0 && Math.random() < .3) { player.stealthT = Math.max(player.stealthT || 0, 1.5); puff(player.pos.clone().setY(.8), 24, [.55, .5, .62], 5, 2, 1.5, { up: 1, a: .8 }); samp('bell', .4); }
   burst(add, player.pos.clone().setY(1.4), 14, C.blood, 4, .25, .4, { tile: 1 }); if (H.full <= 0) hshot('Hit_A', .35, 1.6);
   if (from) { const dx = player.pos.x - from.x, dz = player.pos.z - from.z, l = Math.hypot(dx, dz) || 1; player.pos.x += dx / l * .6; player.pos.z += dz / l * .6; }
   if (player.hp <= 0) die();
@@ -117,6 +119,7 @@ function zoneEl(z, el) {
     if (el === 'fire') { z.type = 'toxic'; z.t = 6; z.r = Math.min(7, z.r * 1.4); z.combo = true; combo('fumaca'); sfx('fboom'); puff(c, 40, [.75, .9, .2], 6, 2.6, 2, { up: 1.5, jit: z.r * .6, a: .7 }); shock(c, [2, 2.6, .4], z.r * 1.3, .5, 'ring'); }
     else if (el === 'ice') { combo('cristais'); z.t = 0; sfx('shatter'); shock(c, C.acid, z.r * 1.4, .45, 'ring'); for (let i = 0; i < 14; i++) { const q = randIn(z); burst(add, q.setY(.4), 6, C.acid, 6, .4, .5, { up: 6, tile: 3 }); } for (const e of enemies) if (alive(e) && Math.hypot(e.root.position.x - z.x, e.root.position.z - z.z) < z.r + .5) { hit(e, 38 * S.comboDmg, COMBOS.cristais.c, true); if (!e.dead) { chill(e, 1.6); e.corr = 5; } } }
   } else if (z.type === 'gum' && el === 'fire') { z.type = 'fire'; z.t = 6; combo('inferno'); burst(add, c, 80, C.fire, 9, .55, .8, { up: 4, jit: z.r * .6 }); }
+  else if (z.type === 'rift') riftEl(z, el, c);
   else if (z.type === 'fire' && el === 'ice') { combo('vapor'); z.t = 0; puff(c, 36, [1, 1, 1], 6, 2.4, 1.6, { up: 2.5, jit: z.r * .6 }); for (const e of enemies) if (alive(e) && inZone({ ...z, t: 1 }, e.root.position)) hit(e, 35, COMBOS.vapor.c, true); }
   setZoneLook(z);
 }
@@ -124,7 +127,7 @@ function updZones(dt) {
   for (let i = zones.length - 1; i >= 0; i--) {
     const z = zones[i]; z.t -= dt; z.grow = Math.min(1, z.grow + dt * 6); const fade = z.t < .5 ? Math.max(0, z.t / .5) : 1;
     z.g.scale.setScalar(z.r * (.3 + .7 * easeOut(z.grow)) * (.4 + .6 * fade));
-    const inside = enemies.filter(e => alive(e) && inZone(z, e.root.position));
+    const inside = enemies.filter(e => alive(e) && !(e.root.position.y > 2.5) && inZone(z, e.root.position));
     if (z.type === 'tar') { const k = .5 + .15 * Math.sin(time * 3 + z.x); z.rimM.color.setRGB(C.tar[0] * k, C.tar[1] * k, C.tar[2] * k); if (Math.random() < dt * 4 * z.r) { const q = randIn(z); add.emit(q.x, .15, q.z, 0, rand(.3, .8), 0, C.tar, .25, .6, { tile: 0, a: .8 }); } inside.forEach(e => { e.oil = Math.max(e.oil, 1); if (S.tarRoot && !e.tarHit) { e.tarHit = true; e.root2 = 1; burst(add, chest(e), 10, C.tar, 3, .3, .4); } }); }
     else if (z.type === 'fire') {
       const fl = .8 + .3 * Math.sin(time * 20 + z.x) * Math.sin(time * 13); z.rimM.color.setRGB(3 * fl, 1.2 * fl, .3); z.coreM.color.setRGB(1 * fl, .32 * fl, .05);
@@ -146,6 +149,7 @@ function updZones(dt) {
       for (const e of enemies) { if (!alive(e) || e.T.boss) continue; const dx = z.x - e.root.position.x, dz = z.z - e.root.position.z, d = Math.hypot(dx, dz); if (d < z.r * 2) { e.kv.x += dx / (d || 1) * 30 * dt; e.kv.z += dz / (d || 1) * 30 * dt; if (d < z.r) dot(e, 10 * dt, COMBOS.abismo.c); } }
       if (z.t <= dt) { const p = new V3(z.x, .6, z.z); shock(p, C.shadow, z.r * 1.6, .5, 'sphere', { a: .8 }); burst(add, p, 80, C.shadow, 12, .5, .7, { tile: 1 }); flashL(p, C.shadow, 100, 22); shake += .6; sfx('boom'); for (const e of within(p, z.r + 1)) { hit(e, 45 * S.comboDmg, COMBOS.abismo.c, true); if (!e.dead) markE(e); } }
     }
+    if (z.type === 'rift' || z.type === 'lava') updZoneExtra(z, dt, inside);
     if (z.t <= 0) { scene.remove(z.g); z.rimM.dispose(); z.coreM.dispose(); z.shards.children.forEach(s => s.material.dispose()); zones.splice(i, 1); }
   }
 }
@@ -154,6 +158,7 @@ function landBlob(pos, el) {
   if (el === 'tar') {
     sfx('splat'); puff(c, 14, [.12, .06, .16], 5, .7, .7, { up: 3, gr: -10, a: 1 }); burst(add, c, 14, C.tar, 4, .3, .5, { up: 2 });
     const ex = zones.find(z => inZone(z, pos));
+    if (ex && ex.type === 'rift') { zoneEl(ex, 'tar'); return; }
     if (ex) { if (ex.type === 'fire') { ex.t = Math.max(ex.t, 4) + 3; ex.r = Math.min(6.5, ex.r + .6); num(c, 'Combustível!', EL.fire.hex, true); burst(add, c, 40, C.fire, 7, .6, .6, { up: 4 }); } else if (ex.type === 'ice') zoneEl(ex, 'tar'); else { ex.t = Math.max(ex.t, 4) + 5; ex.r = Math.min(5.5, ex.r + .5); } if (ex.type !== 'ice') return; }
     makeZone(pos.x, pos.z, 'tar', 3.4 * S.tarSize, 10 * S.tarSize);
     for (const t of tornados) if (!t.el && t.pos.distanceTo(pos) < 4) infuse(t, 'tar');
@@ -166,7 +171,7 @@ function landBlob(pos, el) {
     makeZone(pos.x, pos.z, 'acid', 3.2 * S.acidSize, 8 * S.acidSize);
   } else {
     sfx('ice'); burst(add, c, 30, C.ice, 7, .4, .6, { up: 3, tile: 3, spin: 8 }); shock(c, C.ice, 4, .4, 'ring'); puff(c, 10, [.85, .95, 1], 4, 1.2, 1, { up: 1.5, a: .7 });
-    let used = false; for (const z of zones) if (inZone(z, pos) && (z.type === 'tar' || z.type === 'fire' || z.type === 'acid')) { zoneEl(z, 'ice'); used = true; }
+    let used = false; for (const z of zones) if (inZone(z, pos) && (z.type === 'tar' || z.type === 'fire' || z.type === 'acid' || z.type === 'rift')) { zoneEl(z, 'ice'); used = true; }
     for (const t of tornados) if (!t.el && t.pos.distanceTo(pos) < 4) infuse(t, 'ice');
     for (const e of within(pos, 3.6)) applyEl(e, 'ice', 14);
     if (!used) makeZone(pos.x, pos.z, 'ice', 3.6, 7);

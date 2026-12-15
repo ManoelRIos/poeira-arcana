@@ -31,7 +31,7 @@ if (isTouch) {
   hold('t-alt', () => { if (state === 'play') doAct('alt'); }, () => { aiming = false; blocking = false; });
   hold('t-jump', () => { if (state === 'play') jump(); });
   hold('t-pause', () => { if (state === 'play') pause(); });
-  const tap = { 's-dodge': () => doAct('dodge'), 's-skill': () => doAct('skill'), 's-ult': () => doAct('ult'), 's-gun': null, 's-alt': null }; for (const k in EL) tap['s-' + k] = () => doAct('cast', k);
+  const tap = { 's-ex0': () => doAct('ex', 0), 's-ex1': () => doAct('ex', 1), 's-dodge': () => doAct('dodge'), 's-skill': () => doAct('skill'), 's-ult': () => doAct('ult'), 's-gun': null, 's-alt': null }; for (const k in EL) tap['s-' + k] = () => doAct('cast', k);
   for (const id in tap) if (tap[id]) hold(id, () => { if (state === 'play') tap[id](); });
   hold('s-gun', () => { if (state === 'play') firing = true; }, () => firing = false);
   hold('s-alt', () => { if (state === 'play') doAct('alt'); }, () => { aiming = false; blocking = false; });

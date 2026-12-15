@@ -7,7 +7,7 @@ function reset() {
   for (const z of zones) scene.remove(z.g); zones.length = 0; for (const t of tornados) scene.remove(t.g); tornados.length = 0;
   for (const p of pickups) scene.remove(p.g); pickups.length = 0; for (const t of teles) scene.remove(t.g); teles.length = 0;
   for (const pr of props) { scene.remove(pr.g); const i = colliders.indexOf(pr.col); if (i >= 0) colliders.splice(i, 1); } props.length = 0; propQ.length = 0; meteorQ.length = 0; ult = 0; for (const o of slashes) scene.remove(o.mesh); slashes.length = 0;
-  if (curWorld !== 0) setWorld(0); runSouls = 0; blocking = false; player.spinT = 0; player.pendingHit = null; player.furyT = 0; player.stealthT = 0; player.chargeT = 0;
+  if (curWorld !== 0) setWorld(0); runSouls = 0; blocking = false; player.spinT = 0; player.pendingHit = null; player.furyT = 0; player.stealthT = 0; player.chargeT = 0; resetKits(); player.poisonT = 0; resetRelics(); setWeather(null, false);
   stats = newStats(); S = freshS(); lvl = {}; picked = 0; slowmo = 0; H.lastEl = null; renderDons();
   Object.assign(player, { hp: HEROES[heroKey].hp + 10 * (altar.vigor || 0), maxHp: HEROES[heroKey].hp + 10 * (altar.vigor || 0), shots: 0, inv: 0, dodgeT: 0, vy: 0, ground: true, dead: false, fireT: 0 }); player.pos.set(0, 0, 0); for (const k in cd) cd[k] = 0;
   S.cdMul = Math.pow(.95, altar.folego || 0); ult = altar.faisca ? 50 : 0; for (let i = 0; i < (altar.bencao || 0); i++) { const o = pickOffer(1); if (o.length) { lvl[o[0].id] = (lvl[o[0].id] || 0) + 1; o[0].f(); } } renderDons();
@@ -20,7 +20,7 @@ function pickOffer(n = 3 + (altar.quarta ? 1 : 0)) {
 function openPick() {
   offer = pickOffer(); if (!offer.length) { picked = wave; return; }
   state = 'pick'; lockGrace = performance.now(); firing = false; aiming = false; try { document.exitPointerLock(); } catch (e) { }
-  $('pkw').textContent = wave; $('reroll').classList.toggle('hide', !altar.sorte || rerolled);
+  $('pickov').querySelector('.sub').innerHTML = FR.on ? 'Objetivo cumprido! <span id="pkw" class="hide"></span>Clique numa carta ou use 1, 2 e 3.' : 'Onda <span id="pkw"></span> limpa. Clique numa carta ou use 1, 2 e 3.'; $('pkw').textContent = wave; $('reroll').classList.toggle('hide', !altar.sorte || rerolled);
   $('cards').innerHTML = offer.map((u, i) => { const l = lvl[u.id] || 0; return `<button class="ucard" data-i="${i}" style="--c:${UCOL[u.el]}"><span class="ut">${UTAG[u.el]}</span><strong>${u.n}</strong><em>${u.d}</em><span class="ul">${u.max > 1 ? `Nível ${l + 1} de ${u.max}` : 'Único'}</span><kbd>${i + 1}</kbd></button>`; }).join('');
   $('cards').querySelectorAll('.ucard').forEach(b => b.addEventListener('click', () => choose(+b.dataset.i)));
   $('pkwait').classList.add('hide'); show('pickov'); sfx('wave'); samp('open', .4);
@@ -35,5 +35,5 @@ function choose(i) {
 }
 function renderDons() {
   const html = UPG.filter(u => lvl[u.id]).map(u => `<span class="don" style="--c:${UCOL[u.el]}">${u.n}${u.max > 1 ? ' ' + lvl[u.id] : ''}</span>`).join('');
-  document.querySelectorAll('.dons').forEach(d => d.innerHTML = html || '<span class="note">Nenhum ainda. Limpe uma onda para escolher.</span>');
+  document.querySelectorAll('.dons').forEach(d => { if (d.id === 'rcombo') return; d.innerHTML = (html + relicChips()) || '<span class="note">Nenhum ainda. Limpe uma onda para escolher.</span>'; });
 }

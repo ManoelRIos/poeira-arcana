@@ -41,6 +41,7 @@ function setupHero(key) {
   CD.dodge = D.dodge || .9; CD.skill = D.skill.cd; { const sk = $('s-skill'); if (sk) { sk.querySelector('span').textContent = D.skill.n; sk.style.setProperty('--c', D.col); } }
   $('s-gun').querySelector('span').textContent = D.atk; $('s-alt').querySelector('span').textContent = D.alt; $('s-gun').style.setProperty('--c', D.col);
   hplay('L', 'Idle'); hplay('U', 'Idle');
+  curKit = kitOf(key); applyKitHud(); applyTint(root, tints[key] || 'padrao');
 }
 function hplay(layer, name, o = {}) {
   const a = H.acts[layer][name]; if (!a) return; const c = H.cur[layer]; if (c === a && !o.force) return;

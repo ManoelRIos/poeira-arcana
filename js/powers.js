@@ -8,7 +8,7 @@ function makeTornado(p, dir) {
     const m = new THREE.MeshBasicMaterial({ map: swirlTex.clone(), color: HDR(C.wind[0] * .45, C.wind[1] * .45, C.wind[2] * .45), transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     m.map.needsUpdate = true; m.map.repeat.set(2, 1); const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, h, 20, 1, true), m); mesh.position.y = y + h / 2; mesh.renderOrder = 6; g.add(mesh); layers.push(mesh);
   });
-  scene.add(g); const t = { g, layers, size: S.windSize, pos: g.position, dir: dir.clone().setY(0).normalize(), t: 5.5 * S.windSize, el: null, zap: 0, drop: 0, tick: 0 }; tornados.push(t); sfx('wind'); return t;
+  scene.add(g); const t = { g, layers, size: S.windSize * (weather === 'sand' ? 1.4 : 1), pos: g.position, dir: dir.clone().setY(0).normalize(), t: 5.5 * S.windSize, el: null, zap: 0, drop: 0, tick: 0 }; tornados.push(t); sfx('wind'); return t;
 }
 function infuse(t, el) {
   if (t.el) return; t.el = el; const id = { fire: 'tfogo', volt: 'tempestade', ice: 'nevasca', tar: 'redemoinho', acid: 'chuva', shadow: 'tsombra' }[el]; combo(id);
@@ -19,7 +19,7 @@ function updTornados(dt) {
   for (let i = tornados.length - 1; i >= 0; i--) {
     const t = tornados[i]; t.t -= dt; const tgt = nearest(t.pos, 9);
     if (tgt) { const d = new V3(tgt.root.position.x - t.pos.x, 0, tgt.root.position.z - t.pos.z).normalize(); t.dir.lerp(d, Math.min(1, dt * 1.2)).normalize(); }
-    t.pos.addScaledVector(t.dir, 6.5 * dt); const dc = Math.hypot(t.pos.x, t.pos.z); if (dc > ARENA - 2) { t.dir.set(-t.pos.x, 0, -t.pos.z).normalize(); }
+    t.pos.addScaledVector(t.dir, 6.5 * dt); const dc = Math.hypot(t.pos.x, t.pos.z); if (dc > arenaR - 2) { t.dir.set(-t.pos.x, 0, -t.pos.z).normalize(); }
     const sc = t.t < .5 ? Math.max(.01, t.t / .5) : Math.min(1, (5.5 * t.size - t.t) * 4 + .2); t.g.scale.setScalar(sc * t.size);
     t.layers.forEach((l, k) => { l.rotation.y += dt * (6 + k * 2); l.material.map.offset.x += dt * (.8 + k * .3); });
     const col = t.el ? (t.el === 'tar' ? [1.2, .3, 2.2] : EL[t.el].col) : C.wind;
@@ -31,6 +31,7 @@ function updTornados(dt) {
     for (const e of enemies) {
       if (!alive(e)) continue; const dx = t.pos.x - e.root.position.x, dz = t.pos.z - e.root.position.z, d = Math.hypot(dx, dz);
       if (d < 5 * t.size) {
+        if (e.T.flying) e.grounded = 2.5;
         if (!e.T.boss) { e.kv.x += dx / (d || 1) * 18 * dt; e.kv.z += dz / (d || 1) * 18 * dt; }
         if (d < 3 * t.size) {
           dot(e, 9 * dt * t.size, EL.wind.hex);
@@ -60,14 +61,14 @@ function spawnProj(type, pos, vel, o = {}) {
 function segHit(a, b, c, r) { const ab = b.clone().sub(a), t = clamp(c.clone().sub(a).dot(ab) / (ab.lengthSq() || 1), 0, 1); return a.clone().addScaledVector(ab, t).distanceTo(c) < r; }
 function updProjs(dt) {
   for (let i = projs.length - 1; i >= 0; i--) {
-    const p = projs[i]; p.life -= dt; p.prev.copy(p.pos); if (p.grav) p.vel.y += p.grav * dt; p.pos.addScaledVector(p.vel, dt); p.m.position.copy(p.pos); if (p.type === 'knife') p.m.lookAt(p.pos.clone().add(p.vel)); let done = false;
+    const p = projs[i]; p.life -= dt; p.prev.copy(p.pos); if (p.grav) p.vel.y += p.grav * dt; p.pos.addScaledVector(p.vel, dt); p.m.position.copy(p.pos); if (p.type === 'knife') p.m.lookAt(p.pos.clone().add(p.vel)); let done = false; if (prisms.length && !p.split && p.type !== 'shard' && p.type !== 'meteor') prismCheck(p);
     const trail = p.type === 'fire' ? 3 : p.type === 'meteor' ? 6 : 1; for (let k = 0; k < trail; k++) add.emit(p.pos.x + rand(-.1, .1), p.pos.y + rand(-.1, .1), p.pos.z + rand(-.1, .1), rand(-.4, .4), rand(-.2, .8), rand(-.4, .4), p.type === 'fire' && Math.random() < .5 ? C.ember : p.col, p.type === 'arcane' || p.type === 'shard' || p.type === 'knife' ? .25 : rand(.35, .6), p.type === 'arcane' || p.type === 'knife' ? .18 : .4, { gr: p.type === 'fire' ? 2 : 0, a: .9 });
     if (p.type === 'tar' || p.type === 'ice' || p.type === 'acid') { if (p.pos.y <= .05 || p.life <= 0) { landBlob(p.pos, p.type); done = true; } }
     else {
       const hpr = p.type === 'shard' ? null : props.find(pr => !pr.dead && segHit(p.prev, p.pos, new V3(pr.x, .6, pr.z), .85));
       if (hpr && p.type !== 'fire' && p.type !== 'meteor') { triggerProp(hpr); p.life = 0; }
       let he = null; for (const e of enemies) { if (!alive(e) || e === p.src || p.hitSet.includes(e)) continue; if (segHit(p.prev, p.pos, chest(e), e.T.rad + (p.type === 'fire' ? .3 : .1))) { he = e; break; } }
-      const out = p.pos.y <= .1 || p.life <= 0 || Math.hypot(p.pos.x, p.pos.z) > ARENA + 8 || !!hpr;
+      const out = p.pos.y <= .1 || p.life <= 0 || Math.hypot(p.pos.x, p.pos.z) > arenaR + 8 || !!hpr;
       if (he || out) {
         done = true;
         if (p.type === 'shadow') shadowBurst(he ? chest(he) : p.pos.clone());
@@ -77,7 +78,7 @@ function updProjs(dt) {
         else {
           burst(add, p.pos, 8, C.arcane, 4, .25, .25, { tile: 1 });
           if (he) {
-            let dmg = p.dmg || (p.type === 'knife' ? 8 : 11); const crit = p.type === 'knife' && (player.stealthT > 0 || Math.random() < .25); if (crit) { dmg *= 2.3; num(chest(he).setY(he.T.chest + 1.3), 'Crítico!', '#ffe08a', true); } const dir = p.vel.clone().setY(0).normalize();
+            let dmg = p.dmg || (p.type === 'knife' ? 8 : 11); const crit = (p.type === 'knife' && (player.stealthT > 0 || Math.random() < .25)) || ((p.type === 'arcane' || p.type === 'knife') && Math.random() < (S.crit || 0)); if (crit) { dmg *= 2.3; num(chest(he).setY(he.T.chest + 1.3), 'Crítico!', '#ffe08a', true); } const dir = p.vel.clone().setY(0).normalize();
             if (he.T.shield && he.frozen <= 0) { const f = new V3(Math.sin(he.root.rotation.y), 0, Math.cos(he.root.rotation.y)); if (f.dot(dir) < -.4) { dmg = 3; num(chest(he).setY(he.T.chest + .9), 'Bloqueio', '#c9c2d6'); burst(add, p.pos, 8, C.gold, 4, .2, .2, { tile: 1 }); } }
             if (he.frozen > 0) dmg *= 2;
             if (dmg > 3) hit(he, dmg, '#e0c8ff'); else hit(he, dmg, '#9a92a8');
@@ -103,7 +104,8 @@ function updProjs(dt) {
   }
 }
 function enemyShoot(e) {
-  const from = chest(e).add(new V3(Math.sin(e.root.rotation.y) * .8, .2, Math.cos(e.root.rotation.y) * .8)), to = (e.tp || player.pos).clone().setY(1.1), dir = to.sub(from).normalize();
+  if (e.T.ranged === 'dyn') { const to = (e.tp || player.pos).clone().setY(0).add(new V3(rand(-1.5, 1.5), 0, rand(-1.5, 1.5))); boulder(chest(e).add(new V3(0, .6, 0)), to, 1.1, 'dyn'); sfx('eshot'); return; }
+  const from = chest(e).add(new V3(Math.sin(e.root.rotation.y) * .8, .2, Math.cos(e.root.rotation.y) * .8)), to = (e.tp || player.pos).clone().setY(1.1), dir = to.sub(from).normalize(); if (weather === 'sand') dir.applyAxisAngle(new V3(0, 1, 0), rand(-.25, .25));
   let m; if (e.T.ranged === 'bolt') { m = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, .9), new THREE.MeshBasicMaterial({ color: HDR(3, 1.4, .5) })); m.add(glowSprite([2, .8, .3], 1.2)); }
   else { m = new THREE.Mesh(sph, new THREE.MeshBasicMaterial({ color: HDR(2.4, .5, 2.8) })); m.scale.setScalar(.3); const gs = glowSprite([2, .4, 2.4], 2); gs.scale.setScalar(2 / .3); m.add(gs); }
   m.position.copy(from); scene.add(m); sfx('eshot');
@@ -124,7 +126,7 @@ function attack() { if (heroKey === 'mage') shoot(); else if (heroKey === 'rogue
 function throwKnife() {
   cd.gun = .13 * S.gunRate; player.fireT = .9; player.shots++; const pel = S.elemShot && H.lastEl && player.shots % 4 === 0 ? H.lastEl : null;
   const o = handPos().addScaledVector(camDir, .3), dir = aim.point.clone().sub(o).normalize();
-  spawnProj('knife', o, dir.multiplyScalar(76), { life: 1.1, pierce: 1 + S.pierce, el: pel }); sfx('knife'); hshot('Throw', .2, 3.4);
+  spawnProj('knife', o, dir.clone().multiplyScalar(76), { life: 1.1, pierce: 1 + S.pierce, el: pel }); if (S.splitShot && Math.random() < S.splitShot) [-.12, .12].forEach(a => spawnProj('knife', o.clone(), dir.clone().applyAxisAngle(new V3(0, 1, 0), a).multiplyScalar(76), { life: 1.1, pierce: 1 + S.pierce, el: pel })); sfx('knife'); hshot('Throw', .2, 3.4);
 }
 function swing(B) {
   cd.gun = (B ? .62 : .44) * S.gunRate; player.fireT = .9; player.shots++; const pel = S.elemShot && H.lastEl && player.shots % 4 === 0 ? H.lastEl : null;
@@ -142,9 +144,9 @@ function updSlashes(dt) { for (let i = slashes.length - 1; i >= 0; i--) { const 
 function meleeHit(h, around = false) {
   const f = new V3(Math.sin(yaw), 0, Math.cos(yaw)); let n = 0; slashFx(h.range, h.col, around);
   for (const e of enemies) {
-    if (!alive(e)) continue; const dx = e.root.position.x - player.pos.x, dz = e.root.position.z - player.pos.z, d = Math.hypot(dx, dz) || .01;
+    if (!alive(e) || e.root.position.y > 2.5) continue; const dx = e.root.position.x - player.pos.x, dz = e.root.position.z - player.pos.z, d = Math.hypot(dx, dz) || .01;
     if (d > h.range + e.T.rad * .6) continue; if (!around && d > 1.3 && (dx * f.x + dz * f.z) / d < h.cos) continue; n++;
-    let dmg = h.dmg; if (e.frozen > 0) dmg *= 2; const ch = e.charged > 0; hit(e, dmg, h.col); if (!e.dead && h.el) applyEl(e, h.el, 8);
+    let dmg = h.dmg * (Math.random() < (S.crit || 0) ? 2 : 1); if (e.frozen > 0) dmg *= 2; const ch = e.charged > 0; hit(e, dmg, h.col); if (!e.dead && h.el) applyEl(e, h.el, 8);
     if (!e.T.boss && e.elite !== 'blind') e.kv.set(dx / d * h.kb, 0, dz / d * h.kb); burst(add, chest(e), 8, C.gold, 5, .3, .25, { tile: 1 });
     if (ch && !e.dead) { const o = nearest(e.root.position, 8, [e]); if (o) { bolt(chest(e), chest(o), .14, C.volt, 3); hit(o, 9, EL.volt.hex); o.charged = Math.max(o.charged, 1.5); } }
   }
@@ -157,10 +159,10 @@ function altAction() {
 }
 function shoot() {
   cd.gun = CD.gun * S.gunRate; player.fireT = .9; player.shots++; const pel = S.elemShot && H.lastEl && player.shots % 4 === 0 ? H.lastEl : null; const o = handPos().addScaledVector(camDir, .3), dir = aim.point.clone().sub(o).normalize();
-  spawnProj('arcane', o, dir.multiplyScalar(62), { life: 1.4, pierce: S.pierce, el: pel }); burst(add, o, 5, C.arcane, 3, .3, .12, { tile: 1 }); flashL(o, C.arcane, 6, 6); sfx('gun'); hshot('1H_Ranged_Shoot', .25, 2.2);
+  spawnProj('arcane', o, dir.clone().multiplyScalar(62), { life: 1.4, pierce: S.pierce, el: pel }); if (S.splitShot && Math.random() < S.splitShot) [-.12, .12].forEach(a => spawnProj('arcane', o.clone(), dir.clone().applyAxisAngle(new V3(0, 1, 0), a).multiplyScalar(62), { life: 1.4, pierce: S.pierce, el: pel })); burst(add, o, 5, C.arcane, 3, .3, .12, { tile: 1 }); flashL(o, C.arcane, 6, 6); sfx('gun'); hshot('1H_Ranged_Shoot', .25, 2.2);
 }
 function cast(el) {
-  if (daily && !daily.els.includes(el)) { if (cd[el] <= 0) { cd[el] = .6; ui('error', .4); num(player.pos.clone().setY(2.8), `${EL[el].name} bloqueado hoje`, '#c9c2d6'); } return; }
+  if (!NET.replay && !kitHas(el)) return;
   if (cd[el] > 0 || player.dead) return; cd[el] = CD[el] * S.cdMul; if (el !== 'wind') H.lastEl = el; player.fireT = 1.2; H.orbCol = EL[el].col; H.orb.material.color.setRGB(...EL[el].col);
   const o = handLPos(); burst(add, o, 14, EL[el].col, 4, .3, .3, { tile: 1 }); shock(o, EL[el].col, 1, .2, 'sphere', { a: .6 });
   if (el === 'fire') { const dir = aim.point.clone().sub(o).normalize(); spawnProj('fire', o, dir.multiplyScalar(34), { life: 2 }); sfx('fire'); hshot('Spellcast_Shoot', .5, 1.8); }
@@ -176,8 +178,8 @@ function lightning(second = false) {
   if (S.voltDouble && !second) setTimeout(() => { if (state === 'play') lightning(true); }, 300);
   let P0 = aim.point.clone(); const off = P0.clone().sub(player.pos); if (off.length() > 42) P0.copy(player.pos).add(off.setLength(42));
   const first = (aim.enemy && alive(aim.enemy)) ? aim.enemy : nearest(P0, 3.2), targets = [];
-  if (first) { targets.push(first); let cur = first; for (let i = 0; i < 4 + S.chain; i++) { const n = nearest(cur.root.position, 8, targets); if (!n) break; targets.push(n); cur = n; } }
-  const gp = first ? chest(first) : new V3(P0.x, 0, P0.z);
+  if (first) { targets.push(first); let cur = first; for (let i = 0; i < 4 + S.chain + (weather === 'rain' ? 2 : 0); i++) { const n = nearest(cur.root.position, 8, targets); if (!n) break; targets.push(n); cur = n; } }
+  const gp = first ? chest(first) : new V3(P0.x, 0, P0.z); if (prisms.length) prismBolt(gp, targets);
   bolt(gp.clone().add(new V3(rand(-3, 3), 30, rand(-3, 3))), gp, .25, C.volt, 7, 16); for (let i = 1; i < targets.length; i++) bolt(chest(targets[i - 1]), chest(targets[i]), .22, C.volt, 4.5);
   flashL(gp, C.volt, 90, 24); shake += .35; wflash = Math.max(wflash, .12); sfx('volt'); burst(add, new V3(gp.x, .3, gp.z), 30, C.volt, 9, .35, .35, { up: 2, flat: .5, tile: 1 }); shock(new V3(gp.x, 0, gp.z), C.volt, 3, .3, 'ring'); decal(gp, 1.2);
   for (const pr of props) if (!pr.dead && Math.hypot(pr.x - gp.x, pr.z - gp.z) < 2.6) triggerProp(pr);
@@ -188,11 +190,11 @@ function lightning(second = false) {
 }
 function dodge() {
   if (cd.dodge > 0 || player.dead || player.dodgeT > 0 || player.spinT > 0) return; cd.dodge = CD.dodge; tut.dodged = true;
-  const mv = moveVec(); player.dodgeDir.copy(mv.lengthSq() > 0 ? mv : new V3(Math.sin(yaw), 0, Math.cos(yaw))); player.dodgeT = .42; player.inv = .4; fovK = 7;
+  const mv = moveVec(); player.dodgeDir.copy(mv.lengthSq() > 0 ? mv : new V3(Math.sin(yaw), 0, Math.cos(yaw))); player.dodgeT = .42; player.inv = .4; fovK = 7; if (S.dodgeFire) makeZone(player.pos.x, player.pos.z, 'fire', 2, 3);
   hfull('Dodge_Forward', .42, { speed: 1.55, fade: .06 }); sfx('dodge');
   if (S.dodgeBlast) { const c = player.pos.clone().setY(1); propsIn(c, 3.4); shock(c, C.arcane, 3.4, .35, 'sphere', { a: .7 }); shock(c, C.arcane, 4.4, .4, 'ring'); burst(add, c, 30, C.arcane, 8, .4, .4, { tile: 1 }); flashL(c, C.arcane, 40, 12); for (const e of within(c, 3.4)) { hit(e, 18, UCOL.arc); if (!e.T.boss) { const dx = e.root.position.x - c.x, dz = e.root.position.z - c.z, d = Math.hypot(dx, dz) || 1; e.kv.set(dx / d * 14, 0, dz / d * 14); } } } puff(player.pos.clone().setY(.2), 10, [.95, .75, .55], 4, .9, .6, { up: 1 });
 }
-function jump() { if (!player.ground || player.dead || player.dodgeT > 0) return; player.vy = 10.5; player.ground = false; sfx('jump'); hfull('Jump_Start', .2, { speed: 1.8, fade: .06 }); puff(player.pos.clone().setY(.15), 8, [.95, .75, .55], 3, .7, .5); }
+function jump() { if (player.dead || player.dodgeT > 0 || player.leap) return; if (!player.ground) { if (!S.dblJump || player.dj) return; player.dj = true; player.vy = 9.5; sfx('jump'); burst(add, player.pos.clone().setY(.6), 14, [1.4, 1.1, .9], 3, .3, .5, { tile: 1 }); return; } player.dj = false; player.vy = 10.5; player.ground = false; sfx('jump'); hfull('Jump_Start', .2, { speed: 1.8, fade: .06 }); puff(player.pos.clone().setY(.15), 8, [.95, .75, .55], 3, .7, .5); }
 
 
 /* ---------- habilidade única do herói (Z) ---------- */

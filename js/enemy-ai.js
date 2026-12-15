@@ -20,7 +20,7 @@ function updEnemies(dt) {
     const tg = pickTarget(e), tp = tg ? tg.pos : player.pos; e.tp = tp;
     const dx = tp.x - r.position.x, dz = tp.z - r.position.z, dist = Math.hypot(dx, dz) || 1;
     e.atk -= dt; e.shootT -= dt; e.root2 -= dt;
-    const slow = (e.chill > 0 ? 1 - Math.min(.5, e.chill * .25) : 1) * (zones.some(z => (z.type === 'tar' || z.type === 'toxic') && inZone(z, r.position)) ? .4 : 1);
+    const slow = (e.chill > 0 ? 1 - Math.min(.5, e.chill * .25) : 1) * (zones.some(z => (z.type === 'tar' || z.type === 'toxic' || z.type === 'rift') && inZone(z, r.position)) ? .4 : 1);
     if (e.frozen > 0) { }
     else if (e.stun > 0) { e.stun -= dt; e.mixer.timeScale = .15; r.rotation.z = Math.sin(time * 45) * .05; }
     else {
@@ -34,13 +34,14 @@ function updEnemies(dt) {
       else if (e.st === 'hit') { e.stT -= dt; if (e.stT <= 0) e.st = 'chase'; }
       else if (e.st === 'attack') {
         face(); e.stT -= dt;
-        if (!e.didHit && e.stT < e.hitAt) { e.didHit = true; const reach = e.T.range + .6; if (dist < reach && Math.abs(tp.y) < 1.5) { const had = hurtTarget(tg, e.T.dmg, r.position); if (had && e.elite === 'vamp') { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * .15); num(chest(e).setY(e.T.chest * 1.25 + .8), '+vida', ELITE.vamp.hex); burst(add, player.pos.clone().setY(1.3), 14, ELITE.vamp.col, 5, .3, .5, { tile: 1 }); } } if (e.T.boss) { shock(r.position.clone().add(new V3(Math.sin(r.rotation.y) * 2.5, 0, Math.cos(r.rotation.y) * 2.5)), [3, .8, .4], 4, .35, 'ring'); shake += .5; sfx('slam'); } }
+        if (!e.didHit && e.stT < e.hitAt) { e.didHit = true; const reach = e.T.range + .6; if (dist < reach && Math.abs(tp.y) < 1.5) { const had = hurtTarget(tg, e.T.dmg, r.position); if (had && e.T.poison) poisonTarget(tg, e.T.poison); if (had && e.elite === 'vamp') { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * .15); num(chest(e).setY(e.T.chest * 1.25 + .8), '+vida', ELITE.vamp.hex); burst(add, player.pos.clone().setY(1.3), 14, ELITE.vamp.col, 5, .3, .5, { tile: 1 }); } } if (e.T.boss) { shock(r.position.clone().add(new V3(Math.sin(r.rotation.y) * 2.5, 0, Math.cos(r.rotation.y) * 2.5)), [3, .8, .4], 4, .35, 'ring'); shake += .5; sfx('slam'); } }
         if (e.stT <= 0) { e.st = 'chase'; e.atk = e.T.boss ? 1.4 : rand(.9, 1.3); }
       } else if (e.st === 'shoot') {
         face(); e.stT -= dt; if (e.T.ranged === 'bolt' && Math.random() < .5) beam(chest(e), player.pos.clone().setY(1.1), [1.6, .2, .1], 1.2, .03);
         if (!e.didHit && e.stT < .25) { e.didHit = true; enemyShoot(e); }
         if (e.stT <= 0) { e.st = 'chase'; e.shootT = rand(2.2, 3.4); }
-      } else if (e.T.boss) (e.type === 'witch' ? witchAI : e.type === 'golem' ? golemAI : bossAI)(e, dt, dist, dx, dz, face, slow);
+      } else if (e.T.boss) (e.type === 'witch' ? witchAI : e.type === 'golem' ? golemAI : e.type === 'final' ? finalAI : bossAI)(e, dt, dist, dx, dz, face, slow);
+      else if (e.T.ai && CAI[e.T.ai]) CAI[e.T.ai](e, dt, dist, dx, dz, face, slow, tg, tp);
       else {
         const stuck = e.root2 > 0, sp = e.T.speed * (e.spMul || 1) * slow * (e.burn > 0 ? 1.12 : 1) * (stuck ? 0 : 1); let moving = false;
         if (e.T.ranged) {
@@ -56,7 +57,7 @@ function updEnemies(dt) {
       }
     }
     for (const o of enemies) { if (o === e || o.dead) continue; const sx = r.position.x - o.root.position.x, sz = r.position.z - o.root.position.z, d2 = sx * sx + sz * sz, m = (e.T.rad + o.T.rad) * .75; if (d2 < m * m && d2 > 1e-5) { const d = Math.sqrt(d2), pu = (m - d) * .5 * (o.T.boss ? 1.6 : 1) * (e.T.boss ? .2 : 1); r.position.x += sx / d * pu; r.position.z += sz / d * pu; } }
-    collide(r.position, e.T.rad * .6);
+    if (!e.T.ghost) collide(r.position, e.T.rad * .6);
     if (e.frozen <= 0) e.mixer.update(dt);
     if (e.ice) e.ice.position.set(r.position.x, e.T.chest * .75, r.position.z);
     const f = e.flash > 0 ? .9 : 0; e.flash -= dt; let gr = [0, 0, 0];

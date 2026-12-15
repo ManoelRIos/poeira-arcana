@@ -3,6 +3,7 @@ import { V3, HDR, toon, mk, outline, canvasTex, GRAD, addRim, rand } from './gfx
 import { glowSprite, C, smoke, add } from './fx.js';
 
 export const ARENA = 36;
+let AR = ARENA;
 let seed = 21;
 const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const R = (a, b) => a + rnd() * (b - a);
@@ -12,19 +13,19 @@ export const SUN_DIR = new V3(-.62, .34, -.7).normalize();
 export const MOON_DIR = new V3(.55, .42, -.72).normalize();
 
 function buildDesert(scene) {
-  const colliders = [], anim = [];
-  const inside = (x, z, pad = 2) => Math.hypot(x, z) < ARENA + pad;
+  const colliders = [], anim = [], K = Math.min(5, (AR / ARENA) ** 2);
+  const inside = (x, z, pad = 2) => Math.hypot(x, z) < AR + pad;
   const col = (x, z, r) => { if (inside(x, z)) colliders.push({ x, z, r }); };
 
   /* sky */
   const sky = new THREE.Group(); scene.add(sky);
   sky.add(new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sd: { value: SUN_DIR } },
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sd: { value: SUN_DIR }, tint: { value: new THREE.Color(1, 1, 1) } },
     vertexShader: `varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform vec3 sd;varying vec3 vP;void main(){float h=vP.y;
+    fragmentShader: `uniform vec3 sd;uniform vec3 tint;varying vec3 vP;void main(){float h=vP.y;
 vec3 top=vec3(.06,.13,.42);vec3 mid=vec3(.45,.36,.75);vec3 hor=vec3(1.25,.62,.42);vec3 low=vec3(1.1,.5,.38);
 vec3 c=mix(hor,mid,smoothstep(.02,.22,h));c=mix(c,top,smoothstep(.2,.7,h));if(h<.02)c=mix(low,hor,smoothstep(-.1,.02,h));
-float s=max(dot(vP,sd),0.);c+=vec3(1.2,.55,.25)*pow(s,8.)*.35;c+=vec3(1.4,.8,.4)*pow(s,64.)*.55;c+=vec3(3.2,2.3,1.3)*smoothstep(.9975,.9988,s);
+float s=max(dot(vP,sd),0.);c+=vec3(1.2,.55,.25)*pow(s,8.)*.35;c+=vec3(1.4,.8,.4)*pow(s,64.)*.55;c+=vec3(3.2,2.3,1.3)*smoothstep(.9975,.9988,s);c*=tint;
 gl_FragColor=vec4(c,1.);}`
   })));
   const cloudM = toon('#ffe6ee', { rim: .9, fog: false });
@@ -44,7 +45,7 @@ gl_FragColor=vec4(c,1.);}`
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i), d = Math.hypot(x, z), n = vn(x * .05, z * .05);
       let y = (vn(x * .4, z * .4) - .5) * .1;
-      if (d > ARENA + 6) y += (n * n * 9 + vn(x * .02, z * .02) * 6) * Math.min(1, (d - ARENA - 6) / 30);
+      if (d > AR + 6) y += (n * n * 9 + vn(x * .02, z * .02) * 6) * Math.min(1, (d - AR - 6) / 30);
       pos.setY(i, y);
       t.copy(sand).lerp(sand2, vn(x * .12 + 7, z * .12)); if (n > .66) t.lerp(clay, .6); if (vn(x * .3, z * .3 + 3) > .75) t.lerp(pale, .5);
       cols.push(t.r, t.g, t.b);
@@ -153,7 +154,7 @@ gl_FragColor=vec4(c,1.);}`
   /* rune pillars around arena */
   const crystals = [];
   for (let i = 0; i < 8; i++) {
-    const a = i / 8 * 6.283 + .2, x = Math.cos(a) * (ARENA + 1.5), z = Math.sin(a) * (ARENA + 1.5), g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = -a;
+    const a = i / 8 * 6.283 + .2, x = Math.cos(a) * (AR + 1.5), z = Math.sin(a) * (AR + 1.5), g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = -a;
     mk(new THREE.CylinderGeometry(1.1, 1.3, .7, 6), M.stoneD, g, 0, .35, 0); mk(new THREE.BoxGeometry(1.1, 3.6, 1.1), M.stone, g, 0, 2.4, 0, { ry: .785 });
     mk(new THREE.CylinderGeometry(.9, .7, .5, 6), M.stoneD, g, 0, 4.4, 0);
     const em = new THREE.MeshBasicMaterial({ color: HDR(1.6, .7, 3) });
@@ -170,15 +171,15 @@ gl_FragColor=vec4(c,1.);}`
   const free = (x, z, r) => spots.every(s => Math.hypot(s[0] - x, s[1] - z) > s[2] + r) && Math.hypot(x, z) > 11;
   function place(n, rmin, rmax, rad, fn) { let k = 0, tries = 0; while (k < n && tries++ < 600) { const a = R(0, 6.28), d = R(rmin, rmax), x = Math.cos(a) * d, z = Math.sin(a) * d; if (free(x, z, rad)) { spots.push([x, z, rad]); fn(x, z); k++; } } }
   place(1, 22, 28, 3, (x, z) => { wagon(x, z, R(0, 6)); barrel(x + 2.4, z + .8); crate(x + 2, z - 1.4); crate(x + 2.6, z - .4, .7); });
-  place(9, 14, ARENA - 3, 1.2, (x, z) => cactus(x, z, R(2.6, 4.6)));
-  place(9, 13, ARENA - 2, 2, (x, z) => rock(x, z, R(.7, 1.5)));
-  place(4, 15, ARENA - 4, 1, (x, z) => barrel(x, z));
-  place(5, 14, ARENA - 4, 1, (x, z) => lantern(x, z));
-  place(2, 16, ARENA - 4, 1.2, (x, z) => deadTree(x, z));
-  place(6, 12, ARENA - 2, .8, (x, z) => bones(x, z));
-  place(30, ARENA + 4, ARENA + 60, 1.5, (x, z) => cactus(x, z, R(3, 6)));
-  place(22, ARENA + 4, ARENA + 60, 2.5, (x, z) => rock(x, z, R(1, 2.6)));
-  windmill(-ARENA - 12, ARENA * .4); tower(ARENA * .7, -ARENA - 14); saloon(ARENA * .2, ARENA + 16, Math.PI); saloon(-ARENA - 4, -ARENA * .7, Math.PI * .3);
+  place(Math.round(9 * K), 14, AR - 3, 1.2, (x, z) => cactus(x, z, R(2.6, 4.6)));
+  place(Math.round(9 * K), 13, AR - 2, 2, (x, z) => rock(x, z, R(.7, 1.5)));
+  place(Math.round(4 * K), 15, AR - 4, 1, (x, z) => barrel(x, z));
+  place(Math.round(5 * K), 14, AR - 4, 1, (x, z) => lantern(x, z));
+  place(Math.round(2 * K), 16, AR - 4, 1.2, (x, z) => deadTree(x, z));
+  place(Math.round(6 * K), 12, AR - 2, .8, (x, z) => bones(x, z));
+  place(30, AR + 4, AR + 60, 1.5, (x, z) => cactus(x, z, R(3, 6)));
+  place(22, AR + 4, AR + 60, 2.5, (x, z) => rock(x, z, R(1, 2.6)));
+  if (AR === ARENA) { windmill(-AR - 12, AR * .4); tower(AR * .7, -AR - 14); saloon(AR * .2, AR + 16, Math.PI); saloon(-AR - 4, -AR * .7, Math.PI * .3); } else { saloon(15, -9, -Math.PI / 2); saloon(-15, 9, Math.PI / 2); windmill(-20, -16); tower(18, 18); }
   for (let i = 0; i < 4; i++) deadTree(R(-80, 80), R(-80, 80) + (i % 2 ? 60 : -60));
 
   /* grass tufts (instanced, wind sway) */
@@ -191,10 +192,10 @@ gl_FragColor=vec4(c,1.);}`
     const prevOBC = mat.onBeforeCompile;
     mat.onBeforeCompile = sh => { prevOBC(sh); sh.uniforms.uT = time; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 wp=instanceMatrix*vec4(0.,0.,0.,1.);transformed.x+=sin(uT*2.+wp.x*.3+wp.z*.2)*.12*position.y;transformed.z+=cos(uT*1.7+wp.z*.3)*.08*position.y;'); };
     mat.customProgramCacheKey = () => 'grass';
-    const n = 900, im = new THREE.InstancedMesh(geo, mat, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new V3(), p = new V3(), cc = new THREE.Color();
+    const n = Math.round(900 * Math.min(3, K)), im = new THREE.InstancedMesh(geo, mat, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new V3(), p = new V3(), cc = new THREE.Color();
     let k = 0;
     for (let i = 0; i < n * 3 && k < n; i++) {
-      const a = R(0, 6.28), d = R(9, 85), x = Math.cos(a) * d, z = Math.sin(a) * d;
+      const a = R(0, 6.28), d = R(9, AR + 4), x = Math.cos(a) * d, z = Math.sin(a) * d;
       if (vn(x * .08, z * .08) < .45) continue;
       p.set(x, 0, z); q.setFromAxisAngle(new V3(0, 1, 0), R(0, 6)); sc.setScalar(R(.7, 1.5)); m4.compose(p, q, sc); im.setMatrixAt(k, m4);
       im.setColorAt(k, cc.setHSL(R(.12, .2), .55, R(.45, .6))); k++;
@@ -212,7 +213,7 @@ gl_FragColor=vec4(c,1.);}`
   }
   anim.push((t, dt) => tumbles.forEach(o => { o.g.position.x += o.v * dt; o.g.position.z += o.v * .35 * dt; o.g.position.y = .6 + Math.abs(Math.sin(t * 3 + o.ph)) * .5; o.g.rotation.z -= o.v * dt / .6; if (o.g.position.x > 90) { o.g.position.x = -90; o.g.position.z = R(-60, 60); } }));
 
-  return { colliders, sky, update: (t, dt) => anim.forEach(f => f(t, dt)) };
+  return { colliders, sky, skyMat: sky.children[0].material, update: (t, dt) => anim.forEach(f => f(t, dt)) };
 }
 
 function mergeGeos(gs) {
@@ -220,6 +221,7 @@ function mergeGeos(gs) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g;
 }
 
+export function buildFrontier(scene) { AR = 84; seed = 9133; try { return buildDesert(scene); } finally { AR = ARENA; } }
 export function buildWorld(scene) {
   const d = new THREE.Group(), c = new THREE.Group(), m = new THREE.Group(); scene.add(d, c, m);
   const W0 = buildDesert(d), W1 = buildCemetery(c), W2 = buildMine(m); c.visible = false; m.visible = false;

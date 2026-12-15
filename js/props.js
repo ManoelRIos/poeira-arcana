@@ -1,8 +1,8 @@
 /* Poeira Arcana — Supergolpe e objetos interativos.
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ---------- supergolpe: chuva arcana ---------- */
-function ultimate() {
-  if (ult < 100 || player.dead) return; ult = 0; player.fireT = 1.5; hshot('Spellcast_Raise', .9, 1.3);
+function ultimate(kind) {
+  if (ult < 100 || player.dead) return; kind = kind || myUltKind(); if (kind !== 'chuva' && HULT[heroKey] && HULT[heroKey].id === kind) { ult = 0; player.fireT = 1.5; heroUlt(kind); return; } ult = 0; player.fireT = 1.5; hshot('Spellcast_Raise', .9, 1.3);
   const T = aim.point.clone().setY(0), off = T.clone().sub(player.pos); if (off.length() > 24) T.copy(player.pos).add(off.setLength(24)).setY(0);
   pop('combo', 'Chuva Arcana!', '#ffd27a'); wflash = .45; shake += .6; sfx('roar'); flashL(player.pos.clone().setY(3), C.gold, 120, 30);
   burst(add, handLPos(), 60, C.gold, 9, .5, .8, { up: 6, tile: 1 }); shock(player.pos.clone(), C.gold, 6, .5, 'ring');
@@ -48,8 +48,8 @@ function makeProp(type, x, z) {
 function placeProps() {
   if (NET.guest) return;
   let alive = props.filter(p => !p.dead).length, tries = 0;
-  while (alive < (daily ? daily.props : 6) && tries++ < 200) {
-    const a = Math.random() * 6.283, d = rand(8, ARENA - 5), x = Math.cos(a) * d, z = Math.sin(a) * d;
+  while (alive < (FR.on ? 16 : daily ? daily.props : 6) && tries++ < 200) {
+    const a = Math.random() * 6.283, d = rand(8, arenaR - 5), x = Math.cos(a) * d, z = Math.sin(a) * d;
     if (Math.hypot(x - player.pos.x, z - player.pos.z) < 6) continue; if (colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1.6)) continue;
     let r = Math.random(), type = 'tnt'; for (const k in PROPDEF) { r -= PROPDEF[k].w; if (r <= 0) { type = k; break; } }
     makeProp(type, x, z); alive++;

@@ -34,15 +34,40 @@ python3 -m http.server 8080
 | `js/meta.js`, `js/main.js` | Almas, altar, opções, resultado, entrada e laço principal |
 | `js/modes.js` | Tutorial, Desafio do dia e placar local |
 | `js/touch.js` | Controles de toque (joystick, botões, mira assistida) |
-| `js/net.js` | Cooperativo online: sala, conexão, avatares dos amigos e sincronização |
+| `js/net.js` | Cooperativo online: sala, conexão, avatares dos amigos, sincronização, entrar no meio, reconectar, marcar ponto |
+| `js/kits.js` | Kits dos heróis: elementos escolhidos, poderes exclusivos, supergolpes próprios, níveis e cores |
+| `js/creatures.js` | Escorpião, Abutre, Fantasma e Kobold (modelos feitos em código) |
+| `js/relics.js` | Relíquias, clima e transição de luz |
+| `js/expedicao.js` | Modos de jogo, Pesadelo e o chefe final (Arauto da Poeira) |
+| `js/frontier.js` | Fronteira: mapa aberto, objetivos, covis, minimapa |
+| `js/acess.js` | Controle de videogame e modo daltônico |
+| `server/placar.mjs` | Servidor de exemplo para o placar online (Node, sem dependências) |
 | `js/gfx.js`, `js/fx.js`, `js/world.js` | Materiais toon, partículas e efeitos, cenários |
 | `m/`, `s/` | Modelos 3D (glTF em base64 dentro de JSON) e sons (OGG) |
 
 ## Controles
 
-WASD move, Espaço pula, Shift esquiva, clique ataca, botão direito usa a habilidade do herói, Q/E/R/F/C/G/V lançam os poderes, Z usa a habilidade única do herói, X solta o Supergolpe, P pausa.
+WASD move, Espaço pula, Shift esquiva, clique ataca, botão direito usa a habilidade do herói, P pausa.
+
+- **Q E R F**: os 4 elementos do kit, na ordem escolhida na aba Herói.
+- **C e V**: os 2 poderes exclusivos do herói. **Z**: habilidade única. **X**: supergolpe.
+- **Online**: 1 marca um ponto para todos; 2, 3 e 4 mandam mensagens rápidas.
+- **Controle de videogame**: analógicos andam e giram a câmera, RT ataca, LT botão direito, A pula, B esquiva, X habilidade, Y supergolpe, LB/RB poderes exclusivos, direcional os elementos, Start pausa, Select marca ponto.
 
 No celular (na horizontal): arraste no lado esquerdo para andar, no lado direito para girar a câmera, e toque nos botões e nos ícones de poder. A mira assistida escolhe o inimigo mais perto do centro. Para testar os controles de toque no computador, abra com `?toque` na URL.
+
+## Heróis e kits
+
+Cada herói leva 4 dos 7 elementos e tem 2 poderes só dele. Os poderes conversam com os elementos:
+
+| Herói | Exclusivos (C e V) | Supergolpe próprio (nível 3) |
+| --- | --- | --- |
+| Mago | Prisma (multiplica disparos e poderes que passam por ele), Orbes Arcanos | Chuva Arcana |
+| Bárbaro | Salto Sísmico (abre uma fenda: Piche ou Brasa nela vira Rio de Lava, Geada vira Estacas de Gelo), Corrente | Terremoto |
+| Ladina | Armadilha (guarda o último elemento), Clone de Sombra | Dança das Lâminas |
+| Cavaleiro | Estandarte (aumenta o dano da equipe e cura), Escudo Arremessado | Juízo |
+
+Jogar dá XP ao herói: o 2º poder exclusivo libera no nível 2, o supergolpe próprio no 3 e cores de roupa nos níveis 4, 6, 8 e 10.
 
 ## Jogar com amigos (online)
 
@@ -56,17 +81,33 @@ Como funciona:
 - Quem cai volta com metade da vida na onda seguinte. A partida acaba quando todos caem.
 - Entre ondas cada um escolhe o próprio dom; a próxima onda começa quando todos escolheram (o anfitrião pode seguir sem esperar).
 - Redes muito restritas (algumas empresas e operadoras móveis) podem bloquear a conexão direta.
+- Amigos podem entrar com a partida em andamento. Se a conexão de alguém cair, o jogo tenta reconectar sozinho por 40 s e devolve os dons e relíquias.
+- Dois supergolpes no mesmo lugar em até 3 s viram o Supergolpe Combinado.
+- O anfitrião escolhe o modo (Arena, Expedição ou Fronteira) no menu; chefes ganham vida extra por jogador.
 - Para usar um servidor PeerJS próprio, abra com `?peer=host:porta`.
 
 ## Modos
 
+- **Arena**: ondas sem fim; a cada 5 ondas a arena muda e um chefe aparece.
+- **Expedição**: 15 ondas pelas três regiões (Xerife, Bruxa e Golem) e a onda final contra o **Arauto da Poeira**. Vencer libera o **Pesadelo** (inimigos com 60% a mais de vida e 30% a mais de dano, almas em dobro).
+- **Fronteira**: mapa aberto de raio 84 com a cidade no centro, Cemitério ao norte, Mina a leste e o Covil do Xerife a sudoeste. Objetivos: acender 3 torres de vigia, abrir 3 baús amaldiçoados (emboscada de elites), capturar os procurados e escoltar a carroça. Os chefes esperam nos covis; depois dos três, o Arauto desperta na cidade.
+- **Desafio do dia**: kit de 4 elementos e um modificador sorteados pela data, almas ×1,5.
 - **Tutorial**: aparece na primeira partida. Enter pula; o botão "Refazer tutorial" nas Opções faz ele voltar.
-- **Desafio do dia**: a data sorteia 3 poderes liberados e um modificador (elites em dobro, inimigos rápidos, canhão de vidro, barris por toda parte ou fluxo arcano). Almas valem 1,5x e o melhor resultado do dia fica salvo.
-- **Placar**: as 10 melhores partidas ficam na aba Placar. Para um placar online, preencha `SCORE_API` em `js/modes.js` com um endpoint que aceite `POST` JSON `{ heroi, onda, pontos, combos, data, diario }`.
+
+Nas regiões aparecem bichos próprios, cada um fraco contra um elemento: Escorpião (Geada) e Abutre (Vendaval) no Cânion, Fantasma (Sombra) no Cemitério, Kobold Dinamiteiro (Brasa, e explode se morrer pegando fogo) na Mina. Elites às vezes e chefes sempre deixam **relíquias** (14 itens passivos). A partir da onda 3 pode cair **chuva**, **tempestade de areia** ou **lua de sangue**, cada uma mudando as regras.
+
+## Placar online
+
+O placar da aba Placar fica no navegador. Para ter um placar entre amigos:
+
+1. Rode o servidor de exemplo em qualquer máquina com Node 18+: `node server/placar.mjs` (porta 8787; use `PORT=` para mudar).
+2. Abra o jogo uma vez com `?placar=https://endereço-do-servidor/placar`. O endereço fica salvo no navegador e as partidas passam a ser enviadas.
+
+Qualquer pessoa que souber o endereço pode mandar pontuações, então serve bem para um grupo de amigos, não para um ranking público.
 
 ## Opções e progresso
 
-Sensibilidade do mouse, volumes, qualidade gráfica (alta, média, baixa), eixo invertido e contador de FPS ficam na aba Opções do menu e na pausa. Almas, melhorias do Altar, grimório, recordes e opções são salvos no navegador (localStorage).
+Sensibilidade do mouse, volumes, qualidade gráfica (alta, média, baixa), eixo invertido, contador de FPS e modo daltônico (símbolos nas poças e nos efeitos dos inimigos) ficam na aba Opções do menu e na pausa. Almas, melhorias do Altar, grimório, recordes e opções são salvos no navegador (localStorage).
 
 ## Créditos
 

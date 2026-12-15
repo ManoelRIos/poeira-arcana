@@ -56,13 +56,14 @@ function golemAI(e, dt, dist, dx, dz, face, slow) {
   if (dist > e.T.range * .7) { r.position.x += dx / dist * sp * dt; r.position.z += dz / dist * sp * dt; G.walk += dt * sp * 1.6; if (Math.sin(G.walk) * Math.sin(G.walk - dt * sp * 1.6) < 0) { shake += .12; sfx('thud'); puff(r.position.clone().setY(.2), 4, [.55, .42, .38], 3, 1.2, .7); } }
 }
 const boulders = [];
-function boulder(from, to, tf) {
-  const m = mk(new THREE.DodecahedronGeometry(.8, 0), toon('#6a4a46'), scene, from.x, from.y, from.z, { ol: .06 }); tele(to, 2.5, tf, () => { });
-  boulders.push({ m, from: from.clone(), to: to.clone(), t: 0, tf }); if (NET.host) bcast({ t: 'bd', f: from.toArray().map(r2), to: to.toArray().map(r2), tf });
+function boulder(from, to, tf, kind = 'rock') {
+  let m; if (kind === 'dyn') { m = mk(new THREE.CylinderGeometry(.09, .09, .5, 8), toon('#d8382e'), scene, from.x, from.y, from.z, { ol: .03 }); const sp = glowSprite([3, 1.6, .3], 1.2); sp.position.y = .3; m.add(sp); } else m = mk(new THREE.DodecahedronGeometry(.8, 0), toon('#6a4a46'), scene, from.x, from.y, from.z, { ol: .06 }); tele(to, kind === 'dyn' ? 2.6 : 2.5, tf, () => { });
+  boulders.push({ m, from: from.clone(), to: to.clone(), t: 0, tf, kind }); if (NET.host) bcast({ t: 'bd', f: from.toArray().map(r2), to: to.toArray().map(r2), tf, k: kind });
 }
 function updGolem(dt) {
   for (let i = boulders.length - 1; i >= 0; i--) {
     const b = boulders[i]; b.t += dt; const k = Math.min(1, b.t / b.tf); b.m.position.lerpVectors(b.from, b.to, k); b.m.position.y += Math.sin(k * Math.PI) * 7; b.m.rotation.x += dt * 6; b.m.rotation.z += dt * 4;
+    if (k >= 1 && b.kind === 'dyn') { scene.remove(b.m); boulders.splice(i, 1); const p = b.to.clone().setY(.4); shock(p, C.fire, 2.8, .32, 'sphere', { a: .85 }); burst(add, p, 40, C.fire, 8, .45, .5, { up: 3 }); puff(p, 8, [.3, .18, .16], 3, 1.4, 1.1, { up: 2, a: .6 }); flashL(p, C.fire, 50, 14); shake += .25; sfx('fboom'); decal(p, 1.5); for (const z of zones) if (z.t > 0 && Math.hypot(z.x - p.x, z.z - p.z) < z.r + 1) zoneEl(z, 'fire'); hurtArea(p, 2.6, 14); for (const o of within(p, 2.6)) applyEl(o, 'fire', 15); propsIn(p, 2.6); continue; }
     if (k >= 1) { scene.remove(b.m); boulders.splice(i, 1); const p = b.to; shock(p, [2.4, 1.4, .8], 3, .35, 'ring'); burst(smoke, p.clone().setY(.4), 18, [.5, .38, .34], 7, .35, .8, { gr: -18, up: 5, tile: 3 }); puff(p.clone().setY(.3), 10, [.55, .42, .38], 4, 1.5, 1); shake += .4; sfx('thud'); propsIn(p, 2.5); hurtArea(p, 2.5, 20); for (const o of within(p, 2.5)) if (!o.golem) hit(o, 30, '#c9a07a'); }
   }
   for (const e of enemies) {
