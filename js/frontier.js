@@ -14,7 +14,8 @@ function frRegion(x, z) { for (const k of ['cem', 'mine', 'xer']) { const D = FD
 /* ---------- construção do mapa (uma vez) ---------- */
 function ensureFrontier() {
   if (FR.built) return; const G = new THREE.Group(); scene.add(G); const W = buildFrontier(G); G.visible = false;
-  const hazards = []; FR.objs = frDecor(G, W.colliders, hazards);
+  const hazards = [], n0 = G.children.length; FR.objs = frDecor(G, W.colliders, hazards);
+  { const keep = new Set([...FR.objs.towers.map(t => t.g), ...FR.objs.chests.map(c => c.g), FR.objs.wagon.g]); G.children.slice(n0).forEach(c => { if (keep.has(c)) return; c.updateMatrixWorld(true); c.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; }); }); }
   world.worlds.push({ root: G, hazards, movers: null, ...W, name: 'Fronteira', R: FR.R, big: true }); FR.idx = world.worlds.length - 1; LIGHTS[FR.idx] = LIGHTS[0]; FR.W = world.worlds[FR.idx]; FR.built = true;
 }
 function frDecor(G, cols, hazards) {

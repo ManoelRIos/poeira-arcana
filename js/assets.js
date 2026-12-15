@@ -20,7 +20,7 @@ function loadAll() {
 async function loadHero(key, onP) { if (assets.heroes[key]) return; const D = HEROES[key]; const g = await fetchGLB(D.file, b => onP && onP(Math.min(1, b / D.size))); assets.heroes[key] = prepChar(g); }
 function prepChar(g) {
   g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; o.material = charMat(o.material); } });
-  skinOutline(g.scene, .02); return { root: g.scene, clips: g.animations };
+  skinOutline(g.scene, .026); return { root: g.scene, clips: g.animations };
 }
 function prepProp(g) { const ms = []; g.scene.traverse(o => { if (o.isMesh) ms.push(o); }); ms.forEach(o => { o.castShadow = true; o.material = charMat(o.material); outline(o, .02); }); return g.scene; }
 

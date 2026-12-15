@@ -13,16 +13,17 @@ function gradTex(vals) {
   t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
 }
 export const GRAD = gradTex([105, 185, 255]);
+export const GRAD_C = gradTex([92, 158, 218, 255]);
 export const RIM = { value: new THREE.Color('#ffd2a0') };
 
-export function addRim(mat, s = .45) {
+export function addRim(mat, s = .45, spec = 0) {
   mat.onBeforeCompile = sh => {
-    sh.uniforms.rimC = RIM; sh.uniforms.rimS = { value: s };
+    sh.uniforms.rimC = RIM; sh.uniforms.rimS = { value: s }; sh.uniforms.specS = { value: spec };
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 rimC;uniform float rimS;')
-      .replace('#include <dithering_fragment>', 'float rimF=1.-max(dot(normalize(vNormal),normalize(vViewPosition)),0.);gl_FragColor.rgb+=rimC*smoothstep(.62,.92,rimF)*rimS;\n#include <dithering_fragment>');
+      .replace('#include <common>', '#include <common>\nuniform vec3 rimC;uniform float rimS;uniform float specS;')
+      .replace('#include <dithering_fragment>', 'float rimF=1.-max(dot(normalize(vNormal),normalize(vViewPosition)),0.);gl_FragColor.rgb+=rimC*smoothstep(.62,.92,rimF)*rimS;\n#if NUM_DIR_LIGHTS > 0\nif(specS>0.){vec3 hh=normalize(directionalLights[0].direction+normalize(vViewPosition));gl_FragColor.rgb+=directionalLights[0].color*smoothstep(.955,.975,max(dot(normalize(vNormal),hh),0.))*specS;}\n#endif\n#include <dithering_fragment>');
   };
-  mat.customProgramCacheKey = () => 'rim' + s;
+  mat.customProgramCacheKey = () => 'rim' + s + '_' + spec;
   return mat;
 }
 export function toon(color, o = {}) {
@@ -30,7 +31,8 @@ export function toon(color, o = {}) {
   return addRim(new THREE.MeshToonMaterial({ color, gradientMap: GRAD, ...rest }), rim);
 }
 export function charMat(src) {
-  return addRim(new THREE.MeshToonMaterial({ map: src.map || null, color: src.color ? src.color.clone() : 0xffffff, gradientMap: GRAD }), .6);
+  if (src.map) src.map.anisotropy = 4;
+  return addRim(new THREE.MeshToonMaterial({ map: src.map || null, color: src.color ? src.color.clone() : 0xffffff, gradientMap: GRAD_C }), .6, .22);
 }
 
 export const OUTC = new THREE.Color('#2b1424');

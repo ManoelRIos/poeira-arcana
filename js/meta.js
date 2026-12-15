@@ -37,9 +37,11 @@ function toMenu() {
 /* ---------- opções ---------- */
 function applyVolumes() { if (sfxBus) sfxBus.gain.value = opts.sfx; if (musicBus) musicBus.gain.value = opts.music; }
 function applyQuality() {
-  const q = opts.quality; DPR = q === 'alta' ? Math.min(window.devicePixelRatio || 1, 1.25) : q === 'media' ? 1 : .75; renderer.setPixelRatio(DPR);
-  sun.castShadow = q !== 'baixa'; const ms = q === 'alta' ? 2048 : 1024; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-  bloom.enabled = q !== 'baixa'; setDensity(q === 'alta' ? 1 : q === 'media' ? .7 : .45); resize();
+  const q = opts.quality, maxD = Math.min(window.devicePixelRatio || 1, 1.25); DPR = q === 'alta' ? maxD : q === 'media' ? 1 : q === 'baixa' ? .75 : Math.min(autoQ.dpr || maxD, maxD); renderer.setPixelRatio(DPR);
+  sun.castShadow = q === 'baixa' ? false : q === 'auto' ? !autoQ.noShadow : true; renderer.shadowMap.type = q === 'alta' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  { const smp = q === 'alta' ? 4 : q === 'baixa' ? 0 : 2; if (composer.renderTarget1.samples !== smp) { composer.renderTarget1.samples = composer.renderTarget2.samples = smp; composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); } }
+  lightsPool.forEach(l => l.visible = q !== 'baixa'); const ms = q === 'alta' ? 2048 : 1024; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  bloom.enabled = q !== 'baixa'; setDensity(q === 'alta' ? 1 : q === 'media' ? .7 : q === 'auto' ? .8 : .45); resize();
 }
 function applyOpts() { applyVolumes(); applyQuality(); $('fps').classList.toggle('hide', !opts.fps); }
 function renderOpts() {
@@ -47,7 +49,7 @@ function renderOpts() {
   const html = `<div class="orow"><label>Sensibilidade do mouse <b>${opts.sens.toFixed(2)}×</b></label><input type="range" data-o="sens" min="0.3" max="2.5" step="0.05" value="${opts.sens}"></div>
 <div class="orow"><label>Música <b>${pct(opts.music)}</b></label><input type="range" data-o="music" min="0" max="1" step="0.05" value="${opts.music}"></div>
 <div class="orow"><label>Efeitos sonoros <b>${pct(opts.sfx)}</b></label><input type="range" data-o="sfx" min="0" max="1" step="0.05" value="${opts.sfx}"></div>
-<div class="orow"><label>Qualidade gráfica</label><div class="seg">${[['alta', 'Alta'], ['media', 'Média'], ['baixa', 'Baixa']].map(([k, n]) => `<button data-q="${k}" class="${opts.quality === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+<div class="orow"><label>Qualidade gráfica</label><div class="seg">${[['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Média'], ['baixa', 'Baixa']].map(([k, n]) => `<button data-q="${k}" class="${opts.quality === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
 <div class="orow"><button id="retut" class="btn2" style="font-size:16px;padding:6px 14px;min-height:40px" onclick="try{localStorage.removeItem('poeira-tutorial')}catch(e){};this.textContent='O tutorial aparece na próxima partida'">Refazer tutorial</button></div>
 <div class="orow chk"><label><input type="checkbox" data-o="invert" ${opts.invert ? 'checked' : ''}> Inverter eixo vertical</label><label><input type="checkbox" data-o="fps" ${opts.fps ? 'checked' : ''}> Mostrar FPS</label><label><input type="checkbox" data-o="cb" ${opts.cb ? 'checked' : ''}> Modo daltônico (símbolos nas poças e nos efeitos)</label></div>`;
   document.querySelectorAll('.opts').forEach(el => el.innerHTML = html);

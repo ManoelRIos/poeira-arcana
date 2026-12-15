@@ -2,7 +2,7 @@
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ================= combat core ================= */
 function hit(e, amt, col, big = false) {
-  if (e.dead) return; const cat = COLCAT[col] || 'basic'; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.corr > 0) amt *= 1.35 + S.corr; if (player.furyT > 0) amt *= 1.4; amt *= hitMods(e, cat, big); if (amt <= 0) return; if (e.golem) { if (golemExposed(e)) amt *= 1.5; else { amt *= e.corr > 0 ? .45 : .25; col = '#c9c2d6'; } } if (e.elite === 'blind' && !big && !(e.corr > 0)) { amt *= .45; col = '#c9c2d6'; sfx('metal'); } else sfx('ehit');
+  if (e.dead) return; const cat = COLCAT[col] || 'basic'; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.corr > 0) amt *= 1.35 + S.corr; if (player.furyT > 0) amt *= 1.4; amt *= hitMods(e, cat, big); if (amt <= 0) return; e.punch = 1; if (e.golem) { if (golemExposed(e)) amt *= 1.5; else { amt *= e.corr > 0 ? .45 : .25; col = '#c9c2d6'; } } if (e.elite === 'blind' && !big && !(e.corr > 0)) { amt *= .45; col = '#c9c2d6'; sfx('metal'); } else sfx('ehit');
   if (NET.guest) { e.flash = .09; if (!NET.replay) num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40); return; } if (stats && state === 'play') { stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; if (amt > stats.maxHit) stats.maxHit = amt; } e.hp -= amt; e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40);
   if (!e.T.boss && amt >= 12 && e.st !== 'attack' && e.st !== 'shoot' && e.frozen <= 0 && e.hitT <= 0) { e.hitT = .5; eplay(e, 'Hit_A', { once: true, force: true, speed: 1.6, fade: .05 }); e.st = 'hit'; e.stT = .32; }
   if (e.hp <= 0) killE(e);
@@ -86,8 +86,8 @@ function fireExplode(p, small = false) {
   }
 }
 function decal(p, r) { shock(new V3(p.x, 0, p.z), '#3a1a16', r, 7, 'decal', { a: .55, y: .05 }); }
-const lightsPool = []; for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffffff, 0, 16, 1.6); scene.add(l); lightsPool.push(l); }
-let li = 0; function flashL(p, col, int = 40, dist = 14) { const l = lightsPool[li++ % 4]; l.position.set(p.x, p.y + 1, p.z); l.color.setRGB(col[0] / 3.4, col[1] / 3.4, col[2] / 3.4); l.intensity = int; l.distance = dist; }
+const lightsPool = []; for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffffff, 0, 16, 1.6); scene.add(l); lightsPool.push(l); }
+let li = 0; function flashL(p, col, int = 40, dist = 14) { if (!lightsPool[0].visible) return; const l = lightsPool[li++ % lightsPool.length]; l.position.set(p.x, p.y + 1, p.z); l.color.setRGB(col[0] / 3.4, col[1] / 3.4, col[2] / 3.4); l.intensity = int; l.distance = dist; }
 
 /* ================= zones ================= */
 function blobGeo(sd) { const g = new THREE.CircleGeometry(1, 28), pp = g.attributes.position; for (let i = 1; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), a = Math.atan2(y, x), k = 1 + .1 * Math.sin(a * 3 + sd) + .06 * Math.sin(a * 5 + sd * 2); pp.setXY(i, x * k, y * k); } g.rotateX(-Math.PI / 2); return g; }

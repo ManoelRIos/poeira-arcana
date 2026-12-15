@@ -15,7 +15,7 @@ addEventListener('mousemove', e => { if (state !== 'play' || NET.paused) return;
 addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) hadLock = true; else if (state === 'play' && hadLock && performance.now() - lockGrace > 700) pause(); });
 function resize() {
-  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(DPR); renderer.setSize(w, h); composer.setPixelRatio(DPR); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(DPR); renderer.setSize(w, h); composer.setPixelRatio(DPR); composer.setSize(w, h); bloom.setSize(Math.round(w * DPR / 2), Math.round(h * DPR / 2)); camera.aspect = w / h; camera.updateProjectionMatrix();
   res.set(w * DPR, h * DPR); setScale(h * DPR / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
 }
 addEventListener('resize', resize); resize();
@@ -33,7 +33,7 @@ function step(now) {
     else if (state === 'over') { updPlayer(dt); updCam(raw); updProjs(dt); updZones(dt); updTornados(dt); updEnemies(dt); updTeles(dt); }
     else updCam(0);
   } else updCam(raw);
-  if (NET.on && H) netUpdate(dt, raw); updLights(raw); if (window.padPoll) padPoll(raw); if (window.updCB && H) updCB();
+  if (NET.on && H) netUpdate(dt, raw); updLights(raw); if (window.updPolish) updPolish(state === 'play' || state === 'over' || state === 'menu' ? dt : 0, raw); if (window.padPoll) padPoll(raw); if (window.updCB && H) updCB();
   updFx(dt); if (dt > 0) ambient(dt); world.update(time, dt);
   setScale(innerHeight * DPR / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
   lightsPool.forEach(l => l.intensity *= Math.exp(-dt * 9)); hurt *= Math.exp(-dt * 3); wflash *= Math.exp(-raw * 12);

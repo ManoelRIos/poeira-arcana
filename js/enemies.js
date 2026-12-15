@@ -5,7 +5,7 @@ function weapon(k) { const w = assets[k].clone(); return w; }
 function makeEnemy(type) {
   if (type === 'golem') return makeGolem(); if (TYPES[type].proc) return makeCreature(type);
   const T = TYPES[type], A = assets[T.file], root = SkeletonUtils.clone(A.root); root.scale.setScalar(T.scale);
-  const mats = []; root.traverse(o => { if (o.isMesh && !o.userData.ol) { o.material = charMat(o.material); mats.push(o.material); } });
+  const mats = []; root.traverse(o => { if (o.isMesh && !o.userData.ol) { o.material = charMat(o.material); mats.push(o.material); } }); if (window.enableCulling) enableCulling(root);
   const hs = root.getObjectByName('handslotr'), hl = root.getObjectByName('handslotl');
   if (T.weapon && hs) hs.add(weapon(T.weapon)); if (T.shield && hl) hl.add(weapon('shield'));
   const mixer = new THREE.AnimationMixer(root), acts = {}; for (const c of A.clips) acts[c.name] = mixer.clipAction(c);
