@@ -20,7 +20,7 @@ function updEnemies(dt) {
     const tg = pickTarget(e), tp = tg ? tg.pos : player.pos; e.tp = tp;
     const dx = tp.x - r.position.x, dz = tp.z - r.position.z, dist = Math.hypot(dx, dz) || 1;
     e.atk -= dt; e.shootT -= dt; e.root2 -= dt;
-    const slow = (e.chill > 0 ? 1 - Math.min(.5, e.chill * .25) : 1) * (zones.some(z => (z.type === 'tar' || z.type === 'toxic') && inZone(z, r.position)) ? .4 : 1);
+    const slow = (e.chill > 0 ? 1 - Math.min(.5, e.chill * .25) : 1) * (zones.some(z => (z.type === 'tar' || z.type === 'toxic' || z.type === 'rift') && inZone(z, r.position)) ? .4 : 1);
     if (e.frozen > 0) { }
     else if (e.stun > 0) { e.stun -= dt; e.mixer.timeScale = .15; r.rotation.z = Math.sin(time * 45) * .05; }
     else {

@@ -39,7 +39,7 @@ async function hostRoom() {
     peer.on('open', () => ok({ peer, code })); peer.on('error', err => { peer.destroy(); if (err.type === 'unavailable-id' && n > 0) tryOpen(n - 1).then(ok, no); else no(err); });
   });
   const { peer, code } = await tryOpen(3);
-  Object.assign(NET, { peer, code, on: true, host: true, guest: false, id: 0, roster: [{ pid: 0, name: myName(), hero: heroKey }] });
+  Object.assign(NET, { peer, code, on: true, host: true, guest: false, id: 0, roster: [{ pid: 0, name: myName(), hero: heroKey, tint: tints[heroKey] || 'padrao' }] });
   peer.on('connection', conn => {
     conn.on('open', () => {
       if (state !== 'menu' || NET.roster.length >= MAX_PLAYERS) { netSend({ t: 'no', why: state !== 'menu' ? 'A partida já começou.' : 'A sala está cheia.' }, conn); setTimeout(() => conn.close(), 300); return; }
@@ -61,7 +61,7 @@ async function joinRoom(code) {
     const conn = peer.connect(ROOM_PREFIX + code, { reliable: true });
     Object.assign(NET, { peer, code, hostConn: conn });
     const tmo = setTimeout(() => { if (!NET.on) setNetStatus('O anfitrião não respondeu. A rede de um dos dois pode estar bloqueando a conexão direta.'); }, 12000);
-    conn.on('open', () => { clearTimeout(tmo); netSend({ t: 'hi', name: myName(), hero: heroKey }, conn); });
+    conn.on('open', () => { clearTimeout(tmo); netSend({ t: 'hi', name: myName(), hero: heroKey, tint: tints[heroKey] || 'padrao', tok: netToken() }, conn); });
     conn.on('data', m => onGuestMsg(m));
     conn.on('close', () => { if (NET.on) { netLeave(); pop('wavebn', 'O anfitrião saiu da sala', '#ff6b6b'); setNetStatus('A conexão com o anfitrião caiu.'); } });
   });
@@ -80,16 +80,17 @@ function dropPlayer(pid) {
   if (p && state !== 'menu') num(player.pos.clone().setY(3), `${p.name} saiu`, '#c9c2d6', true);
   NET.waiting.delete(pid); if (state === 'pick') checkPickDone();
 }
-function netHeroChanged() { if (!NET.on) return; if (NET.host) { const p = NET.roster.find(x => x.pid === 0); if (p) p.hero = heroKey; bcast({ t: 'roster', r: NET.roster }); } else bcast({ t: 'hero', hero: heroKey }); const me = NET.roster.find(x => x.pid === NET.id); if (me) me.hero = heroKey; renderLobby(); }
+function netHeroChanged() { if (!NET.on) return; const tn = tints[heroKey] || 'padrao'; if (NET.host) { const p = NET.roster.find(x => x.pid === 0); if (p) { p.hero = heroKey; p.tint = tn; } bcast({ t: 'roster', r: NET.roster }); } else bcast({ t: 'hero', hero: heroKey, tint: tn }); const me = NET.roster.find(x => x.pid === NET.id); if (me) { me.hero = heroKey; me.tint = tn; } renderLobby(); }
+function netToken() { try { let t = sessionStorage.getItem('poeira-tok'); if (!t) { t = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('poeira-tok', t); } return t; } catch (e) { return 'x' + Math.random(); } }
 const myName = () => (NET.name || '').trim().slice(0, 14) || 'Jogador';
 
 /* ---------- mensagens ---------- */
 function onHostMsg(pid, m) {
   if (!m || typeof m !== 'object') return; const rp = remoteBy(pid);
   if (m.t === 'hi') {
-    NET.roster.push({ pid, name: String(m.name || 'Jogador').slice(0, 14), hero: HEROES[m.hero] ? m.hero : 'mage' });
+    NET.roster.push({ pid, name: String(m.name || 'Jogador').slice(0, 14), hero: HEROES[m.hero] ? m.hero : 'mage', tint: TINTS.some(t => t.id === m.tint) ? m.tint : 'padrao' });
     toPid(pid, { t: 'welcome', id: pid, r: NET.roster, code: NET.code }); bcast({ t: 'roster', r: NET.roster }, pid); renderLobby(); sfx('pick');
-  } else if (m.t === 'hero') { const p = NET.roster.find(x => x.pid === pid); if (p && HEROES[m.hero]) { p.hero = m.hero; bcast({ t: 'roster', r: NET.roster }); renderLobby(); } }
+  } else if (m.t === 'hero') { const p = NET.roster.find(x => x.pid === pid); if (p && HEROES[m.hero]) { p.hero = m.hero; p.tint = TINTS.some(t => t.id === m.tint) ? m.tint : 'padrao'; bcast({ t: 'roster', r: NET.roster }); renderLobby(); } }
   else if (m.t === 'st') { if (rp) { rp.last = m.s; setRemoteState(rp, m.s); } }
   else if (m.t === 'act') { if (rp) { replayAct(rp, m); bcast({ ...m, pid }, pid); } }
   else if (m.t === 'S') { if (rp) { rp.S = { ...freshS(), ...m.S }; bcast({ t: 'S', pid, S: m.S }, pid); } }
@@ -156,12 +157,12 @@ function netCheckOver() {
 /* ---------- avatares dos outros jogadores ---------- */
 function remoteBy(pid) { return remotes.find(r => r.pid === pid) || null; }
 function syncRoster() {
-  for (const r of [...remotes]) { const p = NET.roster.find(x => x.pid === r.pid); if (!p || p.hero !== r.hero) removeRemote(r.pid); }
+  for (const r of [...remotes]) { const p = NET.roster.find(x => x.pid === r.pid); if (!p || p.hero !== r.hero || (p.tint || 'padrao') !== (r.tint || 'padrao')) removeRemote(r.pid); }
   if (state === 'menu' || state === 'load') return;
   for (const p of NET.roster) if (p.pid !== NET.id && !remoteBy(p.pid)) addRemote(p);
 }
 function addRemote(p) {
-  const rp = { pid: p.pid, name: p.name, hero: p.hero, D: HEROES[p.hero], pos: new V3(), tpos: new V3(), ry: 0, try: 0, yaw: 0, pitch: 0, hp: 100, maxHp: 100, dead: false, inv: 0, S: freshS(), ctx: {}, H: null, ready: false, anim: { U: '', L: '' } };
+  const rp = { pid: p.pid, name: p.name, hero: p.hero, tint: p.tint || 'padrao', D: HEROES[p.hero], pos: new V3(), tpos: new V3(), ry: 0, try: 0, yaw: 0, pitch: 0, hp: 100, maxHp: 100, dead: false, inv: 0, S: freshS(), ctx: {}, H: null, ready: false, anim: { U: '', L: '' } };
   remotes.push(rp); loadHero(p.hero).then(() => { if (remotes.includes(rp)) buildAvatar(rp); }).catch(() => { });
   return rp;
 }
@@ -169,6 +170,7 @@ function buildAvatar(rp) {
   const D = HEROES[rp.hero], A = assets.heroes[rp.hero], root = SkeletonUtils.clone(A.root);
   root.scale.setScalar(.82); root.rotation.set(0, rp.ry, 0); root.position.copy(rp.pos); root.visible = true;
   D.hide.forEach(n => { const o = root.getObjectByName(n); if (o) o.visible = false; }); scene.add(root);
+  root.traverse(o => { if (o.isMesh && !o.userData.ol && o.material) { o.material = o.material.clone(); o.userData.ownMat = true; } }); applyTint(root, rp.tint);
   const mixer = new THREE.AnimationMixer(root), acts = { U: {}, L: {} };
   for (const c of A.clips) { const s2 = splitClip(c); acts.U[c.name] = mixer.clipAction(s2.up); acts.L[c.name] = mixer.clipAction(s2.lo); }
   const orb = glowSprite(C.arcane, .7); scene.add(orb);
@@ -208,7 +210,7 @@ function updRemotes(dt) {
   for (const rp of remotes) {
     const k = 1 - Math.exp(-dt * 14); rp.pos.lerp(rp.tpos, k); let d = rp.try - rp.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); rp.ry += d * k;
     if (rp.ctx.furyT > 0) rp.ctx.furyT -= dt; if (rp.ctx.stealthT > 0) rp.ctx.stealthT -= dt;
-    if (rp.ctx.pendingHit || rp.ctx.spinT > 0 || rp.ctx.chargeT > 0) asRemote(rp, null, () => remoteTick(dt));
+    if (rp.ctx.pendingHit || rp.ctx.spinT > 0 || rp.ctx.chargeT > 0 || rp.ctx.leap) asRemote(rp, null, () => remoteTick(dt));
     if (!rp.H) continue; const R = rp.H;
     R.root.position.copy(rp.pos); R.root.rotation.y = rp.ry;
     if (R.spineBase) R.spine.quaternion.copy(R.spineBase); R.mixer.update(dt);
@@ -221,6 +223,7 @@ function updRemotes(dt) {
 }
 /* golpes com atraso (corpo a corpo, giro, investida) dos outros jogadores */
 function remoteTick(dt) {
+  if (player.leap) tickLeap(dt, false);
   if (player.pendingHit) { player.pendingHit.t -= dt; if (player.pendingHit.t <= 0) { meleeHit(player.pendingHit); player.pendingHit = null; } }
   if (player.spinT > 0) { player.spinT -= dt; player.spinTick -= dt; if (player.spinTick <= 0) { player.spinTick = .22; meleeHit({ range: 3.3, dmg: 13, kb: 7, col: HEROES.barbarian.col }, true); } }
   if (player.chargeT > 0) {
@@ -231,36 +234,36 @@ function remoteTick(dt) {
 }
 
 /* ---------- ações: executar aqui, enviar aos outros, repetir a dos outros ---------- */
-const ACTS = { atk: () => attack(), alt: () => altAction(), cast: a => cast(a), skill: () => skill(), ult: () => ultimate(), dodge: () => dodge() };
+const ACTS = { atk: () => attack(), alt: () => altAction(), cast: a => cast(a), skill: () => skill(), ult: a => ultimate(a), dodge: () => dodge(), ex: a => exPower(+a) };
 const ACT_CD = { atk: 'gun', alt: 'alt', skill: 'skill', dodge: 'dodge' };
 function doAct(k, a) {
-  if (NET.paused) return;
-  const mv = moveVec(), key = k === 'cast' ? a : ACT_CD[k], b = key ? cd[key] : 0, u0 = ult;
+  if (NET.paused) return; if (k === 'ult' && !a) a = myUltKind();
+  const mv = moveVec(), key = k === 'cast' ? a : k === 'ex' ? 'ex' + a : ACT_CD[k], b = key ? cd[key] : 0, u0 = ult;
   const m = { t: 'act', k, a, p: [r2(player.pos.x), r2(player.pos.y), r2(player.pos.z)], ap: [r2(aim.point.x), r2(aim.point.y), r2(aim.point.z)], ae: aim.enemy ? aim.enemy.id : 0, cd: [r2(camDir.x), r2(camDir.y), r2(camDir.z)], yaw: r2(yaw), pitch: r2(pitch), sh: player.shots, mv: [r2(mv.x), r2(mv.z)] };
   ACTS[k](a);
   const fired = k === 'ult' ? ult < u0 : key ? (b <= 0 && cd[key] > 0) : false;
   if (fired && NET.on) bcast({ ...m, pid: NET.id });
 }
 function replayAct(rp, m) {
-  if (!ACTS[m.k] || (m.k === 'cast' && !EL[m.a]) || !rp.H) return;
+  if (!ACTS[m.k] || (m.k === 'cast' && !EL[m.a]) || (m.k === 'ex' && !(m.a === 0 || m.a === 1)) || !rp.H) return;
   asRemote(rp, m, () => ACTS[m.k](m.a));
 }
 function asRemote(rp, m, fn) {
   if (!rp.H) return;
   const sv = { H, heroKey, S, yaw, pitch, shake, fovK, ult, blocking, aiming, wflash, ap: aim.point.clone(), ae: aim.enemy, cdir: camDir.clone(), p: { ...player }, cd: { ...cd } };
   const c = rp.ctx;
-  NET.replay = true; H = rp.H; heroKey = rp.hero; S = rp.S; yaw = m ? +m.yaw : rp.yaw; pitch = m ? +m.pitch : rp.pitch; ult = 100; blocking = false; aiming = false;
+  NET.replay = true; NET.cur = rp; H = rp.H; heroKey = rp.hero; S = rp.S; yaw = m ? +m.yaw : rp.yaw; pitch = m ? +m.pitch : rp.pitch; ult = 100; blocking = false; aiming = false;
   if (m) { aim.point.fromArray(m.ap); aim.enemy = m.ae ? enemyById(m.ae) : null; camDir.fromArray(m.cd); NET.mv = new V3(+m.mv[0] || 0, 0, +m.mv[1] || 0); }
   else { aim.enemy = null; NET.mv = null; }
-  Object.assign(player, { pos: m ? new V3().fromArray(m.p) : rp.pos.clone(), dodgeDir: new V3(), dead: false, inv: 0, hp: rp.hp, maxHp: rp.maxHp, shots: m ? +m.sh || 0 : 0, swingN: c.swingN || 0, pendingHit: c.pendingHit || null, spinT: c.spinT || 0, spinTick: c.spinTick || 0, chargeT: c.chargeT || 0, chargeDir: c.chargeDir || new V3(), chargeHit: c.chargeHit || [], furyT: c.furyT || 0, stealthT: c.stealthT || 0, dodgeT: 0, ground: true, vy: 0 });
+  Object.assign(player, { pos: m ? new V3().fromArray(m.p) : rp.pos.clone(), dodgeDir: new V3(), dead: false, inv: 0, hp: rp.hp, maxHp: rp.maxHp, shots: m ? +m.sh || 0 : 0, swingN: c.swingN || 0, pendingHit: c.pendingHit || null, spinT: c.spinT || 0, spinTick: c.spinTick || 0, chargeT: c.chargeT || 0, chargeDir: c.chargeDir || new V3(), chargeHit: c.chargeHit || [], furyT: c.furyT || 0, stealthT: c.stealthT || 0, leap: c.leap || null, dodgeT: 0, ground: true, vy: 0 });
   for (const k in cd) cd[k] = 0;
   try { fn(); } catch (err) { console.error(err); }
   finally {
-    Object.assign(c, { swingN: player.swingN, pendingHit: player.pendingHit, spinT: player.spinT, spinTick: player.spinTick, chargeT: player.chargeT, chargeDir: player.chargeDir, chargeHit: player.chargeHit, furyT: player.furyT, stealthT: player.stealthT });
+    Object.assign(c, { swingN: player.swingN, pendingHit: player.pendingHit, spinT: player.spinT, spinTick: player.spinTick, chargeT: player.chargeT, chargeDir: player.chargeDir, chargeHit: player.chargeHit, furyT: player.furyT, stealthT: player.stealthT, leap: player.leap });
     for (const k in player) if (!(k in sv.p)) delete player[k]; Object.assign(player, sv.p); Object.assign(cd, sv.cd);
     H = sv.H; heroKey = sv.heroKey; S = sv.S; yaw = sv.yaw; pitch = sv.pitch; ult = sv.ult; blocking = sv.blocking; aiming = sv.aiming;
     aim.point.copy(sv.ap); aim.enemy = sv.ae; camDir.copy(sv.cdir); shake = sv.shake + Math.max(0, shake - sv.shake) * .35; fovK = sv.fovK; wflash = Math.max(sv.wflash, Math.min(wflash, .15));
-    NET.replay = false; NET.mv = null;
+    NET.replay = false; NET.cur = null; NET.mv = null;
   }
 }
 
@@ -271,6 +274,7 @@ function netHurt(rp, d, from) {
   burst(add, rp.pos.clone().setY(1.4), 14, C.blood, 4, .25, .4, { tile: 1 });
 }
 function pickTarget(e) {
+  const dc = decoys.length ? decoyFor(e) : null; if (dc) return dc;
   const c = [];
   if (!player.dead && !(player.stealthT > 0) && state === 'play') c.push({ k: -1, pos: player.pos, rp: null });
   if (NET.host) for (const rp of remotes) if (!rp.dead && rp.seen && !(rp.ctx.stealthT > 0)) c.push({ k: rp.pid, pos: rp.pos, rp });
@@ -281,6 +285,7 @@ function pickTarget(e) {
 }
 function hurtTarget(tg, d, from) {
   if (!tg) return false;
+  if (tg.decoy) return false;
   if (!tg.rp) { const had = player.inv <= 0; hurtPlayer(d, from); return had; }
   if (tg.rp.inv || tg.rp.dead) return false; netHurt(tg.rp, d, from); return true;
 }

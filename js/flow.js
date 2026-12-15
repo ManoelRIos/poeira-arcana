@@ -7,7 +7,7 @@ function reset() {
   for (const z of zones) scene.remove(z.g); zones.length = 0; for (const t of tornados) scene.remove(t.g); tornados.length = 0;
   for (const p of pickups) scene.remove(p.g); pickups.length = 0; for (const t of teles) scene.remove(t.g); teles.length = 0;
   for (const pr of props) { scene.remove(pr.g); const i = colliders.indexOf(pr.col); if (i >= 0) colliders.splice(i, 1); } props.length = 0; propQ.length = 0; meteorQ.length = 0; ult = 0; for (const o of slashes) scene.remove(o.mesh); slashes.length = 0;
-  if (curWorld !== 0) setWorld(0); runSouls = 0; blocking = false; player.spinT = 0; player.pendingHit = null; player.furyT = 0; player.stealthT = 0; player.chargeT = 0;
+  if (curWorld !== 0) setWorld(0); runSouls = 0; blocking = false; player.spinT = 0; player.pendingHit = null; player.furyT = 0; player.stealthT = 0; player.chargeT = 0; resetKits();
   stats = newStats(); S = freshS(); lvl = {}; picked = 0; slowmo = 0; H.lastEl = null; renderDons();
   Object.assign(player, { hp: HEROES[heroKey].hp + 10 * (altar.vigor || 0), maxHp: HEROES[heroKey].hp + 10 * (altar.vigor || 0), shots: 0, inv: 0, dodgeT: 0, vy: 0, ground: true, dead: false, fireT: 0 }); player.pos.set(0, 0, 0); for (const k in cd) cd[k] = 0;
   S.cdMul = Math.pow(.95, altar.folego || 0); ult = altar.faisca ? 50 : 0; for (let i = 0; i < (altar.bencao || 0); i++) { const o = pickOffer(1); if (o.length) { lvl[o[0].id] = (lvl[o[0].id] || 0) + 1; o[0].f(); } } renderDons();

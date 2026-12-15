@@ -6,8 +6,8 @@ const tut = { on: false, step: 0, t: 0, startPos: null, shots0: 0, combo: null, 
 const TUT_STEPS = [
   { txt: 'Ande com <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> e mire com o mouse', done: () => player.pos.distanceTo(tut.startPos) > 6 },
   { txt: 'Segure o <kbd>clique</kbd> para usar o ataque básico', done: () => player.shots - tut.shots0 >= 5 },
-  { txt: 'Aperte <kbd>R</kbd> para jogar uma poça de <b style="color:var(--tar)">Piche</b>', done: () => zones.some(z => z.type === 'tar' || z.type === 'fire') },
-  { txt: 'Agora <kbd>Q</kbd>: jogue <b style="color:var(--fire)">Brasa</b> na poça e crie uma sinergia', done: () => tut.combo === 'inferno' || zones.some(z => z.type === 'fire') },
+  { txt: () => `Aperte <kbd>${keyOf('tar')}</kbd> para jogar uma poça de <b style="color:var(--tar)">Piche</b>`, done: () => !kitHas('tar') || zones.some(z => z.type === 'tar' || z.type === 'fire') },
+  { txt: () => `Agora <kbd>${keyOf('fire')}</kbd>: jogue <b style="color:var(--fire)">Brasa</b> na poça e crie uma sinergia`, done: () => !kitHas('fire') || !kitHas('tar') || tut.combo === 'inferno' || zones.some(z => z.type === 'fire') },
   { txt: 'Aperte <kbd>Shift</kbd> para esquivar (você fica invencível por um instante)', done: () => tut.dodged },
   { txt: 'Derrote os esqueletos de treino. Combine poderes no mesmo alvo!', enter: () => { for (let i = 0; i < 3; i++) { const e = spawnEnemy('minion'); e.hp = e.maxHp = 18; const a = yaw + (i - 1) * .5; e.root.position.set(player.pos.x + Math.sin(a) * 9, 0, player.pos.z + Math.cos(a) * 9); tut.dummies.push(e); } }, done: () => tut.dummies.every(e => e.dead) }
 ];
@@ -20,7 +20,7 @@ function tutNext() {
   tut.step++; tut.t = 0;
   if (tut.step >= TUT_STEPS.length) { tutEnd(true); return; }
   const s = TUT_STEPS[tut.step]; if (s.enter) s.enter(); if (tut.step === 1) tut.shots0 = player.shots;
-  $('tutt').innerHTML = s.txt; $('tutn').textContent = `${tut.step + 1} de ${TUT_STEPS.length}`; show('tut'); const el = $('tut'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  $('tutt').innerHTML = typeof s.txt === 'function' ? s.txt() : s.txt; $('tutn').textContent = `${tut.step + 1} de ${TUT_STEPS.length}`; show('tut'); const el = $('tut'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
   if (tut.step > 0) samp('confirm', .45);
 }
 function tutEnd(complete) {
@@ -43,21 +43,21 @@ const DAILY_MODS = [
 function todayKey() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 function seeded(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
 function makeDaily() {
-  const key = todayKey(), r = seeded('poeira-' + key), els = Object.keys(EL).sort(() => r() - .5).slice(0, 3), mod = DAILY_MODS[Math.floor(r() * DAILY_MODS.length)];
+  const key = todayKey(), r = seeded('poeira-' + key), els = Object.keys(EL).sort(() => r() - .5).slice(0, 4), mod = DAILY_MODS[Math.floor(r() * DAILY_MODS.length)];
   const d = { key, els, mod, soulMul: 1.5, eliteMul: 1, fast: 1, halfHp: false, props: 6, cd: 1, hpMul: 1 }; mod.apply(d); return d;
 }
 function applyDaily() {
   document.querySelectorAll('#slots .slot').forEach(s => s.classList.remove('lock'));
   $('dailytag').classList.toggle('hide', !daily);
   if (!daily) return;
-  for (const k in EL) if (!daily.els.includes(k)) { const s = $('s-' + k); if (s) s.classList.add('lock'); }
+  curKit = [...daily.els]; applyKitHud();
   if (daily.halfHp) { player.maxHp = Math.round(player.maxHp / 2); player.hp = player.maxHp; }
   S.cdMul *= daily.cd;
 }
 function dailyBest() { try { return JSON.parse(localStorage.getItem('poeira-diario') || '{}'); } catch (e) { return {}; } }
 function renderDaily() {
   const d = makeDaily(), best = dailyBest()[d.key];
-  $('dailyinfo').innerHTML = `<strong>${d.mod.n}</strong><em>${d.mod.d}. Só ${d.els.map(k => `<b style="color:${EL[k].hex}">${EL[k].name}</b>`).join(', ')} liberados. Almas ×1,5.</em><span class="role">${best ? `Seu melhor hoje: onda ${best.wave}, ${best.score} pontos` : 'Ainda não jogado hoje'}</span>`;
+  $('dailyinfo').innerHTML = `<strong>${d.mod.n}</strong><em>${d.mod.d}. Kit do dia para todos os heróis: ${d.els.map(k => `<b style="color:${EL[k].hex}">${EL[k].name}</b>`).join(', ')}. Almas ×1,5.</em><span class="role">${best ? `Seu melhor hoje: onda ${best.wave}, ${best.score} pontos` : 'Ainda não jogado hoje'}</span>`;
 }
 $('dailybtn').addEventListener('click', () => { if (NET.on) return; ui('confirm'); start('daily'); });
 

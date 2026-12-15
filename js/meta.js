@@ -4,10 +4,11 @@
 function gainSouls(n, p) { const g = Math.max(1, Math.round(n * (1 + .2 * (altar.ganancia || 0)) * (daily ? daily.soulMul : 1))); souls += g; runSouls += g; saveMeta(); if (p) burst(add, p, 4 + g, [.6, 2, 2.8], 3, .25, .8, { up: 2.5, tile: 1 }); }
 function renderMeta() {
   document.querySelectorAll('.soulc').forEach(el => el.textContent = souls);
-  $('heroes').innerHTML = Object.entries(HEROES).map(([k, D]) => `<button class="hcard${k === heroKey ? ' on' : ''}" data-k="${k}" style="--c:${D.col}"><strong>${D.n}</strong><span class="role">${D.role} · ${D.hp} de vida</span><em>${D.d}</em><span class="role">Z: ${D.skill.n}</span>${records[k] ? `<span class="role">Recorde: onda ${records[k].wave}</span>` : ''}<span class="hl" id="hl-${k}"></span></button>`).join('');
+  $('heroes').innerHTML = Object.entries(HEROES).map(([k, D]) => `<button class="hcard${k === heroKey ? ' on' : ''}" data-k="${k}" style="--c:${D.col}"><strong>${D.n}</strong><span class="role">${D.role} · ${D.hp} de vida</span><em>${D.d}</em><span class="role">Z: ${D.skill.n} · Nível ${heroLvl(k)}</span>${records[k] ? `<span class="role">Recorde: onda ${records[k].wave}</span>` : ''}<span class="hl" id="hl-${k}"></span></button>`).join('');
   $('heroes').querySelectorAll('.hcard').forEach(b => b.addEventListener('click', () => selectHero(b.dataset.k)));
   $('altarl').innerHTML = ALTAR.map(a => { const l = altar[a.id] || 0, mx = l >= a.max, c = mx ? 0 : a.cost(l); return `<li><div><strong>${a.n}</strong><em>${a.d}</em><span class="pips">${'<i class="on"></i>'.repeat(l)}${'<i></i>'.repeat(a.max - l)}</span></div><button class="buy" data-id="${a.id}" ${mx || souls < c ? 'disabled' : ''}>${mx ? 'Completo' : c + ' almas'}</button></li>`; }).join('');
   $('altarl').querySelectorAll('.buy').forEach(b => b.addEventListener('click', () => buy(b.dataset.id)));
+  renderKit();
 }
 function buy(id) { const a = ALTAR.find(x => x.id === id), l = altar[id] || 0; if (l >= a.max) return; const c = a.cost(l); if (souls < c) { ui('error'); return; } souls -= c; altar[id] = l + 1; saveMeta(); ui('coins', .7); renderMeta(); }
 let heroLoading = false;
@@ -21,7 +22,7 @@ async function selectHero(k) {
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { ui('page', .6); document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); document.querySelectorAll('.tabp').forEach(p => p.classList.toggle('hide', p.id !== t.dataset.t)); }));
 $('reroll').addEventListener('click', () => { if (state !== 'pick' || rerolled) return; rerolled = true; openPick(); });
 function lock() { try { const r = renderer.domElement.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
-function start(mode = null) { initAudio(); startMusic(); document.body.classList.remove('menu'); hide('menu'); hide('overov'); NET.paused = false; daily = mode === 'daily' ? makeDaily() : null; reset(); applyDaily(); state = 'play'; tutStart(); lock(); }
+function start(mode = null) { initAudio(); startMusic(); document.body.classList.remove('menu'); hide('menu'); hide('overov'); NET.paused = false; daily = mode === 'daily' ? makeDaily() : null; curKit = kitOf(heroKey); reset(); applyDaily(); applyKitHud(); state = 'play'; tutStart(); lock(); }
 function pause() { if (state !== 'play') return; if (NET.on) { if (NET.paused) return; NET.paused = true; firing = false; aiming = false; blocking = false; keys.clear(); try { document.exitPointerLock(); } catch (e) { } show('pauseov'); return; } state = 'pause'; firing = false; aiming = false; show('pauseov'); }
 function resume() { hide('pauseov'); if (NET.on) { NET.paused = false; lockGrace = performance.now(); lock(); return; } state = 'play'; lock(); }
 $('play').addEventListener('click', () => { ui('confirm'); if (NET.on) { if (NET.host) netStartGame(); return; } start(); }); $('again').addEventListener('click', () => { ui('confirm'); if (NET.on) { if (NET.host) netStartGame(); return; } start(daily ? 'daily' : null); }); $('resume').addEventListener('click', () => { ui('click'); resume(); });
@@ -48,7 +49,7 @@ function renderOpts() {
 <div class="orow"><label>Efeitos sonoros <b>${pct(opts.sfx)}</b></label><input type="range" data-o="sfx" min="0" max="1" step="0.05" value="${opts.sfx}"></div>
 <div class="orow"><label>Qualidade gráfica</label><div class="seg">${[['alta', 'Alta'], ['media', 'Média'], ['baixa', 'Baixa']].map(([k, n]) => `<button data-q="${k}" class="${opts.quality === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
 <div class="orow"><button id="retut" class="btn2" style="font-size:16px;padding:6px 14px;min-height:40px" onclick="try{localStorage.removeItem('poeira-tutorial')}catch(e){};this.textContent='O tutorial aparece na próxima partida'">Refazer tutorial</button></div>
-<div class="orow chk"><label><input type="checkbox" data-o="invert" ${opts.invert ? 'checked' : ''}> Inverter eixo vertical</label><label><input type="checkbox" data-o="fps" ${opts.fps ? 'checked' : ''}> Mostrar FPS</label></div>`;
+<div class="orow chk"><label><input type="checkbox" data-o="invert" ${opts.invert ? 'checked' : ''}> Inverter eixo vertical</label><label><input type="checkbox" data-o="fps" ${opts.fps ? 'checked' : ''}> Mostrar FPS</label><label><input type="checkbox" data-o="cb" ${opts.cb ? 'checked' : ''}> Modo daltônico (símbolos nas poças e nos efeitos)</label></div>`;
   document.querySelectorAll('.opts').forEach(el => el.innerHTML = html);
 }
 document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.o; if (!k || e.target.type !== 'range') return; opts[k] = +e.target.value; saveOpts(); applyVolumes(); const b = e.target.parentElement.querySelector('b'); if (b) b.textContent = k === 'sens' ? opts.sens.toFixed(2) + '×' : Math.round(opts[k] * 100) + '%'; });
@@ -67,6 +68,9 @@ function showResults() {
   const topC = Object.entries(st.combos).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   $('ovs').innerHTML = `${esc(D.n)} · ${world.worlds[curWorld].name}${isRec ? ' <span class="rec">Novo recorde!</span>' : ` · recorde: onda ${rec.wave}`}`;
+  { const xg = gainXP(heroKey, score / 40 + wave * 8 + (window.lastWin ? 150 : 0)), U = { 2: 'segundo poder exclusivo', 3: 'supergolpe próprio', 4: 'cor Brasa', 6: 'cor Geada', 8: 'cor Sombra', 10: 'cor Ouro' };
+    const got = []; for (let l = xg.l0 + 1; l <= xg.l1; l++) if (U[l]) got.push(U[l]);
+    $('ovs').innerHTML += ` · +${xg.x} XP${xg.l1 > xg.l0 ? ` · <span class="rec">${esc(D.n)} nível ${xg.l1}${got.length ? ': ' + got.join(', ') : ''}!</span>` : ''}`; }
   $('rstats').innerHTML = [['Onda', wave], ['Tempo', `${mm}:${String(ss).padStart(2, '0')}`], ['Pontos', score], ['Abates', kills], ['Elites', st.elites], ['Chefes', st.bosses], ['Sinergias', combos], ['Maior golpe', Math.round(st.maxHit)], ['Almas', '+' + runSouls]].map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('');
   $('rdmg').innerHTML = dm.length ? dm.map(([k, v]) => { const c = DCAT[k] || [k, '#fff']; return `<div class="bar"><span>${c[0]}</span><i style="--w:${(v / top * 100).toFixed(1)}%;--c:${c[1]}"></i><b>${Math.round(v / tot * 100)}%</b></div>`; }).join('') : '<p class="note">Nenhum dano causado.</p>';
   $('rcombo').innerHTML = topC.length ? topC.map(([k, v]) => `<span class="don" style="--c:${COMBOS[k].c}">${COMBOS[k].n} ×${v}</span>`).join('') : '<span class="note">Nenhuma sinergia nesta partida. Tente misturar dois poderes no mesmo alvo.</span>';

@@ -2,7 +2,8 @@
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ================= combat core ================= */
 function hit(e, amt, col, big = false) {
-  if (e.dead) return; if (NET.guest) { if (!NET.replay) { e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40); } return; } const cat = COLCAT[col] || 'basic'; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.corr > 0) amt *= 1.35 + S.corr; if (player.furyT > 0) amt *= 1.4; if (e.golem) { if (golemExposed(e)) amt *= 1.5; else { amt *= e.corr > 0 ? .45 : .25; col = '#c9c2d6'; } } if (e.elite === 'blind' && !big && !(e.corr > 0)) { amt *= .45; col = '#c9c2d6'; sfx('metal'); } else sfx('ehit'); if (stats && state === 'play') { stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; if (amt > stats.maxHit) stats.maxHit = amt; } e.hp -= amt; e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40);
+  if (e.dead) return; const cat = COLCAT[col] || 'basic'; if (e.charged > 0 && S.overload) amt *= 1 + .3 * S.overload; if (e.corr > 0) amt *= 1.35 + S.corr; if (player.furyT > 0) amt *= 1.4; amt *= hitMods(e, cat, big); if (e.golem) { if (golemExposed(e)) amt *= 1.5; else { amt *= e.corr > 0 ? .45 : .25; col = '#c9c2d6'; } } if (e.elite === 'blind' && !big && !(e.corr > 0)) { amt *= .45; col = '#c9c2d6'; sfx('metal'); } else sfx('ehit');
+  if (NET.guest) { e.flash = .09; if (!NET.replay) num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40); return; } if (stats && state === 'play') { stats.dmg[cat] = (stats.dmg[cat] || 0) + amt; if (amt > stats.maxHit) stats.maxHit = amt; } e.hp -= amt; e.flash = .09; num(chest(e).setY(e.T.chest + .9 * e.s), Math.round(amt), col, big || amt >= 40);
   if (!e.T.boss && amt >= 12 && e.st !== 'attack' && e.st !== 'shoot' && e.frozen <= 0 && e.hitT <= 0) { e.hitT = .5; eplay(e, 'Hit_A', { once: true, force: true, speed: 1.6, fade: .05 }); e.st = 'hit'; e.stT = .32; }
   if (e.hp <= 0) killE(e);
 }
@@ -117,6 +118,7 @@ function zoneEl(z, el) {
     if (el === 'fire') { z.type = 'toxic'; z.t = 6; z.r = Math.min(7, z.r * 1.4); z.combo = true; combo('fumaca'); sfx('fboom'); puff(c, 40, [.75, .9, .2], 6, 2.6, 2, { up: 1.5, jit: z.r * .6, a: .7 }); shock(c, [2, 2.6, .4], z.r * 1.3, .5, 'ring'); }
     else if (el === 'ice') { combo('cristais'); z.t = 0; sfx('shatter'); shock(c, C.acid, z.r * 1.4, .45, 'ring'); for (let i = 0; i < 14; i++) { const q = randIn(z); burst(add, q.setY(.4), 6, C.acid, 6, .4, .5, { up: 6, tile: 3 }); } for (const e of enemies) if (alive(e) && Math.hypot(e.root.position.x - z.x, e.root.position.z - z.z) < z.r + .5) { hit(e, 38 * S.comboDmg, COMBOS.cristais.c, true); if (!e.dead) { chill(e, 1.6); e.corr = 5; } } }
   } else if (z.type === 'gum' && el === 'fire') { z.type = 'fire'; z.t = 6; combo('inferno'); burst(add, c, 80, C.fire, 9, .55, .8, { up: 4, jit: z.r * .6 }); }
+  else if (z.type === 'rift') riftEl(z, el, c);
   else if (z.type === 'fire' && el === 'ice') { combo('vapor'); z.t = 0; puff(c, 36, [1, 1, 1], 6, 2.4, 1.6, { up: 2.5, jit: z.r * .6 }); for (const e of enemies) if (alive(e) && inZone({ ...z, t: 1 }, e.root.position)) hit(e, 35, COMBOS.vapor.c, true); }
   setZoneLook(z);
 }
@@ -146,6 +148,7 @@ function updZones(dt) {
       for (const e of enemies) { if (!alive(e) || e.T.boss) continue; const dx = z.x - e.root.position.x, dz = z.z - e.root.position.z, d = Math.hypot(dx, dz); if (d < z.r * 2) { e.kv.x += dx / (d || 1) * 30 * dt; e.kv.z += dz / (d || 1) * 30 * dt; if (d < z.r) dot(e, 10 * dt, COMBOS.abismo.c); } }
       if (z.t <= dt) { const p = new V3(z.x, .6, z.z); shock(p, C.shadow, z.r * 1.6, .5, 'sphere', { a: .8 }); burst(add, p, 80, C.shadow, 12, .5, .7, { tile: 1 }); flashL(p, C.shadow, 100, 22); shake += .6; sfx('boom'); for (const e of within(p, z.r + 1)) { hit(e, 45 * S.comboDmg, COMBOS.abismo.c, true); if (!e.dead) markE(e); } }
     }
+    if (z.type === 'rift' || z.type === 'lava') updZoneExtra(z, dt, inside);
     if (z.t <= 0) { scene.remove(z.g); z.rimM.dispose(); z.coreM.dispose(); z.shards.children.forEach(s => s.material.dispose()); zones.splice(i, 1); }
   }
 }
@@ -154,6 +157,7 @@ function landBlob(pos, el) {
   if (el === 'tar') {
     sfx('splat'); puff(c, 14, [.12, .06, .16], 5, .7, .7, { up: 3, gr: -10, a: 1 }); burst(add, c, 14, C.tar, 4, .3, .5, { up: 2 });
     const ex = zones.find(z => inZone(z, pos));
+    if (ex && ex.type === 'rift') { zoneEl(ex, 'tar'); return; }
     if (ex) { if (ex.type === 'fire') { ex.t = Math.max(ex.t, 4) + 3; ex.r = Math.min(6.5, ex.r + .6); num(c, 'Combustível!', EL.fire.hex, true); burst(add, c, 40, C.fire, 7, .6, .6, { up: 4 }); } else if (ex.type === 'ice') zoneEl(ex, 'tar'); else { ex.t = Math.max(ex.t, 4) + 5; ex.r = Math.min(5.5, ex.r + .5); } if (ex.type !== 'ice') return; }
     makeZone(pos.x, pos.z, 'tar', 3.4 * S.tarSize, 10 * S.tarSize);
     for (const t of tornados) if (!t.el && t.pos.distanceTo(pos) < 4) infuse(t, 'tar');
@@ -166,7 +170,7 @@ function landBlob(pos, el) {
     makeZone(pos.x, pos.z, 'acid', 3.2 * S.acidSize, 8 * S.acidSize);
   } else {
     sfx('ice'); burst(add, c, 30, C.ice, 7, .4, .6, { up: 3, tile: 3, spin: 8 }); shock(c, C.ice, 4, .4, 'ring'); puff(c, 10, [.85, .95, 1], 4, 1.2, 1, { up: 1.5, a: .7 });
-    let used = false; for (const z of zones) if (inZone(z, pos) && (z.type === 'tar' || z.type === 'fire' || z.type === 'acid')) { zoneEl(z, 'ice'); used = true; }
+    let used = false; for (const z of zones) if (inZone(z, pos) && (z.type === 'tar' || z.type === 'fire' || z.type === 'acid' || z.type === 'rift')) { zoneEl(z, 'ice'); used = true; }
     for (const t of tornados) if (!t.el && t.pos.distanceTo(pos) < 4) infuse(t, 'ice');
     for (const e of within(pos, 3.6)) applyEl(e, 'ice', 14);
     if (!used) makeZone(pos.x, pos.z, 'ice', 3.6, 7);

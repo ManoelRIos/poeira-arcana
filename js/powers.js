@@ -60,7 +60,7 @@ function spawnProj(type, pos, vel, o = {}) {
 function segHit(a, b, c, r) { const ab = b.clone().sub(a), t = clamp(c.clone().sub(a).dot(ab) / (ab.lengthSq() || 1), 0, 1); return a.clone().addScaledVector(ab, t).distanceTo(c) < r; }
 function updProjs(dt) {
   for (let i = projs.length - 1; i >= 0; i--) {
-    const p = projs[i]; p.life -= dt; p.prev.copy(p.pos); if (p.grav) p.vel.y += p.grav * dt; p.pos.addScaledVector(p.vel, dt); p.m.position.copy(p.pos); if (p.type === 'knife') p.m.lookAt(p.pos.clone().add(p.vel)); let done = false;
+    const p = projs[i]; p.life -= dt; p.prev.copy(p.pos); if (p.grav) p.vel.y += p.grav * dt; p.pos.addScaledVector(p.vel, dt); p.m.position.copy(p.pos); if (p.type === 'knife') p.m.lookAt(p.pos.clone().add(p.vel)); let done = false; if (prisms.length && !p.split && p.type !== 'shard' && p.type !== 'meteor') prismCheck(p);
     const trail = p.type === 'fire' ? 3 : p.type === 'meteor' ? 6 : 1; for (let k = 0; k < trail; k++) add.emit(p.pos.x + rand(-.1, .1), p.pos.y + rand(-.1, .1), p.pos.z + rand(-.1, .1), rand(-.4, .4), rand(-.2, .8), rand(-.4, .4), p.type === 'fire' && Math.random() < .5 ? C.ember : p.col, p.type === 'arcane' || p.type === 'shard' || p.type === 'knife' ? .25 : rand(.35, .6), p.type === 'arcane' || p.type === 'knife' ? .18 : .4, { gr: p.type === 'fire' ? 2 : 0, a: .9 });
     if (p.type === 'tar' || p.type === 'ice' || p.type === 'acid') { if (p.pos.y <= .05 || p.life <= 0) { landBlob(p.pos, p.type); done = true; } }
     else {
@@ -160,7 +160,7 @@ function shoot() {
   spawnProj('arcane', o, dir.multiplyScalar(62), { life: 1.4, pierce: S.pierce, el: pel }); burst(add, o, 5, C.arcane, 3, .3, .12, { tile: 1 }); flashL(o, C.arcane, 6, 6); sfx('gun'); hshot('1H_Ranged_Shoot', .25, 2.2);
 }
 function cast(el) {
-  if (daily && !daily.els.includes(el)) { if (cd[el] <= 0) { cd[el] = .6; ui('error', .4); num(player.pos.clone().setY(2.8), `${EL[el].name} bloqueado hoje`, '#c9c2d6'); } return; }
+  if (!NET.replay && !kitHas(el)) return;
   if (cd[el] > 0 || player.dead) return; cd[el] = CD[el] * S.cdMul; if (el !== 'wind') H.lastEl = el; player.fireT = 1.2; H.orbCol = EL[el].col; H.orb.material.color.setRGB(...EL[el].col);
   const o = handLPos(); burst(add, o, 14, EL[el].col, 4, .3, .3, { tile: 1 }); shock(o, EL[el].col, 1, .2, 'sphere', { a: .6 });
   if (el === 'fire') { const dir = aim.point.clone().sub(o).normalize(); spawnProj('fire', o, dir.multiplyScalar(34), { life: 2 }); sfx('fire'); hshot('Spellcast_Shoot', .5, 1.8); }
@@ -177,7 +177,7 @@ function lightning(second = false) {
   let P0 = aim.point.clone(); const off = P0.clone().sub(player.pos); if (off.length() > 42) P0.copy(player.pos).add(off.setLength(42));
   const first = (aim.enemy && alive(aim.enemy)) ? aim.enemy : nearest(P0, 3.2), targets = [];
   if (first) { targets.push(first); let cur = first; for (let i = 0; i < 4 + S.chain; i++) { const n = nearest(cur.root.position, 8, targets); if (!n) break; targets.push(n); cur = n; } }
-  const gp = first ? chest(first) : new V3(P0.x, 0, P0.z);
+  const gp = first ? chest(first) : new V3(P0.x, 0, P0.z); if (prisms.length) prismBolt(gp, targets);
   bolt(gp.clone().add(new V3(rand(-3, 3), 30, rand(-3, 3))), gp, .25, C.volt, 7, 16); for (let i = 1; i < targets.length; i++) bolt(chest(targets[i - 1]), chest(targets[i]), .22, C.volt, 4.5);
   flashL(gp, C.volt, 90, 24); shake += .35; wflash = Math.max(wflash, .12); sfx('volt'); burst(add, new V3(gp.x, .3, gp.z), 30, C.volt, 9, .35, .35, { up: 2, flat: .5, tile: 1 }); shock(new V3(gp.x, 0, gp.z), C.volt, 3, .3, 'ring'); decal(gp, 1.2);
   for (const pr of props) if (!pr.dead && Math.hypot(pr.x - gp.x, pr.z - gp.z) < 2.6) triggerProp(pr);

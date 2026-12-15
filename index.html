@@ -93,6 +93,8 @@ body.menu #hud{display:none}
     <div class="slot" id="s-wind" style="--c:var(--wind)"><b>C</b><svg viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M5 8h18"/><path d="M8 14h14"/><path d="M11 20h9"/><path d="M14 26h4"/></g></svg><span>Vendaval</span><i></i></div>
     <div class="slot" id="s-acid" style="--c:#b6ff5c"><b>G</b><svg viewBox="0 0 32 32"><path d="M12 3h8v3h-1v6l7 13a3 3 0 0 1-3 4H9a3 3 0 0 1-3-4l7-13V6h-1z" fill="currentColor" stroke="#2b1424" stroke-width="2" stroke-linejoin="round"/><circle cx="14" cy="22" r="2" fill="#2b1424" opacity=".5"/><circle cx="19" cy="25" r="1.4" fill="#2b1424" opacity=".5"/></svg><span>Ácido</span><i></i></div>
     <div class="slot" id="s-shadow" style="--c:#a77bff"><b>V</b><svg viewBox="0 0 32 32"><path d="M16 3a13 13 0 1 0 12 18A10 10 0 1 1 16 3z" fill="currentColor" stroke="#2b1424" stroke-width="2"/><circle cx="22" cy="10" r="2" fill="#fff"/></svg><span>Sombra</span><i></i></div>
+    <div class="slot" id="s-ex0" style="--c:var(--arc)"><b>C</b><svg viewBox="0 0 32 32"></svg><span>Poder</span><i></i></div>
+    <div class="slot" id="s-ex1" style="--c:var(--arc)"><b>V</b><svg viewBox="0 0 32 32"></svg><span>Poder</span><i></i></div>
     <div class="slot ult" id="s-ult" style="--c:var(--gold)"><b>X</b><svg viewBox="0 0 32 32"><path d="M16 2l3.5 8.5L28 12l-6.5 6 2 9L16 22.5 8.5 27l2-9L4 12l8.5-1.5z" fill="currentColor" stroke="#2b1424" stroke-width="2" stroke-linejoin="round"/></svg><span>0%</span><i></i></div>
     <div class="slot sm" id="s-skill" style="--c:var(--arc)"><b>Z</b><svg viewBox="0 0 32 32"><path d="M16 3l3 9h9l-7 6 3 10-8-6-8 6 3-10-7-6h9z" fill="currentColor" stroke="#2b1424" stroke-width="2" stroke-linejoin="round"/></svg><span>Habilidade</span><i></i></div>
     <div class="slot sm" id="s-dodge" style="--c:var(--gold)"><b>Shift</b><svg viewBox="0 0 32 32"><path d="M5 22c6-12 14-14 22-12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M22 5l6 5-7 4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Esquiva</span><i></i></div>
@@ -161,19 +163,19 @@ button:focus-visible{outline:4px solid var(--volt);outline-offset:3px}
     <div class="head"><h1 class="stroke">Poeira Arcana</h1><div class="go"><button id="netbtn" class="btn2" style="font-size:18px;padding:8px 16px;min-height:48px">Jogar com amigos</button><button id="dailybtn" class="btn2" style="font-size:18px;padding:8px 16px;min-height:48px">Desafio do dia</button><span class="soul" title="Almas"><svg viewBox="0 0 24 24"><path d="M12 2c4 5 7 8 7 12a7 7 0 0 1-14 0c0-4 3-7 7-12z" fill="#9fe8ff" stroke="#2b1424" stroke-width="2"/></svg><span class="soulc">0</span></span><button id="play" disabled>Jogar</button></div></div>
     <p class="sub">Escolha seu herói, misture sete poderes e sobreviva às ondas. A cada 5 ondas a arena muda e um chefe aparece.</p>
     <div class="tabs"><button class="tab on" data-t="t-heroi">Herói</button><button class="tab" data-t="t-altar">Altar</button><button class="tab" data-t="t-grim">Grimório <small class="gcount"></small></button><button class="tab" data-t="t-placar">Placar</button><button class="tab" data-t="t-ctl">Controles</button><button class="tab" data-t="t-opt">Opções</button></div>
-    <section class="tabp" id="t-heroi"><div id="daily" class="hcard" style="--c:#c9a6ff;margin-bottom:10px;cursor:default"><span class="role">Desafio do dia</span><div id="dailyinfo"></div></div><div id="heroes"></div></section>
+    <section class="tabp" id="t-heroi"><div id="daily" class="hcard" style="--c:#c9a6ff;margin-bottom:10px;cursor:default"><span class="role">Desafio do dia</span><div id="dailyinfo"></div></div><div id="heroes"></div><div id="kitp"></div></section>
     <section class="tabp hide" id="t-placar"><div id="boardl"></div><p class="note">O placar fica salvo neste navegador.</p></section>
     <section class="tabp hide" id="t-altar"><p class="note" style="margin:0 0 10px">Gaste as almas dos esqueletos em melhorias permanentes.</p><ul id="altarl"></ul></section>
     <section class="tabp hide" id="t-grim"><ul class="grim"></ul></section>
     <section class="tabp hide" id="t-ctl">
       <ul class="ctl">
         <li><kbd>WASD</kbd> mover · <kbd>Espaço</kbd> pular · <kbd>Shift</kbd> esquiva</li>
-        <li><kbd>Clique</kbd> ataque básico do herói (segure)</li>
-        <li><kbd>Dir.</kbd> habilidade do herói: mira, giro ou bloqueio</li>
-        <li><kbd>Q</kbd><span style="color:var(--fire)">Brasa</span> · <kbd>E</kbd><span style="color:var(--volt)">Trovão</span> · <kbd>R</kbd><span style="color:var(--tar)">Piche</span></li>
-        <li><kbd>F</kbd><span style="color:var(--ice)">Geada</span> · <kbd>C</kbd><span style="color:var(--wind)">Vendaval</span></li>
-        <li><kbd>G</kbd><span style="color:#b6ff5c">Ácido</span> corrói armaduras · <kbd>V</kbd><span style="color:#a77bff">Sombra</span> marca alvos</li>
-        <li><kbd>X</kbd><span style="color:var(--gold)">Supergolpe</span> · <kbd>Z</kbd> habilidade única do herói</li>
+        <li><kbd>Clique</kbd> ataque básico do herói (segure) · <kbd>Dir.</kbd> mira, giro ou bloqueio</li>
+        <li><kbd>Q</kbd> <kbd>E</kbd> <kbd>R</kbd> <kbd>F</kbd> os 4 elementos do kit (escolha na aba Herói)</li>
+        <li><kbd>C</kbd> <kbd>V</kbd> poderes exclusivos do herói · <kbd>Z</kbd> habilidade única</li>
+        <li><kbd>X</kbd><span style="color:var(--gold)">Supergolpe</span> (no nível 3 cada herói ganha o seu)</li>
+        <li><kbd>1</kbd>–<kbd>4</kbd> no online: marcar ponto e mensagens rápidas</li>
+        <li><b>Controle:</b> analógicos andam e giram · RT ataca · LT botão direito · A pula · B esquiva · X habilidade · Y supergolpe · LB/RB exclusivos · direcional: elementos · Start pausa · Select marca ponto</li>
         <li style="color:var(--dim)">Atire em barris e cristais da arena para reações extras</li>
       </ul>
     </section>
@@ -256,6 +258,13 @@ body.touch #slots{left:auto;right:auto;transform:none;left:50%;translate:-50% 0}
 .tm.dead{opacity:.6}.tm em{font-style:normal;font-size:12px;color:#ffc2cc}
 #pkwait{margin-top:18px;font-size:20px;font-weight:900}#pkwait button{margin-left:12px;font-size:16px;padding:6px 16px;min-height:40px}
 body:not(.online) #team{display:none}
+#kitp{margin-top:12px;padding:14px 16px;border:3px solid var(--line);border-radius:18px;background:linear-gradient(170deg,#4a2244,#2f1430);border-top:5px solid var(--c)}
+#kitp .kh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}#kitp .kh strong{font-family:"Lilita One";font-weight:400;font-size:22px;color:var(--c)}#kitp .kh span{font-weight:900;font-size:14px;color:var(--dim)}
+.xpb{height:8px;background:#2b1424;border:2px solid var(--line);border-radius:6px;overflow:hidden;margin:6px 0 4px}.xpb i{display:block;height:100%;background:var(--c)}
+.kl{margin:10px 0 6px;font-weight:900;font-size:13px;color:var(--dim)}
+.kels{display:flex;flex-wrap:wrap;gap:6px}.kel,.ktn{font:800 14px Nunito,sans-serif;padding:5px 10px;min-height:34px;border-radius:10px;border:3px solid var(--line);background:#2b1424;color:var(--c);box-shadow:none;display:inline-flex;align-items:center;gap:5px}
+.kel.on,.ktn.on{background:color-mix(in srgb,var(--c) 30%,#2b1424);color:#fff}.kel kbd{min-width:0;font-size:12px;padding:0 5px}.ktn[disabled]{opacity:.45}.ktn small{font-size:11px;color:var(--dim)}
+.kex{list-style:none;margin:0;padding:0;display:grid;gap:6px}.kex li{display:flex;gap:10px;align-items:flex-start}.kex li div{display:flex;flex-direction:column}.kex b{color:#fff}.kex em{font-style:normal;font-size:13px;color:var(--dim);font-weight:700}.kex small{font-size:12px;color:#ffc2cc}.kex li.lock{opacity:.6}
 #fps{position:absolute;left:16px;top:80px;font-size:13px;font-weight:900;color:var(--dim);text-shadow:0 2px 0 var(--line)}
 .btn2{background:linear-gradient(#e9d6ff,#b48cff)}
 </style>

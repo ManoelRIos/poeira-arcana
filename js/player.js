@@ -2,7 +2,7 @@
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ================= player update ================= */
 const keys = new Set(); const K = k => keys.has(k);
-function moveInput() { if (NET.paused) return [0, 0]; if (touchMv && (touchMv.x || touchMv.y)) return [touchMv.x, touchMv.y]; return [(K('d') || K('arrowright') ? 1 : 0) - (K('a') || K('arrowleft') ? 1 : 0), (K('w') || K('arrowup') ? 1 : 0) - (K('s') || K('arrowdown') ? 1 : 0)]; }
+function moveInput() { if (NET.paused) return [0, 0]; if (touchMv && (touchMv.x || touchMv.y)) return [touchMv.x, touchMv.y]; if (padMv) return [padMv.x, padMv.y]; return [(K('d') || K('arrowright') ? 1 : 0) - (K('a') || K('arrowleft') ? 1 : 0), (K('w') || K('arrowup') ? 1 : 0) - (K('s') || K('arrowdown') ? 1 : 0)]; }
 function moveVec() { if (NET.mv) return NET.mv.clone(); const [mx, mz] = moveInput(), f = new V3(Math.sin(yaw), 0, Math.cos(yaw)), r = new V3(-Math.cos(yaw), 0, Math.sin(yaw)); const v = f.multiplyScalar(mz).addScaledVector(r, mx); return v.lengthSq() > 0 ? v.normalize() : v; }
 function collide(p, rad) { for (const c of colliders) { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } } const d = Math.hypot(p.x, p.z); if (d > ARENA - 1) { p.x *= (ARENA - 1) / d; p.z *= (ARENA - 1) / d; } }
 function updPlayer(dt) {
@@ -16,7 +16,7 @@ function updPlayer(dt) {
     player.dodgeT -= dt; const sp = 8 + 16 * (player.dodgeT / .42); player.pos.addScaledVector(player.dodgeDir, sp * dt);
     if (Math.random() < .6) add.emit(player.pos.x + rand(-.3, .3), rand(.5, 2), player.pos.z + rand(-.3, .3), 0, .2, 0, C.arcane, .5, .35, { a: .5 });
   } else if (mv.lengthSq() > 0) { const sp = (mz < -.1 ? 5.4 : 7.6) * (aiming ? .62 : 1) * (blocking ? .5 : 1) * (player.spinT > 0 ? .8 : 1) * (player.furyT > 0 ? 1.3 : 1) * (player.ground ? 1 : .9); player.pos.addScaledVector(mv, sp * dt); moving = true; }
-  player.vy -= 30 * dt; player.pos.y += player.vy * dt;
+  if (player.leap) tickLeap(dt, true); else { player.vy -= 30 * dt; player.pos.y += player.vy * dt; }
   if (player.pos.y <= 0) { player.pos.y = 0; if (!player.ground) { player.ground = true; player.landT = .2; sfx('land'); if (!player.dead) hfull('Jump_Land', .22, { speed: 2, fade: .05 }); puff(player.pos.clone().setY(.15), 8, [.95, .75, .55], 3, .7, .5); } player.vy = 0; }
   collide(player.pos, .55);
   if (moving && player.ground) { player.step -= dt; if (player.step <= 0) { player.step = .3; sfx('step'); puff(player.pos.clone().setY(.12), 2, [.95, .75, .55], 1, .5, .5, { up: .6, a: .5 }); } }

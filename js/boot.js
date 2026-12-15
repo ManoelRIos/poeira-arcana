@@ -17,7 +17,7 @@ for (const [k, v] of Object.entries(GFX)) window[k] = v;
 for (const [k, v] of Object.entries(FX)) if (k !== 'add' && k !== 'smoke') window[k] = v;
 for (const [k, v] of Object.entries(WORLD)) window[k] = v;
 
-const SCRIPTS = ['core', 'data', 'audio', 'ui', 'assets', 'enemies', 'combat', 'powers', 'player', 'enemy-ai', 'waves', 'flow', 'props', 'bosses', 'golem', 'meta', 'modes', 'main', 'touch', 'net'];
+const SCRIPTS = ['core', 'data', 'audio', 'ui', 'assets', 'enemies', 'combat', 'powers', 'player', 'enemy-ai', 'waves', 'flow', 'props', 'bosses', 'golem', 'meta', 'modes', 'kits', 'main', 'touch', 'net', 'acess'];
 for (const n of SCRIPTS) {
   const s = document.createElement('script'); s.src = `js/${n}.js`; s.async = false;
   s.onerror = () => { const t = document.getElementById('loadt'); if (t) t.textContent = `Não consegui carregar js/${n}.js. Recarregue a página.`; };

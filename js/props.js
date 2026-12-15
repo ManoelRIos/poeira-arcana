@@ -1,8 +1,8 @@
 /* Poeira Arcana — Supergolpe e objetos interativos.
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 /* ---------- supergolpe: chuva arcana ---------- */
-function ultimate() {
-  if (ult < 100 || player.dead) return; ult = 0; player.fireT = 1.5; hshot('Spellcast_Raise', .9, 1.3);
+function ultimate(kind) {
+  if (ult < 100 || player.dead) return; kind = kind || myUltKind(); if (kind !== 'chuva' && HULT[heroKey] && HULT[heroKey].id === kind) { ult = 0; player.fireT = 1.5; heroUlt(kind); return; } ult = 0; player.fireT = 1.5; hshot('Spellcast_Raise', .9, 1.3);
   const T = aim.point.clone().setY(0), off = T.clone().sub(player.pos); if (off.length() > 24) T.copy(player.pos).add(off.setLength(24)).setY(0);
   pop('combo', 'Chuva Arcana!', '#ffd27a'); wflash = .45; shake += .6; sfx('roar'); flashL(player.pos.clone().setY(3), C.gold, 120, 30);
   burst(add, handLPos(), 60, C.gold, 9, .5, .8, { up: 6, tile: 1 }); shock(player.pos.clone(), C.gold, 6, .5, 'ring');

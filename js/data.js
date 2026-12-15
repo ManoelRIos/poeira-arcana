@@ -48,7 +48,7 @@ const ALTAR = [
   { id: 'quarta', n: 'Quarta Carta', d: 'Mostra 4 cartas de dom em vez de 3', max: 1, cost: () => 300 }
 ];
 let souls = 0, altar = {}, runSouls = 0, rerolled = false;
-const OPT_DEF = { sens: 1, music: .7, sfx: 1, quality: 'alta', invert: false, fps: false };
+const OPT_DEF = { sens: 1, music: .7, sfx: 1, quality: 'alta', invert: false, fps: false, cb: false };
 let opts = { ...OPT_DEF }; try { Object.assign(opts, JSON.parse(localStorage.getItem('poeira-opcoes') || '{}')); } catch (e) { }
 let records = {}; try { records = JSON.parse(localStorage.getItem('poeira-recordes') || '{}') || {}; } catch (e) { }
 let stats = null;

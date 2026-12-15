@@ -3,7 +3,7 @@
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); if (keys.has(k) && k !== 'escape') { if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); return; } keys.add(k); if (k === 'm') muted = !muted;
   if (state === 'play' && NET.paused) { if (k === 'p') resume(); }
-  else if (state === 'play') { for (const el in EL) if (EL[el].key === k) doAct('cast', el); if (k === 'shift') doAct('dodge'); if (k === ' ') jump(); if (k === 'x') doAct('ult'); if (k === 'z') doAct('skill'); if (k === 'enter' && tut.on) tutEnd(false); if (k === 'p' || k === 'escape') pause(); }
+  else if (state === 'play') { { const i = KIT_KEYS.indexOf(k); if (i >= 0 && curKit[i]) doAct('cast', curKit[i]); const j = EX_KEYS.indexOf(k); if (j >= 0) doAct('ex', j); } if (k === 'shift') doAct('dodge'); if (k === ' ') jump(); if (k === 'x') doAct('ult'); if (k === 'z') doAct('skill'); if (k === 'enter' && tut.on) tutEnd(false); if (k === 'p' || k === 'escape') pause(); }
   else if (state === 'pause' && k === 'p') resume();
   else if (state === 'pick' && '123'.includes(k)) choose(+k - 1);
   if (k === ' ' || k.startsWith('arrow') || k === 'tab') e.preventDefault();
@@ -28,12 +28,12 @@ function step(now) {
   const raw = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; let dt = raw;
   if (freeze > 0) { freeze -= raw; dt *= .08; } else if (slowmo > 0) { slowmo -= raw; dt *= .3; } if (state === 'pause') dt = 0; time += dt;
   if (H) {
-    if (state === 'play') { updPlayer(dt); updCam(raw); computeAim(); if (firing && !NET.paused && cd.gun <= 0 && !player.dead && !(player.spinT > 0)) doAct('atk'); updSlashes(dt); updProjs(dt); updZones(dt); updTornados(dt); if (NET.guest) updPuppets(dt); else updEnemies(dt); updPickups(dt); updTeles(dt); updMeteors(dt); updProps(dt); updGolem(dt); updHazards(dt); if (tut.on) updTut(dt); else if (!NET.guest) updWaves(dt); hud(); if (stats) stats.t += dt; }
+    if (state === 'play') { updPlayer(dt); updCam(raw); computeAim(); if (firing && !NET.paused && cd.gun <= 0 && !player.dead && !(player.spinT > 0)) doAct('atk'); updSlashes(dt); updProjs(dt); updZones(dt); updTornados(dt); updKits(dt); if (NET.guest) updPuppets(dt); else updEnemies(dt); updPickups(dt); updTeles(dt); updMeteors(dt); updProps(dt); updGolem(dt); updHazards(dt); if (tut.on) updTut(dt); else if (!NET.guest) updWaves(dt); hud(); if (stats) stats.t += dt; }
     else if (state === 'menu') { menuDemo(dt); updCam(raw); updZones(dt); updProps(dt); }
     else if (state === 'over') { updPlayer(dt); updCam(raw); updProjs(dt); updZones(dt); updTornados(dt); updEnemies(dt); updTeles(dt); }
     else updCam(0);
   } else updCam(raw);
-  if (NET.on && H) netUpdate(dt, raw);
+  if (NET.on && H) netUpdate(dt, raw); if (window.padPoll) padPoll(raw); if (window.updCB && H) updCB();
   updFx(dt); if (dt > 0) ambient(dt); world.update(time, dt);
   setScale(innerHeight * DPR / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
   lightsPool.forEach(l => l.intensity *= Math.exp(-dt * 9)); hurt *= Math.exp(-dt * 3); wflash *= Math.exp(-raw * 12);
