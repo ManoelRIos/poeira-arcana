@@ -1,54 +1,54 @@
-/* Poeira Arcana — Feitiços do Oeste: 6 feitiços novos nas teclas T e G (2 por herói, escolhidos na aba Herói).
-   Laço de Raio · Dinamite Rúnica · Tornado de Areia e Vidro · Muralha de Gelo · Coiotes Fantasmas · Duelo ao Meio-Dia.
+/* Poeira Arcana — Feitiços do Oeste: barra de 4 feitiços nas teclas 1, 2, 3 e 4 (escolhidos no Grimório; mais 8 em js/grimorio.js).
+   Laço de Raios · Dinamite Rúnica · Tornado de Areia · Muro de Gelo · Coiotes Fantasmas · Duelo Solar.
    Os objetos vivem em kitObjs (kits.js): são atualizados e limpos junto com os poderes exclusivos.
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
-const WS_KEYS = ['t', 'g'];
+const WS_KEYS = ['1', '2', '3', '4'], WS_N = 4;
 const WIC = (inner) => `<svg viewBox="0 0 32 32">${inner}</svg>`;
 const WSP = {
   laco: {
-    n: 'Laço de Raio', cd: 9, hex: '#6fb8ff', c: [.9, 1.9, 4], el: 'volt',
+    n: 'Laço de Raios', cd: 9, mana: 20, hex: '#6fb8ff', c: [.9, 1.9, 4], el: 'volt',
     d: 'Laça o inimigo mirado com uma corda de raio: prende, atordoa, puxa até você e eletriza quem estiver perto',
     ic: WIC('<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><ellipse cx="19" cy="11" rx="9" ry="6"/><path d="M12 15c-3 4-5 8-8 13"/></g><path d="M21 13l-4 6h3l-2 5 6-7h-3l2-4z" fill="#fff"/>')
   },
   dinamite: {
-    n: 'Dinamite Rúnica', cd: 8, hex: '#ff7a2a', c: [3.2, 1.15, .25], el: 'fire',
+    n: 'Dinamite Rúnica', cd: 8, mana: 25, hex: '#ff7a2a', c: [3.2, 1.15, .25], el: 'fire',
     d: 'Arremessa 3 bananas de dinamite com runas: o pavio queima e cada uma explode em Brasa, empurrando tudo em volta',
     ic: WIC('<g stroke="#120c08" stroke-width="1.6" fill="currentColor"><rect x="5" y="13" width="7" height="16" rx="2"/><rect x="12.5" y="11" width="7" height="18" rx="2"/><rect x="20" y="13" width="7" height="16" rx="2"/></g><path d="M4 21h24" stroke="#e8cf9a" stroke-width="2"/><path d="M16 11c0-3 2-5 5-6" fill="none" stroke="#e8cf9a" stroke-width="1.6"/><circle cx="22" cy="4.5" r="2.6" fill="#fff"/>')
   },
   areia: {
-    n: 'Tornado de Areia e Vidro', cd: 12, hex: '#e0a860', c: [3, 1.9, .9], el: null,
+    n: 'Tornado de Areia', cd: 12, mana: 30, hex: '#e0a860', c: [3, 1.9, .9], el: null,
     d: 'Um tornado de areia cheio de cacos de vidro persegue os inimigos por 6 s: puxa, corta e arremessa os voadores ao chão',
     ic: WIC('<path d="M3 5h26l-5 5H8zM7 12h18l-4 5H11zM10 19h12l-3 4h-6zM13 25h6l-3 4z" fill="currentColor" stroke="#120c08" stroke-width="1.4" stroke-linejoin="round"/><path d="M25 18l1.2 2.6L29 22l-2.8 1.3L25 26l-1.2-2.7L21 22l2.8-1.4z" fill="#fff"/>')
   },
   muralha: {
-    n: 'Muralha de Gelo', cd: 11, hex: '#a8e6ff', c: [1.2, 2.4, 3.4], el: 'ice',
+    n: 'Muro de Gelo', cd: 11, mana: 25, hex: '#a8e6ff', c: [1.2, 2.4, 3.4], el: 'ice',
     d: 'Ergue uma muralha de estacas de gelo no ponto mirado: bloqueia a passagem por 6 s, fere e congela quem encosta e estilhaça no fim',
     ic: WIC('<path d="M2 29 6 14l3 8 3-18 4 15 3-11 3 13 3-8 3 16z" fill="currentColor" stroke="#120c08" stroke-width="1.6" stroke-linejoin="round"/>')
   },
   coiotes: {
-    n: 'Coiotes Fantasmas', cd: 15, hex: '#b07bff', c: [1.6, .6, 3.4], el: 'shadow',
+    n: 'Coiotes Fantasmas', cd: 15, mana: 35, hex: '#b07bff', c: [1.6, .6, 3.4], el: 'shadow',
     d: 'Três coiotes espectrais caçam por 8 s: mordem, marcam com Sombra e saltam de inimigo em inimigo',
     ic: WIC('<circle cx="24" cy="7" r="4" fill="#fff" opacity=".85"/><path d="M5 29l3-9-3-8 5 3 2-9 4 8h4l6 5-2 3h-6l-3 3 1 4z" fill="currentColor" stroke="#120c08" stroke-width="1.6" stroke-linejoin="round"/>')
   },
   duelo: {
-    n: 'Duelo ao Meio-Dia', cd: 16, hex: '#ffd27a', c: [3, 2.3, 1], el: null,
+    n: 'Duelo Solar', cd: 16, mana: 40, hex: '#ffd27a', c: [3, 2.3, 1], el: null,
     d: 'O tempo quase para ao meio-dia: marca até 6 inimigos à sua frente e dispara 6 tiros críticos em sequência',
     ic: WIC('<g stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M16 2v5M16 25v5M2 16h5M25 16h5"/></g><circle cx="16" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="16" r="3" fill="#fff"/>')
   }
 };
-const WS_DEF = { mage: ['laco', 'duelo'], barbarian: ['dinamite', 'areia'], rogue: ['coiotes', 'duelo'], knight: ['muralha', 'laco'] };
+const WS_DEF = { mage: ['laco', 'dinamite', 'muralha', 'duelo'], barbarian: ['dinamite', 'areia', 'meteoro', 'totem'], rogue: ['laco', 'dinamite', 'areia', 'muralha'], knight: ['muralha', 'laco', 'totem', 'cadeia'] };
 for (const id in WSP) { cd[id] = 0; CD[id] = WSP[id].cd; }
 let wsel = {};
 try { wsel = JSON.parse(localStorage.getItem('poeira-feiticos') || '{}') || {}; } catch (e) { }
-function wsOf(h) { const k = (wsel[h] || []).filter(id => WSP[id]); for (const id of WS_DEF[h] || ['laco', 'duelo']) if (k.length < 2 && !k.includes(id)) k.push(id); return k.slice(0, 2); }
-let curWS = wsOf(heroKey);
+function wsOf(h) { const k = (wsel[h] || []).filter(id => WSP[id]).slice(0, WS_N); for (const id of [...(WS_DEF[h] || []), ...Object.keys(WSP)]) if (WSP[id] && k.length < WS_N && !k.includes(id)) k.push(id); return k; }
+let curWS = [];
 
-/* ---------- HUD: dois espaços redondos (T e G) ---------- */
+/* ---------- HUD: quatro espaços redondos (1 a 4) ---------- */
 (() => {
   const box = $('slots'); if (!box) return;
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < WS_N; i++) {
     const s = document.createElement('div'); s.className = 'slot ws'; s.id = 's-w' + i;
-    s.innerHTML = `<b>${WS_KEYS[i].toUpperCase()}</b><svg viewBox="0 0 32 32"></svg><span>Feitiço</span><i></i>`; box.appendChild(s);
+    s.innerHTML = `<b>${WS_KEYS[i].toUpperCase()}</b><img class="wsi" alt=""><span>Feitiço</span><i></i>`; box.appendChild(s);
     Object.defineProperty(cd, 'w' + i, { get: () => cd[curWS[i]] || 0, set() { }, enumerable: false, configurable: true });
     Object.defineProperty(CD, 'w' + i, { get: () => CD[curWS[i]] || 1, set() { }, enumerable: false, configurable: true });
     slots['w' + i] = { s, i: s.querySelector('i'), r: null };
@@ -59,11 +59,10 @@ let curWS = wsOf(heroKey);
 function applyWSHud() {
   curWS.forEach((id, i) => {
     const s = $('s-w' + i), P = WSP[id]; if (!s || !P) return;
-    s.style.setProperty('--c', P.hex); s.querySelector('svg').outerHTML = P.ic; s.querySelector('span').textContent = P.n; s.style.order = 8 + i;
+    s.style.setProperty('--c', P.hex); s.querySelector('img').src = 'img/ui/f-' + id + '.png'; s.querySelector('span').textContent = P.n; s.style.order = 8 + i;
   });
-  const o = { ult: 10, skill: 11, dodge: 12 }; for (const k in o) { const s = $('s-' + k); if (s) s.style.order = o[k]; }
+  const o = { ult: 14, skill: 15, dodge: 16 }; for (const k in o) { const s = $('s-' + k); if (s) s.style.order = o[k]; }
 }
-applyWSHud();
 { const _setup = setupHero; setupHero = function (key) { const r = _setup.apply(this, arguments); curWS = wsOf(key); applyWSHud(); return r; }; }
 { const _akh = applyKitHud; applyKitHud = function () { const r = _akh.apply(this, arguments); applyWSHud(); return r; }; }
 addEventListener('keydown', e => {
@@ -77,7 +76,7 @@ addEventListener('keydown', e => {
   renderKit = function () {
     _rk.apply(this, arguments); const box = $('kitp'); if (!box) return; const h = heroKey, k = wsOf(h);
     const sec = document.createElement('div'); sec.className = 'kws';
-    sec.innerHTML = `<p class="kl">Feitiços do Oeste (escolha 2, teclas T e G)</p><div class="kels">${Object.entries(WSP).map(([id, P]) => { const i = k.indexOf(id); return `<button class="kel${i >= 0 ? ' on' : ''}" data-ws="${id}" style="--c:${P.hex}">${i >= 0 ? `<kbd>${WS_KEYS[i].toUpperCase()}</kbd>` : ''}${P.n}</button>`; }).join('')}</div>
+    sec.innerHTML = `<p class="kl">Feitiços (escolha 4, teclas 1 a 4)</p><div class="kels">${Object.entries(WSP).map(([id, P]) => { const i = k.indexOf(id); return `<button class="kel${i >= 0 ? ' on' : ''}" data-ws="${id}" style="--c:${P.hex}">${i >= 0 ? `<kbd>${WS_KEYS[i].toUpperCase()}</kbd>` : ''}${P.n}</button>`; }).join('')}</div>
 <ul class="kex">${k.map((id, i) => `<li><kbd>${WS_KEYS[i].toUpperCase()}</kbd><div><b>${WSP[id].n}</b> <small>recarga ${WSP[id].cd} s</small><em>${WSP[id].d}</em></div></li>`).join('')}</ul>`;
     const after = [...box.querySelectorAll('p.kl')].find(p => /Cor da roupa/.test(p.textContent));
     if (after) box.insertBefore(sec, after); else box.appendChild(sec);

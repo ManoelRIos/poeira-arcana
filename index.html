@@ -105,7 +105,7 @@ body.menu #hud{display:none}
   <div id="tbtns"><button id="t-pause" aria-label="Pausa">II</button><button id="t-jump" aria-label="Pular">Pular</button><button id="t-alt" aria-label="Habilidade do botão direito">Dir.</button><button id="t-atk" aria-label="Atacar">Atacar</button></div>
   <div id="fps" class="hide"></div>
   <div id="tut" class="hide"><span id="tutn"></span><p id="tutt"></p><button id="tutskip">Pular tutorial (Enter)</button></div>
-  <div id="tip">Espaço pula · botão direito mira<br>P pausa · M som</div>
+  <div id="tip">Espaço pula · botão direito mira<br>P pausa · N som · M mapa</div>
 </div>
 
 <style>
@@ -177,7 +177,8 @@ button:focus-visible{outline:4px solid var(--volt);outline-offset:3px}
         <li><kbd>Q</kbd> <kbd>E</kbd> <kbd>R</kbd> <kbd>F</kbd> os 4 elementos do kit (escolha na aba Herói)</li>
         <li><kbd>C</kbd> <kbd>V</kbd> poderes exclusivos do herói · <kbd>Z</kbd> habilidade única</li>
         <li><kbd>X</kbd><span style="color:var(--gold)">Supergolpe</span> (no nível 3 cada herói ganha o seu)</li>
-        <li><kbd>1</kbd>–<kbd>4</kbd> no online: marcar ponto e mensagens rápidas</li>
+        <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> os 4 feitiços equipados no Grimório (gastam mana)</li>
+        <li><kbd>H</kbd> chamar o Cavalo Fantasma na Fronteira · <kbd>M</kbd> mapa · <kbd>T</kbd> conversar · <kbd>N</kbd> som · <kbd>G</kbd> no online: marcar ponto · <kbd>5</kbd>–<kbd>7</kbd> mensagens rápidas</li>
         <li><b>Controle:</b> analógicos andam e giram · RT ataca · LT botão direito · A pula · B esquiva · X habilidade · Y supergolpe · LB/RB exclusivos · direcional: elementos · Start pausa · Select marca ponto</li>
         <li style="color:var(--dim)">Atire em barris e cristais da arena para reações extras</li>
       </ul>
@@ -304,5 +305,8 @@ body.front #feed{top:300px}body.front #team{top:248px}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="js/boot.js"></script>
 <link rel="stylesheet" href="css/realista.css">
+<link rel="stylesheet" href="css/hud7.css">
+<link rel="stylesheet" href="css/lobby.css">
+<link rel="stylesheet" href="css/explora.css">
 </body>
 </html>
