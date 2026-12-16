@@ -44,7 +44,7 @@ function leanRoot(R, pos, last, dt, ry, off) {
 const _lastP = new V3();
 function updLean(dt) {
   if (!H || dt <= 0) return;
-  leanRoot(H, player.pos, _lastP, dt, H.root.rotation.y, player.dead || player.spinT > 0 || !player.ground || state !== 'play');
+  /* o herói local é inclinado por js/magias.js; aqui só os amigos do online */
   for (const r of remotes) { if (!r.H) continue; if (!r.lastP) r.lastP = r.pos.clone(); leanRoot(r.H, r.pos, r.lastP, dt, r.ry, r.dead); }
 }
 function updPolish(dt, raw) { updAuto(raw); updBlobs(); if (dt > 0) { updPunch(dt); updLean(dt); } }

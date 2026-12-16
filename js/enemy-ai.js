@@ -37,7 +37,7 @@ function updEnemies(dt) {
         if (!e.didHit && e.stT < e.hitAt) { e.didHit = true; const reach = e.T.range + .6; if (dist < reach && Math.abs(tp.y) < 1.5) { const had = hurtTarget(tg, e.T.dmg, r.position); if (had && e.T.poison) poisonTarget(tg, e.T.poison); if (had && e.elite === 'vamp') { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * .15); num(chest(e).setY(e.T.chest * 1.25 + .8), '+vida', ELITE.vamp.hex); burst(add, player.pos.clone().setY(1.3), 14, ELITE.vamp.col, 5, .3, .5, { tile: 1 }); } } if (e.T.boss) { shock(r.position.clone().add(new V3(Math.sin(r.rotation.y) * 2.5, 0, Math.cos(r.rotation.y) * 2.5)), [3, .8, .4], 4, .35, 'ring'); shake += .5; sfx('slam'); } }
         if (e.stT <= 0) { e.st = 'chase'; e.atk = e.T.boss ? 1.4 : rand(.9, 1.3); }
       } else if (e.st === 'shoot') {
-        face(); e.stT -= dt; if (e.T.ranged === 'bolt' && Math.random() < .5) beam(chest(e), player.pos.clone().setY(1.1), [1.6, .2, .1], 1.2, .03);
+        face(); e.stT -= dt; /* sem a mira laser: a animação de mirar / puxar o arco é o aviso */
         if (!e.didHit && e.stT < .25) { e.didHit = true; enemyShoot(e); }
         if (e.stT <= 0) { e.st = 'chase'; e.shootT = rand(2.2, 3.4); }
       } else if (e.T.boss) (e.T.bossAI || (e.type === 'witch' ? witchAI : e.type === 'golem' ? golemAI : e.type === 'final' ? finalAI : bossAI))(e, dt, dist, dx, dz, face, slow);
@@ -67,9 +67,9 @@ function updEnemies(dt) {
     if (e.wardRing) e.wardRing.rotation.y += dt * 2;
     if (e.elite) {
       const E = ELITE[e.elite]; e.eRing.rotation.y -= dt * 2.5; e.eRing.material.opacity = .6 + Math.sin(time * 6) * .25;
-      if (Math.random() < dt * 14) add.emit(r.position.x + rand(-.6, .6) * e.s, rand(.2, e.T.chest * 1.6), r.position.z + rand(-.6, .6) * e.s, 0, rand(.8, 2), 0, E.col, rand(.25, .45), .6, { tile: e.elite === 'veloz' ? 1 : 0, a: .8 });
+      /* sem pontinhos brilhantes em volta dos elites: o aro colorido no chão e a placa de nome já marcam o elite */
       if (e.elite === 'fogo') { e.auraT -= dt; if (e.auraT <= 0 && state === 'play') { e.auraT = .8; hurtArea(r.position, 2.6, 5, 99); } if (Math.random() < dt * 20) add.emit(r.position.x + rand(-1.4, 1.4), .3, r.position.z + rand(-1.4, 1.4), 0, rand(1.5, 3), 0, C.fire, .45, .5, { gr: 1, tile: 3 }); }
-      if (e.elite === 'veloz' && Math.random() < dt * 18) smoke.emit(r.position.x, .4, r.position.z, 0, .3, 0, [.85, .95, 1], .5, .4, { tile: 2, a: .4, grow: 1.4 });
+      if (e.elite === 'veloz' && Math.random() < dt * 18) smoke.emit(r.position.x, .25, r.position.z, 0, .3, 0, [.5, .42, .34], .5, .4, { tile: 2, a: .35, grow: 1.4 });
       if (e.elite === 'blind') e.kv.multiplyScalar(.5);
     }
   }

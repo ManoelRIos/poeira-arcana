@@ -51,19 +51,20 @@ function updTornados(dt) {
 /* ================= projectiles ================= */
 const sph = new THREE.IcosahedronGeometry(1, 1);
 function spawnProj(type, pos, vel, o = {}) {
+  /* bala e faca de verdade (js/armas.js): malha própria, sem brilho nem rastro de pontos */
+  if ((type === 'bullet' || type === 'knife') && typeof armProj === 'function') { const m = armProj(type, pos, vel, o); projs.push({ type, m, pos: pos.clone(), prev: pos.clone(), vel, life: o.life || 2, grav: o.grav || 0, col: o.el ? EL[o.el].col : [2.6, 1.7, .9], src: o.src, el: o.el, small: o.small, pierce: o.pierce || 0, hitSet: [], dmg: o.dmg, keepMesh: true, trav: 0, spin: 0 }); return; }
   const P = { acid: [C.acid, .3, 1.8], shadow: [C.shadow, .26, 1.8], knife: [[2.2, 2.4, 2.6], .12, .45], meteor: [C.gold, .5, 2.6], arcane: [C.arcane, .14, .9], fire: [C.fire, .3, 2.4], tar: [C.tar, .32, 1.6], ice: [C.ice, .28, 1.8], shard: [C.ice, .12, .7] }[type];
   const col = o.el ? EL[o.el].col : P[0], sz = o.small ? P[1] * .6 : P[1];
   const m = new THREE.Mesh(sph, new THREE.MeshBasicMaterial({ color: type === 'tar' ? HDR(.4, .08, .6) : HDR(...col) })); m.scale.setScalar(sz); m.position.copy(pos);
   const gl = glowSprite(col, P[2]); m.add(gl); gl.scale.setScalar(P[2] / P[1]); scene.add(m);
   projs.push({ type, m, pos: pos.clone(), prev: pos.clone(), vel, life: o.life || 2, grav: o.grav || 0, col, src: o.src, el: o.el, small: o.small, pierce: o.pierce || 0, hitSet: [], dmg: o.dmg });
   if (MT_BODY[type]) projBody(projs[projs.length - 1]);
-  if (type === 'knife') m.scale.set(.05, .05, .42);
 }
 function segHit(a, b, c, r) { const ab = b.clone().sub(a), t = clamp(c.clone().sub(a).dot(ab) / (ab.lengthSq() || 1), 0, 1); return a.clone().addScaledVector(ab, t).distanceTo(c) < r; }
 function updProjs(dt) {
   for (let i = projs.length - 1; i >= 0; i--) {
-    const p = projs[i]; p.life -= dt; p.prev.copy(p.pos); if (p.grav) p.vel.y += p.grav * dt; p.pos.addScaledVector(p.vel, dt); p.m.position.copy(p.pos); if (p.type === 'knife') p.m.lookAt(p.pos.clone().add(p.vel)); let done = false; if (prisms.length && !p.split && p.type !== 'shard' && p.type !== 'meteor') prismCheck(p);
-    if (MT_BODY[p.type]) projTrail(p, dt); else { const trail = p.type === 'fire' ? 3 : p.type === 'meteor' ? 6 : 1; for (let k = 0; k < trail; k++) add.emit(p.pos.x + rand(-.1, .1), p.pos.y + rand(-.1, .1), p.pos.z + rand(-.1, .1), rand(-.4, .4), rand(-.2, .8), rand(-.4, .4), p.type === 'fire' && Math.random() < .5 ? C.ember : p.col, p.type === 'arcane' || p.type === 'shard' || p.type === 'knife' ? .25 : rand(.35, .6), p.type === 'arcane' || p.type === 'knife' ? .18 : .4, { gr: p.type === 'fire' ? 2 : 0, a: .9 }); }
+    const p = projs[i]; p.life -= dt; p.prev.copy(p.pos); if (p.grav) p.vel.y += p.grav * dt; p.pos.addScaledVector(p.vel, dt); p.m.position.copy(p.pos); if (p.keepMesh) armFly(p, dt); else if (p.type === 'knife') p.m.lookAt(p.pos.clone().add(p.vel)); let done = false; if (prisms.length && !p.split && p.type !== 'shard' && p.type !== 'meteor') prismCheck(p);
+    if (MT_BODY[p.type]) projTrail(p, dt); else if (!p.keepMesh) { const trail = p.type === 'fire' ? 3 : p.type === 'meteor' ? 6 : 1; for (let k = 0; k < trail; k++) add.emit(p.pos.x + rand(-.1, .1), p.pos.y + rand(-.1, .1), p.pos.z + rand(-.1, .1), rand(-.4, .4), rand(-.2, .8), rand(-.4, .4), p.type === 'fire' && Math.random() < .5 ? C.ember : p.col, p.type === 'arcane' || p.type === 'shard' || p.type === 'knife' ? .25 : rand(.35, .6), p.type === 'arcane' || p.type === 'knife' ? .18 : .4, { gr: p.type === 'fire' ? 2 : 0, a: .9 }); }
     if (p.type === 'tar' || p.type === 'ice' || p.type === 'acid') { if (p.pos.y <= .05 || p.life <= 0) { landBlob(p.pos, p.type); done = true; } }
     else {
       const hpr = p.type === 'shard' ? null : props.find(pr => !pr.dead && segHit(p.prev, p.pos, new V3(pr.x, .6, pr.z), .85));
@@ -77,31 +78,31 @@ function updProjs(dt) {
         else if (p.type === 'fire') fireExplode(he ? chest(he) : p.pos.clone().setY(Math.max(.3, p.pos.y)), p.small);
         else if (p.type === 'shard') { if (he) { hit(he, 16, EL.ice.hex); chill(he, .7); } burst(add, p.pos, 6, C.ice, 3, .2, .25, { tile: 3 }); }
         else {
-          burst(add, p.pos, 8, C.arcane, 4, .25, .25, { tile: 1 });
+          if (p.keepMesh) armImpact(p, he, hpr); else burst(add, p.pos, 8, C.arcane, 4, .25, .25, { tile: 1 });
           if (he) {
-            let dmg = p.dmg || (p.type === 'knife' ? 8 : 11); const crit = (p.type === 'knife' && (player.stealthT > 0 || Math.random() < .25)) || ((p.type === 'arcane' || p.type === 'knife') && Math.random() < (S.crit || 0)); if (crit) { dmg *= 2.3; num(chest(he).setY(he.T.chest + 1.3), 'Crítico!', '#ffe08a', true); } const dir = p.vel.clone().setY(0).normalize();
-            if (he.T.shield && he.frozen <= 0) { const f = new V3(Math.sin(he.root.rotation.y), 0, Math.cos(he.root.rotation.y)); if (f.dot(dir) < -.4) { dmg = 3; num(chest(he).setY(he.T.chest + .9), 'Bloqueio', '#c9c2d6'); burst(add, p.pos, 8, C.gold, 4, .2, .2, { tile: 1 }); } }
+            let dmg = p.dmg || (p.type === 'knife' ? 8 : 11); const crit = (p.type === 'knife' && (player.stealthT > 0 || Math.random() < .25)) || ((p.type === 'arcane' || p.type === 'knife' || p.type === 'bullet') && Math.random() < (S.crit || 0)); if (crit) { dmg *= 2.3; num(chest(he).setY(he.T.chest + 1.3), 'Crítico!', '#ffe08a', true); } const dir = p.vel.clone().setY(0).normalize();
+            if (he.T.shield && he.frozen <= 0) { const f = new V3(Math.sin(he.root.rotation.y), 0, Math.cos(he.root.rotation.y)); if (f.dot(dir) < -.4) { dmg = 3; num(chest(he).setY(he.T.chest + .9), 'Bloqueio', '#c9c2d6'); if (p.keepMesh) armSparks(p.pos, p.vel); else burst(add, p.pos, 8, C.gold, 4, .2, .2, { tile: 1 }); } }
             if (he.frozen > 0) dmg *= 2;
             if (dmg > 3) hit(he, dmg, '#e0c8ff'); else hit(he, dmg, '#9a92a8');
             if (!he.T.boss) he.kv.addScaledVector(dir, 1.2);
             if (p.el && !he.dead) applyEl(he, p.el, 8);
             if (p.pierce > 0 && !out) { p.pierce--; p.hitSet.push(he); done = false; }
             if (he.charged > 0 && !he.dead) { const n = nearest(he.root.position, 8, [he]); if (n) { bolt(chest(he), chest(n), .14, C.volt, 3); hit(n, 9, EL.volt.hex); n.charged = Math.max(n.charged, 1.5); sfx('zap'); } }
-          } else puff(p.pos.clone().setY(.15), 3, [.9, .7, .55], 1.5, .5, .5, { up: 1 });
+          } else if (!p.keepMesh) puff(p.pos.clone().setY(.15), 3, [.9, .7, .55], 1.5, .5, .5, { up: 1 });
         }
       }
     }
-    if (done) { scene.remove(p.m); if (!p.m.material.userData.keep) p.m.material.dispose(); if (p.m.children[0]) p.m.children[0].material.dispose(); projs.splice(i, 1); }
+    if (done) { scene.remove(p.m); if (!p.keepMesh) { if (!p.m.material.userData.keep) p.m.material.dispose(); if (p.m.children[0]) p.m.children[0].material.dispose(); } projs.splice(i, 1); }
   }
   for (let i = eprojs.length - 1; i >= 0; i--) {
     const p = eprojs[i]; p.life -= dt; p.prev.copy(p.pos);
     if (p.homing) { const to = (p.tgt || player.pos).clone().setY(1.2).sub(p.pos).normalize().multiplyScalar(p.vel.length()); p.vel.lerp(to, Math.min(1, dt * p.homing)); }
-    p.pos.addScaledVector(p.vel, dt); p.m.position.copy(p.pos); if (p.type === 'bolt') p.m.lookAt(p.pos.clone().add(p.vel));
-    add.emit(p.pos.x, p.pos.y, p.pos.z, 0, 0, 0, p.col, p.type === 'orb' ? .6 : .3, .25, { a: .8 });
+    p.pos.addScaledVector(p.vel, dt); p.m.position.copy(p.pos); if (p.tracer) armFly(p, dt); else if (p.spell) magSpellFly(p, dt); else if (p.type === 'bolt') p.m.lookAt(p.pos.clone().add(p.vel));
+    if (!p.tracer && !p.spell) add.emit(p.pos.x, p.pos.y, p.pos.z, 0, 0, 0, p.col, p.type === 'orb' ? .6 : .3, .25, { a: .8 });
     let done = p.life <= 0 || p.pos.y < .1;
-    if (!done && segHit(p.prev, p.pos, player.pos.clone().setY(1.1), blocking ? 1.2 : .75)) { if (blocking && heroKey === 'knight') { done = true; const dir = aim.point.clone().sub(p.pos).normalize(); spawnProj('arcane', p.pos.clone(), dir.multiplyScalar(55), { life: 1.4, dmg: 22 }); num(player.pos.clone().setY(2.6), 'Refletido!', '#6fe3ff'); burst(add, p.pos, 14, C.gold, 5, .3, .3, { tile: 1 }); sfx('zap'); } else if (player.inv <= 0) { hurtPlayer(p.dmg, p.pos); done = true; } }
+    if (!done && segHit(p.prev, p.pos, player.pos.clone().setY(1.1), blocking ? 1.2 : .75)) { if (blocking && heroKey === 'knight') { done = true; const dir = aim.point.clone().sub(p.pos).normalize(); spawnProj('arcane', p.pos.clone(), dir.multiplyScalar(55), { life: 1.4, dmg: 22 }); num(player.pos.clone().setY(2.6), 'Refletido!', '#6fe3ff'); burst(add, p.pos, 14, C.gold, 5, .3, .3, { tile: 1 }); sfx('zap'); } else if (player.inv <= 0) { hurtPlayer(p.dmg, p.pos); done = true; if (p.petrify && !player.dead) { player.petT = 2.2; num(player.pos.clone().setY(2.6), 'Petrificado!', '#a8c49a', true); } } }
     if (!done && NET.host && !p.ghost) for (const rp of remotes) if (!rp.dead && segHit(p.prev, p.pos, rp.pos.clone().setY(1.1), .75)) { if (!rp.inv) { netHurt(rp, p.dmg, p.pos); done = true; } break; }
-    if (done) { burst(add, p.pos, 10, p.col, 4, .3, .3, { tile: 1 }); scene.remove(p.m); p.m.traverse(o => o.material && o.material.dispose()); eprojs.splice(i, 1); }
+    if (done) { if (p.tracer) armImpact(p, null, null); else if (p.spell) magSpellHit(p); else burst(add, p.pos, 10, p.col, 4, .3, .3, { tile: 1 }); scene.remove(p.m); if (!p.tracer) p.m.traverse(o => o.material && o.material.dispose()); eprojs.splice(i, 1); }
   }
 }
 function enemyShoot(e) {
@@ -193,9 +194,9 @@ function dodge() {
   if (cd.dodge > 0 || player.dead || player.dodgeT > 0 || player.spinT > 0) return; cd.dodge = CD.dodge; tut.dodged = true;
   const mv = moveVec(); player.dodgeDir.copy(mv.lengthSq() > 0 ? mv : new V3(Math.sin(yaw), 0, Math.cos(yaw))); player.dodgeT = .42; player.inv = .4; fovK = 7; if (S.dodgeFire) makeZone(player.pos.x, player.pos.z, 'fire', 2, 3);
   hfull('Dodge_Forward', .42, { speed: 1.55, fade: .06 }); sfx('dodge');
-  if (S.dodgeBlast) { const c = player.pos.clone().setY(1); propsIn(c, 3.4); shock(c, C.arcane, 3.4, .35, 'sphere', { a: .7 }); shock(c, C.arcane, 4.4, .4, 'ring'); burst(add, c, 30, C.arcane, 8, .4, .4, { tile: 1 }); flashL(c, C.arcane, 40, 12); for (const e of within(c, 3.4)) { hit(e, 18, UCOL.arc); if (!e.T.boss) { const dx = e.root.position.x - c.x, dz = e.root.position.z - c.z, d = Math.hypot(dx, dz) || 1; e.kv.set(dx / d * 14, 0, dz / d * 14); } } } puff(player.pos.clone().setY(.2), 10, [.95, .75, .55], 4, .9, .6, { up: 1 });
+  if (S.dodgeBlast) { const c = player.pos.clone().setY(1); propsIn(c, 3.4); shock(c, C.arcane, 3.4, .35, 'sphere', { a: .7 }); shock(c, C.arcane, 4.4, .4, 'ring'); burst(add, c, 30, C.arcane, 8, .4, .4, { tile: 1 }); flashL(c, C.arcane, 40, 12); for (const e of within(c, 3.4)) { hit(e, 18, UCOL.arc); if (!e.T.boss) { const dx = e.root.position.x - c.x, dz = e.root.position.z - c.z, d = Math.hypot(dx, dz) || 1; e.kv.set(dx / d * 14, 0, dz / d * 14); } } } puff(player.pos.clone().setY(.2), 10, [.7, .56, .42], 4, .9, .6, { up: 1 });
 }
-function jump() { if (player.dead || player.dodgeT > 0 || player.leap) return; if (!player.ground) { if (!S.dblJump || player.dj) return; player.dj = true; player.vy = 9.5; sfx('jump'); burst(add, player.pos.clone().setY(.6), 14, [1.4, 1.1, .9], 3, .3, .5, { tile: 1 }); return; } player.dj = false; player.vy = 10.5; player.ground = false; sfx('jump'); hfull('Jump_Start', .2, { speed: 1.8, fade: .06 }); puff(player.pos.clone().setY(.15), 8, [.95, .75, .55], 3, .7, .5); }
+function jump() { if (player.dead || player.dodgeT > 0 || player.leap) return; if (!player.ground) { if (!S.dblJump || player.dj) return; player.dj = true; player.vy = 9.5; sfx('jump'); burst(add, player.pos.clone().setY(.6), 14, [1.4, 1.1, .9], 3, .3, .5, { tile: 1 }); return; } player.dj = false; player.vy = 10.5; player.ground = false; sfx('jump'); hfull('Jump_Start', .2, { speed: 1.8, fade: .06 }); puff(player.pos.clone().setY(.15), 8, [.7, .56, .42], 3, .7, .5); }
 
 
 /* ---------- habilidade única do herói (Z) ---------- */

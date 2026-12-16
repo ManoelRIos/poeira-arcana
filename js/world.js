@@ -325,7 +325,7 @@ function buildCemetery(scene) {
   anim.push((t) => bats.forEach(b => { const a = t * b.sp + b.ph; b.g.position.set(Math.cos(a) * b.r, b.h + Math.sin(t * 2 + b.ph) * 1.5, Math.sin(a) * b.r); b.g.rotation.y = -a + (b.sp > 0 ? 0 : Math.PI); const f = Math.sin(t * 18 + b.ph) * .7; b.wl.rotation.z = f; b.wr.rotation.z = -f; }));
   /* drifting ground fog */
   anim.push((t, dt) => { if (Math.random() < dt * 6) { const a = Math.random() * 6.283, dd = 6 + Math.random() * 34; smoke.emit(Math.cos(a) * dd, .3, Math.sin(a) * dd, rand(.3, .7), .02, rand(-.2, .2), [.55, .6, .9], rand(1.8, 3.2), rand(5, 8), { tile: 2, a: .1, grow: 1.4, dr: 0 }); }
-    if (Math.random() < dt * 5) { const a = Math.random() * 6.283, dd = Math.random() * 30; add.emit(Math.cos(a) * dd, rand(.3, 2.5), Math.sin(a) * dd, rand(-.3, .3), rand(.1, .4), rand(-.3, .3), [.5, 2.4, 1], .14, rand(2, 4), { tile: 1, a: .8, dr: 0 }); } });
+    /* (sem pontinhos brilhantes flutuando: a névoa baixa basta) */ });
   return { colliders, sky, update: (t, dt) => anim.forEach(f => f(t, dt)) };
 }
 
@@ -402,7 +402,7 @@ function buildMine(scene) {
   place(5, 13, ARENA - 4, 2.2, (x, z) => support(x, z, R(0, 3.14)));
   place(8, 12, ARENA - 3, 1.6, (x, z) => pile(x, z, R(.7, 1.3)));
   /* embers */
-  anim.push((t, dt) => { if (Math.random() < dt * 14) { const a = Math.random() * 6.283, d = Math.random() * 40; add.emit(Math.cos(a) * d, rand(.2, 2), Math.sin(a) * d, rand(-.4, .4), rand(.6, 1.6), rand(-.4, .4), [3, 1.1, .3], rand(.06, .12), rand(3, 6), { tile: 1, dr: 0, a: .9 }); }
+  anim.push((t, dt) => { /* sem brasas flutuando (viravam pontinhos brancos com o bloom) */
     if (Math.random() < dt * 3) { const a = Math.random() * 6.283, d = 8 + Math.random() * 30; smoke.emit(Math.cos(a) * d, .4, Math.sin(a) * d, rand(-.2, .2), .3, rand(-.2, .2), [.35, .25, .28], rand(2, 3.5), rand(5, 8), { tile: 2, a: .12, grow: 1.5, dr: 0 }); } });
   return { colliders, sky, hazards, movers: carts, update: (t, dt) => anim.forEach(f => f(t, dt)) };
 }

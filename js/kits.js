@@ -43,17 +43,17 @@ function saveKits() { try { localStorage.setItem('poeira-kits', JSON.stringify(k
 function kitOf(h) { const k = (kits[h] || []).filter(e => EL[e]); for (const e of KIT_DEF[h] || []) if (k.length < 4 && !k.includes(e)) k.push(e); return k.slice(0, 4); }
 let curKit = kitOf(heroKey);
 const kitEl = i => curKit[i], kitHas = el => curKit.includes(el), keyOf = el => (KIT_KEYS[curKit.indexOf(el)] || '?').toUpperCase();
-const LVL_XP = n => 50 * n * (n - 1);
-function heroLvl(h) { const x = heroXP[h] || 0; let n = 1; while (n < 10 && x >= LVL_XP(n + 1)) n++; return n; }
+const LVL_XP = n => 50 * n * (n - 1), HERO_MAX = 60; /* nível máximo do personagem (estilo MMORPG) */
+function heroLvl(h) { const x = heroXP[h] || 0; let n = 1; while (n < HERO_MAX && x >= LVL_XP(n + 1)) n++; return n; }
 const myUltKind = () => heroLvl(heroKey) >= 3 ? HULT[heroKey].id : 'chuva';
 function gainXP(h, x) { const l0 = heroLvl(h); heroXP[h] = (heroXP[h] || 0) + Math.max(0, Math.round(x)); saveKits(); return { x: Math.round(x), l0, l1: heroLvl(h) }; }
 
 /* ---------- interface do kit (aba Herói) ---------- */
 function renderKit() {
-  const box = $('kitp'); if (!box) return; const h = heroKey, D = HEROES[h], L = heroLvl(h), x = heroXP[h] || 0, k = kitOf(h), nx = L < 10 ? LVL_XP(L + 1) : x;
-  const pct = L < 10 ? ((x - LVL_XP(L)) / (nx - LVL_XP(L)) * 100).toFixed(0) : 100;
+  const box = $('kitp'); if (!box) return; const h = heroKey, D = HEROES[h], L = heroLvl(h), x = heroXP[h] || 0, k = kitOf(h), nx = L < HERO_MAX ? LVL_XP(L + 1) : x;
+  const pct = L < HERO_MAX ? ((x - LVL_XP(L)) / (nx - LVL_XP(L)) * 100).toFixed(0) : 100;
   box.style.setProperty('--c', D.col);
-  box.innerHTML = `<div class="kh"><strong>Kit do ${D.n}</strong><span>Nível ${L}${L < 10 ? ` · ${x}/${nx} XP` : ' · máximo'}</span></div><div class="xpb"><i style="width:${pct}%"></i></div>
+  box.innerHTML = `<div class="kh"><strong>Kit do ${D.n}</strong><span>Nível ${L}${L < HERO_MAX ? ` · ${x}/${nx} XP` : ' · máximo'}</span></div><div class="xpb"><i style="width:${pct}%"></i></div>
 <p class="kl">Elementos (escolha 4, na ordem das teclas Q, E, R, F)</p><div class="kels">${Object.entries(EL).map(([e, E]) => { const i = k.indexOf(e); return `<button class="kel${i >= 0 ? ' on' : ''}" data-el="${e}" style="--c:${E.hex}">${i >= 0 ? `<kbd>${KIT_KEYS[i].toUpperCase()}</kbd>` : ''}${E.name}</button>`; }).join('')}</div>
 <p class="kl">Poderes exclusivos</p><ul class="kex">${EXP[h].map((P, i) => `<li class="${L < (P.lv || 1) ? 'lock' : ''}"><kbd>${EX_KEYS[i].toUpperCase()}</kbd><div><b>${P.n}</b>${L < (P.lv || 1) ? ` <small>libera no nível ${P.lv}</small>` : ''}<em>${P.d}</em></div></li>`).join('')}
 <li class="${L < 3 ? 'lock' : ''}"><kbd>X</kbd><div><b>${HULT[h].n}</b>${L < 3 ? ' <small>libera no nível 3 (antes disso: Chuva Arcana)</small>' : ''}<em>${HULT[h].d}</em></div></li></ul>
