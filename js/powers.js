@@ -5,7 +5,7 @@ const swirlTex = (() => { const c = document.createElement('canvas'); c.width = 
 function makeTornado(p, dir) {
   const g = new THREE.Group(); g.position.copy(p); const layers = [];
   [[.6, 1.6, 2.2, 0], [1.4, 2.6, 2.4, 2], [2.4, 3.4, 2.2, 4.2]].forEach(([r0, r1, h, y]) => {
-    const m = new THREE.MeshBasicMaterial({ map: swirlTex.clone(), color: HDR(C.wind[0] * .45, C.wind[1] * .45, C.wind[2] * .45), transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const m = new THREE.MeshBasicMaterial({ map: sandTex().clone(), color: new THREE.Color(['#9a7656', '#b08a64', '#c49c70'][layers.length] || '#b08a64'), transparent: true, opacity: .68, depthWrite: false, side: THREE.DoubleSide, fog: true });
     m.map.needsUpdate = true; m.map.repeat.set(2, 1); const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, h, 20, 1, true), m); mesh.position.y = y + h / 2; mesh.renderOrder = 6; g.add(mesh); layers.push(mesh);
   });
   scene.add(g); const t = { g, layers, size: S.windSize * (weather === 'sand' ? 1.4 : 1), pos: g.position, dir: dir.clone().setY(0).normalize(), t: 5.5 * S.windSize, el: null, zap: 0, drop: 0, tick: 0 }; tornados.push(t); sfx('wind'); return t;
@@ -23,7 +23,7 @@ function updTornados(dt) {
     const sc = t.t < .5 ? Math.max(.01, t.t / .5) : Math.min(1, (5.5 * t.size - t.t) * 4 + .2); t.g.scale.setScalar(sc * t.size);
     t.layers.forEach((l, k) => { l.rotation.y += dt * (6 + k * 2); l.material.map.offset.x += dt * (.8 + k * .3); });
     const col = t.el ? (t.el === 'tar' ? [1.2, .3, 2.2] : EL[t.el].col) : C.wind;
-    for (let k = 0; k < 3; k++) { const a = Math.random() * 6.283, r = rand(.5, 2.6), y = rand(0, 6); add.emit(t.pos.x + Math.cos(a) * r, y, t.pos.z + Math.sin(a) * r, -Math.sin(a) * 6, rand(1, 3), Math.cos(a) * 6, col, rand(.2, .45), .5, { dr: 2, tile: t.el === 'fire' ? 0 : 1 }); }
+    tornadoFx(t, dt, col);
     if (Math.random() < dt * 10) puff(t.pos.clone().setY(.2), 1, [.9, .7, .55], 3, 1, .8, { a: .5 });
     if (!t.el) { for (const z of zones) if (inZone(z, t.pos)) { infuse(t, { gum: 'ice', toxic: 'acid', abyss: 'shadow' }[z.type] || z.type); break; } }
     for (const pr of props) if (!pr.dead && Math.hypot(pr.x - t.pos.x, pr.z - t.pos.z) < 2.6 * t.size) { if (!t.el) infuse(t, PROPDEF[pr.type].el); triggerProp(pr); }
@@ -56,13 +56,14 @@ function spawnProj(type, pos, vel, o = {}) {
   const m = new THREE.Mesh(sph, new THREE.MeshBasicMaterial({ color: type === 'tar' ? HDR(.4, .08, .6) : HDR(...col) })); m.scale.setScalar(sz); m.position.copy(pos);
   const gl = glowSprite(col, P[2]); m.add(gl); gl.scale.setScalar(P[2] / P[1]); scene.add(m);
   projs.push({ type, m, pos: pos.clone(), prev: pos.clone(), vel, life: o.life || 2, grav: o.grav || 0, col, src: o.src, el: o.el, small: o.small, pierce: o.pierce || 0, hitSet: [], dmg: o.dmg });
+  if (MT_BODY[type]) projBody(projs[projs.length - 1]);
   if (type === 'knife') m.scale.set(.05, .05, .42);
 }
 function segHit(a, b, c, r) { const ab = b.clone().sub(a), t = clamp(c.clone().sub(a).dot(ab) / (ab.lengthSq() || 1), 0, 1); return a.clone().addScaledVector(ab, t).distanceTo(c) < r; }
 function updProjs(dt) {
   for (let i = projs.length - 1; i >= 0; i--) {
     const p = projs[i]; p.life -= dt; p.prev.copy(p.pos); if (p.grav) p.vel.y += p.grav * dt; p.pos.addScaledVector(p.vel, dt); p.m.position.copy(p.pos); if (p.type === 'knife') p.m.lookAt(p.pos.clone().add(p.vel)); let done = false; if (prisms.length && !p.split && p.type !== 'shard' && p.type !== 'meteor') prismCheck(p);
-    const trail = p.type === 'fire' ? 3 : p.type === 'meteor' ? 6 : 1; for (let k = 0; k < trail; k++) add.emit(p.pos.x + rand(-.1, .1), p.pos.y + rand(-.1, .1), p.pos.z + rand(-.1, .1), rand(-.4, .4), rand(-.2, .8), rand(-.4, .4), p.type === 'fire' && Math.random() < .5 ? C.ember : p.col, p.type === 'arcane' || p.type === 'shard' || p.type === 'knife' ? .25 : rand(.35, .6), p.type === 'arcane' || p.type === 'knife' ? .18 : .4, { gr: p.type === 'fire' ? 2 : 0, a: .9 });
+    if (MT_BODY[p.type]) projTrail(p, dt); else { const trail = p.type === 'fire' ? 3 : p.type === 'meteor' ? 6 : 1; for (let k = 0; k < trail; k++) add.emit(p.pos.x + rand(-.1, .1), p.pos.y + rand(-.1, .1), p.pos.z + rand(-.1, .1), rand(-.4, .4), rand(-.2, .8), rand(-.4, .4), p.type === 'fire' && Math.random() < .5 ? C.ember : p.col, p.type === 'arcane' || p.type === 'shard' || p.type === 'knife' ? .25 : rand(.35, .6), p.type === 'arcane' || p.type === 'knife' ? .18 : .4, { gr: p.type === 'fire' ? 2 : 0, a: .9 }); }
     if (p.type === 'tar' || p.type === 'ice' || p.type === 'acid') { if (p.pos.y <= .05 || p.life <= 0) { landBlob(p.pos, p.type); done = true; } }
     else {
       const hpr = p.type === 'shard' ? null : props.find(pr => !pr.dead && segHit(p.prev, p.pos, new V3(pr.x, .6, pr.z), .85));
@@ -90,7 +91,7 @@ function updProjs(dt) {
         }
       }
     }
-    if (done) { scene.remove(p.m); p.m.material.dispose(); p.m.children[0].material.dispose(); projs.splice(i, 1); }
+    if (done) { scene.remove(p.m); if (!p.m.material.userData.keep) p.m.material.dispose(); if (p.m.children[0]) p.m.children[0].material.dispose(); projs.splice(i, 1); }
   }
   for (let i = eprojs.length - 1; i >= 0; i--) {
     const p = eprojs[i]; p.life -= dt; p.prev.copy(p.pos);
@@ -164,7 +165,7 @@ function shoot() {
 function cast(el) {
   if (!NET.replay && !kitHas(el)) return;
   if (cd[el] > 0 || player.dead) return; cd[el] = CD[el] * S.cdMul; if (el !== 'wind') H.lastEl = el; player.fireT = 1.2; H.orbCol = EL[el].col; H.orb.material.color.setRGB(...EL[el].col);
-  const o = handLPos(); burst(add, o, 14, EL[el].col, 4, .3, .3, { tile: 1 }); shock(o, EL[el].col, 1, .2, 'sphere', { a: .6 });
+  const o = handLPos(); handCast(el, o);
   if (el === 'fire') { const dir = aim.point.clone().sub(o).normalize(); spawnProj('fire', o, dir.multiplyScalar(34), { life: 2 }); sfx('fire'); hshot('Spellcast_Shoot', .5, 1.8); }
   else if (el === 'shadow') { const dir = aim.point.clone().sub(o).normalize(); spawnProj('shadow', o, dir.clone().multiplyScalar(42), { life: 1.6 }); if (S.shadowSplit) [-.25, .25].forEach(a => spawnProj('shadow', o, dir.clone().applyAxisAngle(new V3(0, 1, 0), a).multiplyScalar(42), { life: 1.6 })); samp('phaser', .4, 1.2); hshot('Spellcast_Shoot', .5, 1.8); }
   else if (el === 'tar' || el === 'ice' || el === 'acid') {
@@ -180,8 +181,8 @@ function lightning(second = false) {
   const first = (aim.enemy && alive(aim.enemy)) ? aim.enemy : nearest(P0, 3.2), targets = [];
   if (first) { targets.push(first); let cur = first; for (let i = 0; i < 4 + S.chain + (weather === 'rain' ? 2 : 0); i++) { const n = nearest(cur.root.position, 8, targets); if (!n) break; targets.push(n); cur = n; } }
   const gp = first ? chest(first) : new V3(P0.x, 0, P0.z); if (prisms.length) prismBolt(gp, targets);
-  bolt(gp.clone().add(new V3(rand(-3, 3), 30, rand(-3, 3))), gp, .25, C.volt, 7, 16); for (let i = 1; i < targets.length; i++) bolt(chest(targets[i - 1]), chest(targets[i]), .22, C.volt, 4.5);
-  flashL(gp, C.volt, 90, 24); shake += .35; wflash = Math.max(wflash, .12); sfx('volt'); burst(add, new V3(gp.x, .3, gp.z), 30, C.volt, 9, .35, .35, { up: 2, flat: .5, tile: 1 }); shock(new V3(gp.x, 0, gp.z), C.volt, 3, .3, 'ring'); decal(gp, 1.2);
+  bolt(gp.clone().add(new V3(rand(-3, 3), 30, rand(-3, 3))), gp, .34, C.volt, 9, 18); bolt(gp.clone().add(new V3(rand(-4, 4), 26, rand(-4, 4))), gp, .2, C.volt, 4, 14); for (let i = 1; i < targets.length; i++) bolt(chest(targets[i - 1]), chest(targets[i]), .22, C.volt, 4.5);
+  flashL(gp, C.volt, 90, 24); shake += .35; wflash = Math.max(wflash, .12); sfx('volt'); boltGround(gp);
   for (const pr of props) if (!pr.dead && Math.hypot(pr.x - gp.x, pr.z - gp.z) < 2.6) triggerProp(pr);
   const pts = [gp, ...targets.map(e => e.root.position)]; for (const z of zones) if (pts.some(q => inZone(z, q))) zoneEl(z, 'volt');
   for (const t of tornados) if (!t.el && pts.some(q => t.pos.distanceTo(new V3(q.x, 0, q.z)) < 3.5)) infuse(t, 'volt');

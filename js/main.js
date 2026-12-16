@@ -39,7 +39,7 @@ function step(now) {
   lightsPool.forEach(l => l.intensity *= Math.exp(-dt * 9)); hurt *= Math.exp(-dt * 3); wflash *= Math.exp(-raw * 12);
   post.uniforms.hurt.value = hurt; post.uniforms.wflash.value = wflash; post.uniforms.tm.value = (post.uniforms.tm.value + raw * 7.3) % 100;
   sun.position.copy(player.pos).addScaledVector(lightDir, 70); sun.target.position.copy(player.pos); world.setSkyPos(camera.position);
-  updMusic(); updNums(raw); if (!document.hidden) composer.render();
+  updMusic(); updNums(raw); if (window.adaptRes) adaptRes(raw); if (!document.hidden) composer.render();
   if (opts.fps) { fpsN++; fpsT += raw; if (fpsT >= .5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; } }
 }
 requestAnimationFrame(frame);

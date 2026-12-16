@@ -178,9 +178,8 @@ const WS_FN = {
           const fz = g.userData.fuse.getWorldPosition(new V3()); g.userData.spark.position.copy(fz); g.userData.spark.material.opacity = .6 + Math.random() * .4; g.userData.spark.scale.setScalar(.6 + Math.random() * .5);
           if (Math.random() < .8) add.emit(fz.x, fz.y, fz.z, rand(-2, 2), rand(1, 3.5), rand(-2, 2), [3, 1.8, .6], rand(.06, .14), .3, { tile: 1, gr: -6 });
           if (this.t <= 0) {
-            const p = g.position.clone().setY(.7); fireExplode(p); fireball(p, 6);
-            burst(add, p.clone().setY(1.1), 22, [1.6, .55, .12], 6, 2.4, .6, { up: 3, tile: 2, grow: 1.9, a: .9, spin: 2 }); burst(add, p, 50, [3, 1.5, .4], 15, .25, .7, { gr: -14, up: 7, tile: 3 });
-            burst(smoke, p.clone().setY(1.4), 12, [.16, .12, .1], 3, 2.8, 2.4, { up: 2.4, tile: 2, grow: 2, a: .75, dr: 1.4 }); puff(p.clone().setY(.3), 6, [.62, .45, .32], 7, 1.6, 1.2, { a: .5 });
+            const p = g.position.clone().setY(.7); fireExplode(p); chunks('rock', p.clone().setY(.3), 8, 10, .13, { col: ROCKC }); mark(DT.crack, p, 4.2, 14);
+            burst(add, p, 24, [3, 1.5, .4], 14, .1, .8, { gr: -14, up: 6, tile: 1, dr: 1 });
             flashL(p, [3, 1.6, .5], 80, 20); shake += .35; sfx('boom');
             for (const e of within(p, 5.5)) { hit(e, 16, P.hex); if (!e.T.boss) { const d = e.root.position.clone().sub(p).setY(0); e.kv.add(d.setLength(16)); e.stun = Math.max(e.stun, .35); } }
           }
