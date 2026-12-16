@@ -8,13 +8,13 @@ function updEnemies(dt) {
     e.hitT -= dt;
     if (e.st === 'spawn') { e.stT -= dt; e.mixer.update(dt); if (Math.random() < .3) puff(r.position.clone().setY(.2), 1, [.9, .7, .55], 2, .7 * e.s, .6, { up: 1 }); if (e.stT <= 0) { e.st = 'chase'; } continue; }
     const c = chest(e);
-    if (e.corr > 0) { e.corr -= dt; if (Math.random() < dt * 6) add.emit(r.position.x + rand(-.4, .4) * e.s, rand(.3, e.T.chest * 1.3), r.position.z + rand(-.4, .4) * e.s, 0, -.8, 0, C.acid, .22, .5, { a: .8 }); }
-    if (e.mark > 0) { e.mark -= dt; if (Math.random() < dt * 8) add.emit(r.position.x + rand(-.3, .3), e.T.chest * 1.6 + (e.root.position.y || 0) + rand(0, .4), r.position.z + rand(-.3, .3), 0, .6, 0, C.shadow, .3, .5, { tile: 1, a: .9 }); }
+    if (e.corr > 0) e.corr -= dt;
+    if (e.mark > 0) e.mark -= dt;
     if (e.shadowFire > 0) e.shadowFire -= dt;
-    if (e.burn > 0) { e.burn -= dt; if (e.ward !== 'fire') dot(e, (e.oil > 0 ? 11 : 6) * (e.shadowFire > 0 ? 2 : 1) * dt, e.shadowFire > 0 ? COMBOS.chama.c : EL.fire.hex); if (Math.random() < dt * 30) add.emit(r.position.x + rand(-.4, .4) * e.s, rand(.3, e.T.chest * 1.4), r.position.z + rand(-.4, .4) * e.s, 0, rand(1, 2.5), 0, Math.random() < .5 ? C.fire : C.ember, rand(.3, .55), .45, { gr: 1, tile: Math.random() < .3 ? 3 : 0 }); if (e.dead) continue; }
-    if (e.charged > 0) { e.charged -= dt; if (Math.random() < dt * 12) add.emit(r.position.x + rand(-.5, .5) * e.s, rand(.3, e.T.chest * 1.5), r.position.z + rand(-.5, .5) * e.s, rand(-2, 2), rand(-1, 2), rand(-2, 2), C.volt, .25, .15, { dr: 3, tile: 1 }); }
-    if (e.oil > 0) { e.oil -= dt; if (Math.random() < dt * 5) smoke.emit(r.position.x + rand(-.3, .3), rand(.3, e.T.chest), r.position.z + rand(-.3, .3), 0, 0, 0, [.12, .05, .15], .25, .6, { gr: -8, dr: 0, tile: 2, grow: 1 }); }
-    if (e.chill > 0 && e.frozen <= 0) { e.chill = Math.max(0, e.chill - dt * .4); if (Math.random() < dt * e.chill * 6) add.emit(c.x + rand(-.4, .4), c.y + rand(-.6, .6), c.z + rand(-.4, .4), 0, -.3, 0, C.ice, .2, .5, { tile: 1 }); }
+    if (e.burn > 0) { e.burn -= dt; if (e.ward !== 'fire') dot(e, (e.oil > 0 ? 11 : 6) * (e.shadowFire > 0 ? 2 : 1) * dt, e.shadowFire > 0 ? COMBOS.chama.c : EL.fire.hex); if (e.dead) continue; }
+    if (e.charged > 0) e.charged -= dt;
+    if (e.oil > 0) e.oil -= dt;
+    if (e.chill > 0 && e.frozen <= 0) e.chill = Math.max(0, e.chill - dt * .4);
     if (e.frozen > 0) { e.frozen -= dt; if (e.frozen <= 0) { unfreeze(e); burst(add, c, 14, C.ice, 4, .3, .4, { tile: 3 }); } }
     r.position.x += e.kv.x * dt; r.position.z += e.kv.z * dt; e.kv.multiplyScalar(Math.exp(-dt * 6));
     const tg = pickTarget(e), tp = tg ? tg.pos : player.pos; e.tp = tp;
@@ -61,7 +61,8 @@ function updEnemies(dt) {
     if (e.frozen <= 0) e.mixer.update(dt);
     if (e.ice) e.ice.position.set(r.position.x, e.T.chest * .75, r.position.z);
     const f = e.flash > 0 ? .9 : 0; e.flash -= dt; let gr = [0, 0, 0];
-    if (e.frozen > 0) gr = [.25, .5, .8]; else if (e.burn > 0) gr = [.6, .18, 0]; else if (e.charged > 0) gr = [0, .25 + .15 * Math.sin(time * 20), .45]; else if (e.chill > 0) gr = [.1 * e.chill, .2 * e.chill, .35 * e.chill];
+    /* o estado aparece na matéria (chamas, arcos, gelo) e só um toque leve de cor no corpo */
+    if (e.frozen > 0) gr = [.04, .1, .18]; else if (e.burn > 0) gr = [.16, .04, 0]; else if (e.charged > 0) gr = [0, .06 + .06 * Math.sin(time * 20), .14]; else if (e.chill > 0) gr = [.03 * e.chill, .06 * e.chill, .1 * e.chill];
     for (const m of e.mats) m.emissive.setRGB(f + gr[0], f + gr[1], f + gr[2]);
     if (e.wardRing) e.wardRing.rotation.y += dt * 2;
     if (e.elite) {

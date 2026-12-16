@@ -42,6 +42,8 @@ export function realMat(color, o = {}) {
   const { rough = .85, metal = 0, grain = .5, scale = 1.2, local = false, bump = 1, sat = .78, strata = 0, ripple = 0, rim, ...rest } = o;
   const c = new THREE.Color(color); if (sat !== 1) { const h = {}; c.getHSL(h); c.setHSL(h.h, h.s * sat, h.l * .92); }
   const m = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, ...rest });
+  /* chave para juntar materiais iguais na hora de assar o cenário estático (js/otimiza.js) */
+  m.userData.rk = rest.map || rest.alphaMap || rest.emissiveMap || rest.normalMap || rest.envMap ? '' : JSON.stringify([rough, metal, grain, scale, local, bump, strata, ripple, rest]); /* sem a cor: a cor vai para a malha (cor por vértice) */
   if (rest.wireframe || grain <= 0) return m;
   const u = { gS: { value: scale }, gK: { value: grain }, gB: { value: bump }, gT: { value: strata }, gR: { value: ripple } };
   const key = (local ? 'L' : 'W') + (strata ? 'S' : '') + (ripple ? 'R' : '');

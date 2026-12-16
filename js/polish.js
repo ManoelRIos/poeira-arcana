@@ -14,8 +14,8 @@ function updAuto(raw) {
 const blobTex = canvasTex(64, 64, (c, w) => { const g = c.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(20,8,16,.95)'); g.addColorStop(.55, 'rgba(20,8,16,.5)'); g.addColorStop(1, 'rgba(20,8,16,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); });
 const blobIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: .5, depthWrite: false }), 96);
 blobIM.frustumCulled = false; blobIM.renderOrder = 2; blobIM.count = 0; scene.add(blobIM);
-const _bm = new THREE.Matrix4(), _bq = new THREE.Quaternion(), _bs = new V3(), _bp = new V3();
-function blobAt(i, x, y, z, s) { const k = Math.max(.35, 1 - y / 9); _bp.set(x, .035, z); _bs.set(s * k, 1, s * k); _bm.compose(_bp, _bq, _bs); blobIM.setMatrixAt(i, _bm); }
+const _plM = new THREE.Matrix4(), _plQ = new THREE.Quaternion(), _plS = new V3(), _plP = new V3();
+function blobAt(i, x, y, z, s) { const k = Math.max(.35, 1 - y / 9); _plP.set(x, .035, z); _plS.set(s * k, 1, s * k); _plM.compose(_plP, _plQ, _plS); blobIM.setMatrixAt(i, _plM); }
 function updBlobs() {
   let n = 0; const vis = state !== 'menu' && state !== 'load';
   if (H && (vis || state === 'menu')) blobAt(n++, player.pos.x, player.pos.y, player.pos.z, 1.5);

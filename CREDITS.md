@@ -6,3 +6,4 @@
 - **Biblioteca 3D**: three.js — licença MIT
 - **Fontes**: Cinzel, Lilita One e Nunito, via Google Fonts — SIL Open Font License
 - **Efeitos sonoros**: Kenney — Impact Sounds, RPG Audio, Interface Sounds e Digital Audio — CC0 1.0 (https://kenney.nl). A trilha e parte dos efeitos são sintetizados em tempo real com Web Audio.
+- **Cartas de classe e retratos (img/ui/c-*.jpg, img/ui/p-*.jpg)**: recortados das artes conceituais geradas no Figma (Figma AI) para este projeto. As prévias dos modos (img/ui/m-*.jpg) são capturas do próprio jogo.

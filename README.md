@@ -44,7 +44,11 @@ python3 -m http.server 8080
 | `js/expedicao.js` | Modos de jogo, Pesadelo e o chefe final (Arauto da Poeira) |
 | `js/frontier.js` | Fronteira: mapa aberto, objetivos, covis, minimapa |
 | `js/errantes.js` | Fronteira viva: Forte Abandonado, Desfiladeiro do Trovão, Oásis Envenenado, Trem Fantasma, chefes errantes (Cascavel de Cristal) e mistérios |
-| `js/feiticos.js` | Os 6 Feitiços do Oeste (teclas T e G) |
+| `js/feiticos.js` | Os 6 primeiros Feitiços do Oeste e os 4 espaços de feitiço (teclas 1 a 4) |
+| `js/grimorio.js` | Mais 8 feitiços (Meteoro, Cavalo Fantasma, Totem, Corvos, Cacto, Eclipse, Relâmpago em Cadeia, Portal) e a mana |
+| `js/hud7.js` | HUD da arte aprovada: retrato com orbes, barras de vida e mana, barra de feitiços, bússola com marcadores |
+| `js/lobby.js` | Lobby na varanda (os amigos aparecem antes de começar) e a tela Herói & Grimório |
+| `js/explora.js` | Exploração da Fronteira: acampamentos, patrulhas, missão do xerife, Cavalo Fantasma, mapa grande e névoa |
 | `js/acess.js` | Controle de videogame e modo daltônico |
 | `server/placar.mjs` | Servidor de exemplo para o placar online (Node, sem dependências) |
 | `js/gfx.js`, `js/fx.js`, `js/world.js` | Materiais PBR realistas, céu, partículas e efeitos, cenários |
@@ -52,12 +56,13 @@ python3 -m http.server 8080
 
 ## Controles
 
-WASD move, Espaço pula, Shift esquiva, clique ataca, botão direito usa a habilidade do herói, P pausa.
+WASD move, Espaço pula, Shift esquiva, clique ataca, botão direito usa a habilidade do herói, P pausa, N liga e desliga o som.
 
 - **Q E R F**: os 4 elementos do kit, na ordem escolhida na aba Herói.
 - **C e V**: os 2 poderes exclusivos do herói. **Z**: habilidade única. **X**: supergolpe.
-- **T e G**: os 2 Feitiços do Oeste escolhidos na aba Herói.
-- **Online**: 1 marca um ponto para todos; 2, 3 e 4 mandam mensagens rápidas.
+- **1 a 4**: os 4 feitiços equipados no Grimório (gastam mana; a mana volta sozinha).
+- **Fronteira**: H chama ou dispensa o Cavalo Fantasma, M abre o mapa, T conversa com quem tem missão.
+- **Online**: G marca um ponto para todos; 5, 6 e 7 mandam mensagens rápidas.
 - **Controle de videogame**: analógicos andam e giram a câmera, RT ataca, LT botão direito, A pula, B esquiva, X habilidade, Y supergolpe, LB/RB poderes exclusivos, direcional os elementos, Start pausa, Select marca ponto.
 
 No celular (na horizontal): arraste no lado esquerdo para andar, no lado direito para girar a câmera, e toque nos botões e nos ícones de poder. A mira assistida escolhe o inimigo mais perto do centro. Para testar os controles de toque no computador, abra com `?toque` na URL.
@@ -77,22 +82,30 @@ Jogar dá XP ao herói: o 2º poder exclusivo libera no nível 2, o supergolpe p
 
 ## Feitiços do Oeste
 
-Cada herói leva 2 dos 6 feitiços, escolhidos na aba Herói (seção "Feitiços do Oeste"). Eles usam as teclas T e G e funcionam no cooperativo.
+São 14 feitiços. Cada herói equipa 4 na tela **Herói & Grimório** (botão Grimório no lobby): clique num espaço e depois no feitiço, ou arraste o feitiço do livro para o espaço. Eles usam as teclas 1 a 4, gastam mana e funcionam no cooperativo.
 
-| Feitiço | Recarga | O que faz |
-| --- | --- | --- |
-| Laço de Raio | 9 s | Laça o inimigo na mira, puxa para perto e dá choques que saltam para outro inimigo |
-| Dinamite Rúnica | 8 s | Joga 3 bananas de dinamite com runas; explodem em sequência com fogo e empurrão |
-| Tornado de Areia e Vidro | 12 s | Um tornado de areia com cacos de vidro persegue inimigos, puxa e corta |
-| Muralha de Gelo | 11 s | Ergue uma muralha de espinhos de gelo que congela e bloqueia a passagem |
-| Coiotes Fantasmas | 15 s | Três coiotes espectrais caçam inimigos diferentes e mordem |
-| Duelo ao Meio-Dia | 16 s | O tempo desacelera, a tela fica dourada e o herói marca e acerta até 6 alvos com tiros críticos |
+| Feitiço | Recarga | Mana | O que faz |
+| --- | --- | --- | --- |
+| Laço de Raios | 9 s | 20 | Laça o inimigo na mira, puxa para perto e dá choques que saltam para outro inimigo |
+| Dinamite Rúnica | 8 s | 25 | Joga 3 bananas de dinamite com runas; explodem em sequência com fogo e empurrão |
+| Tornado de Areia | 12 s | 30 | Um tornado de areia com cacos de vidro persegue inimigos, puxa e corta |
+| Muro de Gelo | 11 s | 25 | Ergue uma muralha de espinhos de gelo que congela e bloqueia a passagem |
+| Coiotes Fantasmas | 15 s | 35 | Três coiotes espectrais caçam inimigos diferentes e mordem |
+| Duelo Solar | 16 s | 40 | O tempo desacelera e o herói marca e acerta até 6 alvos com tiros críticos |
+| Meteoro Cadente | 14 s | 40 | Uma pedra em brasa cai do céu, abre uma cratera e deixa o chão pegando fogo |
+| Cavalo Fantasma | 13 s | 30 | Três cavalos fantasmas galopam à frente atropelando, atordoando e arremessando |
+| Totem de Cura | 18 s | 30 | Um totem de madeira com runas sobe do chão e cura quem está perto por 8 s |
+| Enxame de Corvos | 14 s | 30 | Corvos bicam os inimigos em volta, causando dano contínuo |
+| Espinhos de Cacto | 10 s | 25 | Uma fileira de cactos brota do chão, fere e prende os inimigos |
+| Eclipse | 22 s | 45 | Uma cúpula escura puxa e corrói os inimigos e implode no fim |
+| Relâmpago em Cadeia | 9 s | 25 | Um raio salta entre até 8 inimigos |
+| Portal de Poeira | 8 s | 20 | Teleporta o herói para onde mira e empurra quem está na saída |
 
-Padrões: Mago com Laço e Duelo, Bárbaro com Dinamite e Tornado, Ladina com Coiotes e Duelo, Cavaleiro com Muralha e Laço.
+Padrões: Mago com Laço, Dinamite, Muro e Duelo; Bárbaro com Dinamite, Tornado, Meteoro e Totem; Ladina com Laço, Dinamite, Tornado e Muro; Cavaleiro com Muro, Laço, Totem e Relâmpago.
 
 ## Jogar com amigos (online)
 
-Até 4 jogadores. No menu, **Jogar com amigos** → **Criar sala** gera um código de 5 letras e um link de convite. Os amigos abrem o link (ou digitam o código em **Entrar**), cada um escolhe o herói na aba Herói, e quem criou a sala clica em **Começar**.
+Até 4 jogadores. No lobby, **Criar sala** (ou **+ Convidar** num lugar vazio da varanda) gera um código de 5 letras e um link de convite. Os amigos abrem o link (ou digitam o código e clicam em **Entrar**) e aparecem na varanda com o herói escolhido, o nível e o aviso **PRONTO** quando clicam em **Iniciar Jornada**. Quem criou a sala escolhe o modo e clica em **Iniciar Jornada** para começar. Clique no próprio nome para trocá-lo.
 
 Como funciona:
 
@@ -116,6 +129,10 @@ Como funciona:
   - **Chefes errantes**: de tempos em tempos um chefe surge sozinho em algum distrito longe dos jogadores, aparece no minimapa com uma caveira vermelha e anda pelo mapa. O principal é a **Cascavel de Cristal**: sai da terra entre cristais e pedras, dá botes, faz brotar espinhos de cristal sob os jogadores e mergulha na areia para emergir embaixo deles. Também podem aparecer o Pistoleiro em Chamas e a Bruxa Errante. Derrotar um dá relíquia, almas e um dom.
   - **Trem Fantasma**: atravessa o mapa de leste a oeste pelos trilhos (o apito avisa antes). Atropela jogadores e inimigos e deixa cair cargas fantasmas que valem relíquias.
   - **Mistérios ("?" no mapa)**: três pedras com runa. Ao chegar perto pode ser uma emboscada, um tesouro enterrado ou um chefe errante despertando.
+  - **Exploração sem hordas**: os inimigos não nascem mais sem parar em volta de quem está parado. Há 10 acampamentos de bandidos em volta de fogueiras (só atacam quando alguém chega perto ou bate neles; limpar dá almas e relíquias, e eles voltam depois de um tempo) e 5 patrulhas andando pelas trilhas. Quem foge para longe faz os inimigos desistirem e voltarem para casa.
+  - **Missão "O xerife desaparecido"**: fale com o Ajudante Lima na cidade, siga as pegadas brilhantes até o Forte, derrote os bandidos, leia o bilhete, desamarre o xerife na Mina (segurando a posição contra os Ossudos) e escolte ele de volta à cidade. A bússola e o minimapa apontam o próximo passo.
+  - **Cavalo Fantasma (H)**: montaria que corre o dobro; qualquer ataque, feitiço ou esquiva desmonta. Os amigos veem o seu cavalo.
+  - **Mapa (M) e névoa**: o minimapa fica centrado no herói e o mapa grande mostra tudo o que já foi explorado; as áreas escuras ainda não foram vistas. Entrar num distrito pela primeira vez conta como local descoberto.
 - **Desafio do dia**: kit de 4 elementos e um modificador sorteados pela data, almas ×1,5.
 - **Tutorial**: aparece na primeira partida. Enter pula; o botão "Refazer tutorial" nas Opções faz ele voltar.
 

@@ -1,9 +1,9 @@
 /* Poeira Arcana — Entrada, laço principal e inicialização.
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 addEventListener('keydown', e => {
-  const k = e.key.toLowerCase(); if (keys.has(k) && k !== 'escape') { if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); return; } keys.add(k); if (k === 'm') muted = !muted;
+  const k = e.key.toLowerCase(); if (keys.has(k) && k !== 'escape') { if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); return; } keys.add(k); if (k === 'n') muted = !muted;
   if (state === 'play' && NET.paused) { if (k === 'p') resume(); }
-  else if (state === 'play') { { const i = KIT_KEYS.indexOf(k); if (i >= 0 && curKit[i]) doAct('cast', curKit[i]); const j = EX_KEYS.indexOf(k); if (j >= 0) doAct('ex', j); } if (k === 'shift') doAct('dodge'); if (k === ' ') jump(); if (k === 'x') doAct('ult'); if (k === 'z') doAct('skill'); if (k === 'enter' && tut.on) tutEnd(false); if (k === 'p' || k === 'escape') pause(); if (NET.on) { if (k === '1') netPing(); else if ('234'.includes(k)) netEmote(+k); } }
+  else if (state === 'play') { { const i = KIT_KEYS.indexOf(k); if (i >= 0 && curKit[i]) doAct('cast', curKit[i]); const j = EX_KEYS.indexOf(k); if (j >= 0) doAct('ex', j); } if (k === 'shift') doAct('dodge'); if (k === ' ') jump(); if (k === 'x') doAct('ult'); if (k === 'z') doAct('skill'); if (k === 'enter' && tut.on) tutEnd(false); if (k === 'p' || k === 'escape') pause(); if (NET.on) { if (k === 'g') netPing(); else if ('567'.includes(k)) netEmote(+k - 3); } }
   else if (state === 'pause' && k === 'p') resume();
   else if (state === 'pick' && '123'.includes(k)) choose(+k - 1);
   if (k === ' ' || k.startsWith('arrow') || k === 'tab') e.preventDefault();
@@ -39,7 +39,7 @@ function step(now) {
   lightsPool.forEach(l => l.intensity *= Math.exp(-dt * 9)); hurt *= Math.exp(-dt * 3); wflash *= Math.exp(-raw * 12);
   post.uniforms.hurt.value = hurt; post.uniforms.wflash.value = wflash; post.uniforms.tm.value = (post.uniforms.tm.value + raw * 7.3) % 100;
   sun.position.copy(player.pos).addScaledVector(lightDir, 70); sun.target.position.copy(player.pos); world.setSkyPos(camera.position);
-  updMusic(); updNums(raw); if (!document.hidden) composer.render();
+  updMusic(); updNums(raw); if (window.adaptRes) adaptRes(raw); if (!document.hidden) composer.render();
   if (opts.fps) { fpsN++; fpsT += raw; if (fpsT >= .5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; } }
 }
 requestAnimationFrame(frame);

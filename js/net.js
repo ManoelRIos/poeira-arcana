@@ -39,7 +39,7 @@ async function hostRoom() {
     peer.on('open', () => ok({ peer, code })); peer.on('error', err => { peer.destroy(); if (err.type === 'unavailable-id' && n > 0) tryOpen(n - 1).then(ok, no); else no(err); });
   });
   const { peer, code } = await tryOpen(3);
-  Object.assign(NET, { peer, code, on: true, host: true, guest: false, id: 0, roster: [{ pid: 0, name: myName(), hero: heroKey, tint: tints[heroKey] || 'padrao' }] });
+  Object.assign(NET, { peer, code, on: true, host: true, guest: false, id: 0, roster: [{ pid: 0, name: myName(), hero: heroKey, tint: tints[heroKey] || 'padrao', lv: heroLvl(heroKey) }] });
   peer.on('connection', conn => {
     conn.on('open', () => {
       conn.once('data', first => {
@@ -66,7 +66,7 @@ async function joinRoom(code) {
     const conn = peer.connect(ROOM_PREFIX + code, { reliable: true });
     Object.assign(NET, { peer, code, hostConn: conn });
     const tmo = setTimeout(() => { if (!NET.on) setNetStatus('O anfitrião não respondeu. A rede de um dos dois pode estar bloqueando a conexão direta.'); }, 12000);
-    conn.on('open', () => { clearTimeout(tmo); netSend({ t: 'hi', name: myName(), hero: heroKey, tint: tints[heroKey] || 'padrao', tok: netToken() }, conn); });
+    conn.on('open', () => { clearTimeout(tmo); netSend({ t: 'hi', name: myName(), hero: heroKey, tint: tints[heroKey] || 'padrao', lv: heroLvl(heroKey), tok: netToken() }, conn); });
     conn.on('data', m => onGuestMsg(m));
     conn.on('close', () => { if (NET.on && NET.hostConn === conn) guestLost(); });
   });
@@ -85,7 +85,7 @@ function dropPlayer(pid) {
   if (p && state !== 'menu') num(player.pos.clone().setY(3), `${p.name} saiu`, '#c9c2d6', true);
   NET.waiting.delete(pid); if (state === 'pick') checkPickDone();
 }
-function netHeroChanged() { if (!NET.on) return; const tn = tints[heroKey] || 'padrao'; if (NET.host) { const p = NET.roster.find(x => x.pid === 0); if (p) { p.hero = heroKey; p.tint = tn; } bcast({ t: 'roster', r: NET.roster }); } else bcast({ t: 'hero', hero: heroKey, tint: tn }); const me = NET.roster.find(x => x.pid === NET.id); if (me) { me.hero = heroKey; me.tint = tn; } renderLobby(); }
+function netHeroChanged() { if (!NET.on) return; const tn = tints[heroKey] || 'padrao'; if (NET.host) { const p = NET.roster.find(x => x.pid === 0); if (p) { p.hero = heroKey; p.tint = tn; p.lv = heroLvl(heroKey); } bcast({ t: 'roster', r: NET.roster }); } else bcast({ t: 'hero', hero: heroKey, tint: tn, lv: heroLvl(heroKey) }); const me = NET.roster.find(x => x.pid === NET.id); if (me) { me.hero = heroKey; me.tint = tn; } renderLobby(); }
 function netToken() { try { let t = sessionStorage.getItem('poeira-tok'); if (!t) { t = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('poeira-tok', t); } return t; } catch (e) { return 'x' + Math.random(); } }
 const myName = () => (NET.name || '').trim().slice(0, 14) || 'Jogador';
 
@@ -94,10 +94,12 @@ function onHostMsg(pid, m) {
   if (!m || typeof m !== 'object') return; const rp = remoteBy(pid);
   if (m.t === 'hi') {
     if (NET.roster.some(p => p.pid === pid)) return;
-    NET.roster.push({ pid, name: String(m.name || 'Jogador').slice(0, 14), hero: HEROES[m.hero] ? m.hero : 'mage', tint: TINTS.some(t => t.id === m.tint) ? m.tint : 'padrao', tok: String(m.tok || '').slice(0, 16) });
+    NET.roster.push({ pid, name: String(m.name || 'Jogador').slice(0, 14), hero: HEROES[m.hero] ? m.hero : 'mage', tint: TINTS.some(t => t.id === m.tint) ? m.tint : 'padrao', lv: Math.max(1, Math.min(10, Math.round(+m.lv) || 1)), tok: String(m.tok || '').slice(0, 16) });
     toPid(pid, { t: 'welcome', id: pid, r: NET.roster, code: NET.code, mode: state === 'menu' ? gameMode : NET.mode, night: state === 'menu' ? nightmare && nightOk : NET.night }); bcast({ t: 'roster', r: NET.roster }, pid); renderLobby(); sfx('pick');
     if (state !== 'menu') { syncRoster(); midSync(pid, false); num(player.pos.clone().setY(3), `${NET.roster[NET.roster.length - 1].name} entrou`, '#8dff9a', true); }
-  } else if (m.t === 'hero') { const p = NET.roster.find(x => x.pid === pid); if (p && HEROES[m.hero]) { p.hero = m.hero; p.tint = TINTS.some(t => t.id === m.tint) ? m.tint : 'padrao'; bcast({ t: 'roster', r: NET.roster }); renderLobby(); } }
+  } else if (m.t === 'hero') { const p = NET.roster.find(x => x.pid === pid); if (p && HEROES[m.hero]) { p.hero = m.hero; p.tint = TINTS.some(t => t.id === m.tint) ? m.tint : 'padrao'; if (m.lv) p.lv = Math.max(1, Math.min(10, Math.round(+m.lv) || 1)); bcast({ t: 'roster', r: NET.roster }); renderLobby(); } }
+  else if (m.t === 'rdy') { const p = NET.roster.find(x => x.pid === pid); if (p && state === 'menu') { p.rdy = !!m.v; bcast({ t: 'roster', r: NET.roster }); renderLobby(); sfx('pick'); } }
+  else if (m.t === 'nm') { const p = NET.roster.find(x => x.pid === pid); if (p) { p.name = String(m.name || 'Jogador').slice(0, 14); bcast({ t: 'roster', r: NET.roster }); renderLobby(); } }
   else if (m.t === 'st') { if (rp) { rp.last = m.s; setRemoteState(rp, m.s); } }
   else if (m.t === 'act') { if (rp) { replayAct(rp, m); bcast({ ...m, pid }, pid); if (m.k === 'ult') noteUlt(pid, m); } }
   else if (m.t === 'ping') { const p = NET.roster.find(x => x.pid === pid); if (p) { addPing(+m.x || 0, +m.z || 0, (HEROES[p.hero] || HEROES.mage).col, p.name); bcast({ t: 'ping', pid, x: m.x, z: m.z }, pid); } }
@@ -146,7 +148,7 @@ function onGuestMsg(m) {
 
 /* ---------- sala e início ---------- */
 function netStartGame() {
-  if (!NET.host) return; NET.roster.forEach(p => { if (p.pid === 0) p.hero = heroKey; });
+  if (!NET.host) return; NET.roster.forEach(p => { if (p.pid === 0) p.hero = heroKey; delete p.rdy; });
   NET.mode = gameMode; NET.night = nightmare && nightOk; const m = { t: 'start', r: NET.roster, mode: NET.mode, night: NET.night }; bcast(m); netStartLocal(m);
 }
 function netStartLocal(m) {

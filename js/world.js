@@ -139,7 +139,7 @@ function buildDesert(scene) {
     const hub = new THREE.Group(); hub.position.set(0, 9.4, 1); g.add(hub); mk(new THREE.CylinderGeometry(.3, .3, .5, 10), M.metal, hub, 0, 0, 0, { rx: Math.PI / 2 });
     for (let i = 0; i < 12; i++) { const b = new THREE.Group(); b.rotation.z = i / 12 * 6.283; hub.add(b); mk(new THREE.BoxGeometry(.35, 2.4, .05), i % 2 ? M.sign : M.cloth, b, 0, 1.5, 0, { ol: .02, shadow: false }); }
     mk(new THREE.BoxGeometry(.15, .9, 2.6), M.cloth, g, 0, 9.4, -1.3, { ol: .02 });
-    scene.add(g); anim.push((t, dt) => { hub.rotation.z += dt * 1.4; });
+    hub.userData.dyn = true; scene.add(g); anim.push((t, dt) => { hub.rotation.z += dt * 1.4; });
   }
   function tower(x, z) {
     const g = new THREE.Group(); g.position.set(x, 0, z);
@@ -165,7 +165,7 @@ function buildDesert(scene) {
     mk(new THREE.CylinderGeometry(.9, .7, .5, 6), M.stoneD, g, 0, 4.4, 0);
     const em = new THREE.MeshBasicMaterial({ color: HDR(1.6, .7, 3) });
     for (let k = 0; k < 3; k++) { const r = new THREE.Mesh(new THREE.BoxGeometry(.32, .12, .05), em); r.position.set(0, 1.4 + k * .8, .79); r.rotation.y = 0; g.add(r); const r2 = r.clone(); r2.position.z = -.79; g.add(r2); }
-    const cr = new THREE.Mesh(new THREE.OctahedronGeometry(.55), new THREE.MeshBasicMaterial({ color: HDR(1.8, .8, 3.4) })); cr.position.y = 5.6; outline(cr, .05); g.add(cr);
+    const cr = new THREE.Mesh(new THREE.OctahedronGeometry(.55), new THREE.MeshBasicMaterial({ color: HDR(1.8, .8, 3.4) })); cr.position.y = 5.6; cr.userData.dyn = true; outline(cr, .05); g.add(cr);
     const gl = glowSprite([1, .45, 1.8], 4); gl.position.y = 5.6; g.add(gl);
     scene.add(g); crystals.push(cr);
   }
@@ -215,7 +215,7 @@ function buildDesert(scene) {
   for (let i = 0; i < 3; i++) {
     const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.IcosahedronGeometry(.6, 1), new THREE.MeshToonMaterial({ color: '#b98a4e', gradientMap: GRAD, wireframe: true }));
     g.add(m); const m2 = new THREE.Mesh(new THREE.IcosahedronGeometry(.45, 0), new THREE.MeshToonMaterial({ color: '#8a6034', gradientMap: GRAD, wireframe: true })); m2.rotation.set(1, 2, 3); g.add(m2);
-    g.position.set(R(-60, 60), .6, R(-60, 60)); scene.add(g); tumbles.push({ g, v: R(3, 5), ph: R(0, 6) });
+    g.position.set(R(-60, 60), .6, R(-60, 60)); g.userData.dyn = true; scene.add(g); tumbles.push({ g, v: R(3, 5), ph: R(0, 6) });
   }
   anim.push((t, dt) => tumbles.forEach(o => { o.g.position.x += o.v * dt; o.g.position.z += o.v * .35 * dt; o.g.position.y = .6 + Math.abs(Math.sin(t * 3 + o.ph)) * .5; o.g.rotation.z -= o.v * dt / .6; if (o.g.position.x > 90) { o.g.position.x = -90; o.g.position.z = R(-60, 60); } }));
 
@@ -291,7 +291,7 @@ function buildCemetery(scene) {
     const s2 = glowSprite([.4, 1.6, .8], 6); s2.position.set(0, 1.6, 3.4); g.add(s2); scene.add(g); }
   function obelisk(x, z, a) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = -a;
     mk(new THREE.CylinderGeometry(1.1, 1.3, .7, 4), M.stoneD, g, 0, .35, 0, { ry: Math.PI / 4 }); mk(new THREE.CylinderGeometry(.35, .7, 4.4, 4), M.stone, g, 0, 2.9, 0, { ry: Math.PI / 4 });
-    const cr = new THREE.Mesh(new THREE.OctahedronGeometry(.5), new THREE.MeshBasicMaterial({ color: HDR(.6, 3, 1.4) })); cr.position.y = 5.8; outline(cr, .05); g.add(cr);
+    const cr = new THREE.Mesh(new THREE.OctahedronGeometry(.5), new THREE.MeshBasicMaterial({ color: HDR(.6, 3, 1.4) })); cr.position.y = 5.8; cr.userData.dyn = true; outline(cr, .05); g.add(cr);
     const gl = glowSprite([.3, 1.6, .8], 4); gl.position.y = 5.8; g.add(gl); scene.add(g); return cr; }
   const crystals = []; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + .2; crystals.push(obelisk(Math.cos(a) * (ARENA + 1.5), Math.sin(a) * (ARENA + 1.5), a)); }
   anim.push(t => crystals.forEach((c, i) => { c.rotation.y = t * 1.1 + i; c.position.y = 5.8 + Math.sin(t * 1.4 + i) * .25; }));
@@ -321,7 +321,7 @@ function buildCemetery(scene) {
   const bats = []; const batM = new THREE.MeshBasicMaterial({ color: '#140a1c', side: THREE.DoubleSide });
   for (let i = 0; i < 7; i++) { const g = new THREE.Group(); const body = new THREE.Mesh(new THREE.SphereGeometry(.18, 6, 4), batM); g.add(body);
     const wg = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(.9, .3), new THREE.Vector2(.7, -.1), new THREE.Vector2(.5, .05), new THREE.Vector2(.3, -.15)]));
-    const wl = new THREE.Mesh(wg, batM), wr = new THREE.Mesh(wg, batM); wr.scale.x = -1; wl.rotation.x = wr.rotation.x = -Math.PI / 2; g.add(wl, wr); scene.add(g); bats.push({ g, wl, wr, r: R(20, 45), h: R(9, 18), sp: R(.2, .4) * (rnd() < .5 ? 1 : -1), ph: R(0, 6) }); }
+    const wl = new THREE.Mesh(wg, batM), wr = new THREE.Mesh(wg, batM); wr.scale.x = -1; wl.rotation.x = wr.rotation.x = -Math.PI / 2; g.add(wl, wr); g.userData.dyn = true; scene.add(g); bats.push({ g, wl, wr, r: R(20, 45), h: R(9, 18), sp: R(.2, .4) * (rnd() < .5 ? 1 : -1), ph: R(0, 6) }); }
   anim.push((t) => bats.forEach(b => { const a = t * b.sp + b.ph; b.g.position.set(Math.cos(a) * b.r, b.h + Math.sin(t * 2 + b.ph) * 1.5, Math.sin(a) * b.r); b.g.rotation.y = -a + (b.sp > 0 ? 0 : Math.PI); const f = Math.sin(t * 18 + b.ph) * .7; b.wl.rotation.z = f; b.wr.rotation.z = -f; }));
   /* drifting ground fog */
   anim.push((t, dt) => { if (Math.random() < dt * 6) { const a = Math.random() * 6.283, dd = 6 + Math.random() * 34; smoke.emit(Math.cos(a) * dd, .3, Math.sin(a) * dd, rand(.3, .7), .02, rand(-.2, .2), [.55, .6, .9], rand(1.8, 3.2), rand(5, 8), { tile: 2, a: .1, grow: 1.4, dr: 0 }); }
@@ -373,7 +373,7 @@ function buildMine(scene) {
     const g = new THREE.Group(); mk(new THREE.BoxGeometry(1.5, .9, 2.2), M.cart, g, 0, .75, 0); mk(new THREE.BoxGeometry(1.6, .12, 2.3), M.iron, g, 0, 1.22, 0, { ol: false });
     for (let i = 0; i < 4; i++) mk(new THREE.DodecahedronGeometry(.32, 0), M.ore, g, R(-.4, .4), 1.3, R(-.6, .6), { ol: .02 });
     [[-.65, .6], [.65, .6], [-.65, -.6], [.65, -.6]].forEach(([x, z]) => mk(new THREE.CylinderGeometry(.25, .25, .12, 10), M.iron, g, x, .28, z, { rz: Math.PI / 2, ol: .02 }));
-    rg.add(g); return g;
+    g.userData.dyn = true; rg.add(g); return g;
   }
   const carts = [cart(), cart()]; carts[0].userData.z = -14; carts[1].userData.z = 26;
   anim.push((t, dt) => carts.forEach((c, i) => { c.userData.z += dt * 2.2 * (i ? -1 : 1); const L = ARENA + 12; if (c.userData.z > L) c.userData.z = -L; if (c.userData.z < -L) c.userData.z = L; c.position.set(0, 0, c.userData.z); }));

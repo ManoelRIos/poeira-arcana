@@ -16,8 +16,9 @@ function updMeteors(dt) {
   }
 }
 function meteorExplode(p, el) {
-  const col = EL[el].col; shock(p, col, 3.6, .3, 'sphere', { a: .45 }); shock(p, col, 5.5, .45, 'ring'); burst(add, p, 28, col, 10, .45, .5, { up: 3, tile: el === 'ice' ? 3 : 0 }); burst(add, p, 20, C.gold, 8, .3, .5, { tile: 1 });
-  puff(p, 10, el === 'ice' ? [.9, .95, 1] : [.3, .18, .16], 4, 1.6, 1.2, { up: 2, a: .6 }); flashL(p, col, 70, 16); shake += .3; sfx(el === 'volt' ? 'volt' : el === 'ice' ? 'shatter' : 'fboom'); decal(p, 2);
+  const col = EL[el].col;
+  if (el === 'ice') { iceBloom(p, 2.6, 10, 1.8); chunks('ice', p.clone().setY(.4), 10, 7, .12); } else if (el === 'volt') boltGround(p); else fireBlast(p, 2.1);
+  chunks('rock', new V3(p.x, .3, p.z), 8, 8, .12, { col: ROCKC }); mark(DT.crack, p, 4.6, 14); flashL(p, col, 70, 16); shake += .3; sfx(el === 'volt' ? 'volt' : el === 'ice' ? 'shatter' : 'fboom');
   for (const z of zones) if (z.t > 0 && Math.hypot(z.x - p.x, z.z - p.z) < z.r + 1.5) zoneEl(z, el);
   for (const t of tornados) if (!t.el && t.pos.distanceTo(new V3(p.x, 0, p.z)) < 4) infuse(t, el);
   propsIn(p, 4); for (const e of within(p, 4)) applyEl(e, el, 38);
