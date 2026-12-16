@@ -8,7 +8,7 @@ function spawnCandle(p) {
 }
 function updPickups(dt) {
   for (let i = pickups.length - 1; i >= 0; i--) {
-    const p = pickups[i]; p.t -= dt; p.f.scale.setScalar(1.1 + Math.sin(time * 9) * .2); if (Math.random() < .15) add.emit(p.g.position.x, .7, p.g.position.z, 0, .7, 0, C.heal, .15, .6, { tile: 1 });
+    const p = pickups[i]; p.t -= dt; p.f.scale.setScalar(.55 + Math.sin(time * 4) * .08); /* vela: chama pequena, sem pontinhos subindo */
     if (Math.hypot(p.g.position.x - player.pos.x, p.g.position.z - player.pos.z) < 1.4 && state === 'play') { player.hp = Math.min(player.maxHp, player.hp + 15); num(player.pos.clone().setY(2.6), '+15', '#8dff9a'); burst(add, p.g.position.clone().setY(.6), 20, C.heal, 3, .3, .6, { up: 2, tile: 1 }); sfx('pick'); p.t = 0; }
     if (p.t <= 0) { scene.remove(p.g); pickups.splice(i, 1); }
   }

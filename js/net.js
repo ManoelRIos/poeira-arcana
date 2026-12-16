@@ -94,10 +94,10 @@ function onHostMsg(pid, m) {
   if (!m || typeof m !== 'object') return; const rp = remoteBy(pid);
   if (m.t === 'hi') {
     if (NET.roster.some(p => p.pid === pid)) return;
-    NET.roster.push({ pid, name: String(m.name || 'Jogador').slice(0, 14), hero: HEROES[m.hero] ? m.hero : 'mage', tint: TINTS.some(t => t.id === m.tint) ? m.tint : 'padrao', lv: Math.max(1, Math.min(10, Math.round(+m.lv) || 1)), tok: String(m.tok || '').slice(0, 16) });
+    NET.roster.push({ pid, name: String(m.name || 'Jogador').slice(0, 14), hero: HEROES[m.hero] ? m.hero : 'mage', tint: TINTS.some(t => t.id === m.tint) ? m.tint : 'padrao', lv: Math.max(1, Math.min(HERO_MAX, Math.round(+m.lv) || 1)), tok: String(m.tok || '').slice(0, 16) });
     toPid(pid, { t: 'welcome', id: pid, r: NET.roster, code: NET.code, mode: state === 'menu' ? gameMode : NET.mode, night: state === 'menu' ? nightmare && nightOk : NET.night }); bcast({ t: 'roster', r: NET.roster }, pid); renderLobby(); sfx('pick');
     if (state !== 'menu') { syncRoster(); midSync(pid, false); num(player.pos.clone().setY(3), `${NET.roster[NET.roster.length - 1].name} entrou`, '#8dff9a', true); }
-  } else if (m.t === 'hero') { const p = NET.roster.find(x => x.pid === pid); if (p && HEROES[m.hero]) { p.hero = m.hero; p.tint = TINTS.some(t => t.id === m.tint) ? m.tint : 'padrao'; if (m.lv) p.lv = Math.max(1, Math.min(10, Math.round(+m.lv) || 1)); bcast({ t: 'roster', r: NET.roster }); renderLobby(); } }
+  } else if (m.t === 'hero') { const p = NET.roster.find(x => x.pid === pid); if (p && HEROES[m.hero]) { p.hero = m.hero; p.tint = TINTS.some(t => t.id === m.tint) ? m.tint : 'padrao'; if (m.lv) p.lv = Math.max(1, Math.min(HERO_MAX, Math.round(+m.lv) || 1)); bcast({ t: 'roster', r: NET.roster }); renderLobby(); } }
   else if (m.t === 'rdy') { const p = NET.roster.find(x => x.pid === pid); if (p && state === 'menu') { p.rdy = !!m.v; bcast({ t: 'roster', r: NET.roster }); renderLobby(); sfx('pick'); } }
   else if (m.t === 'nm') { const p = NET.roster.find(x => x.pid === pid); if (p) { p.name = String(m.name || 'Jogador').slice(0, 14); bcast({ t: 'roster', r: NET.roster }); renderLobby(); } }
   else if (m.t === 'st') { if (rp) { rp.last = m.s; setRemoteState(rp, m.s); } }
@@ -238,9 +238,8 @@ function updRemotes(dt) {
     R.root.position.copy(rp.pos); R.root.rotation.y = rp.ry;
     if (R.spineBase) R.spine.quaternion.copy(R.spineBase); R.mixer.update(dt);
     if (R.spine) { R.spineBase = R.spine.quaternion.clone(); if (!rp.dead) R.spine.rotateX(-rp.pitch * .5); }
-    const hp = R.handL.getWorldPosition(new V3()); R.orb.position.copy(hp); R.orb.visible = !rp.dead;
+    const hp = R.handL.getWorldPosition(new V3()); R.orb.position.copy(hp); R.orb.visible = !rp.dead && time < (R.castT || 0); /* como o do jogador local: só logo depois de lançar (js/armas.js) */
     R.root.visible = !(rp.ctx.stealthT > 0 && Math.floor(time * 20) % 3 === 0);
-    if (Math.random() < .3) add.emit(hp.x, hp.y, hp.z, rand(-.2, .2), rand(.2, .6), rand(-.2, .2), R.orbCol, .18, .4, { a: .7, tile: 1 });
     if (rp.ctx.furyT > 0 && Math.random() < .5) add.emit(rp.pos.x + rand(-.5, .5), rand(.3, 2.2), rp.pos.z + rand(-.5, .5), 0, rand(1, 2), 0, C.blood, .35, .5, { a: .8 });
   }
 }
@@ -376,7 +375,7 @@ function updPuppets(dt) {
     if (e.frozen > 0) gr = [.25, .5, .8]; else if (e.burn > 0) gr = [.6, .18, 0]; else if (e.charged > 0) gr = [0, .25 + .15 * Math.sin(time * 20), .45]; else if (e.chill > 0) gr = [.1, .2, .35];
     for (const m of e.mats) m.emissive && m.emissive.setRGB(fl + gr[0], fl + gr[1], fl + gr[2]);
     if (e.wardRing) e.wardRing.rotation.y += dt * 2; if (e.rings) e.rings.forEach((m, k) => { m.rotation.x = time * (1 + k * .4); m.rotation.y = time * (.7 + k * .3); });
-    if (e.elite) { const E = ELITE[e.elite]; e.eRing.rotation.y -= dt * 2.5; e.eRing.material.opacity = .6 + Math.sin(time * 6) * .25; if (Math.random() < dt * 14) add.emit(r.position.x + rand(-.6, .6) * e.s, rand(.2, e.T.chest * 1.6), r.position.z + rand(-.6, .6) * e.s, 0, rand(.8, 2), 0, E.col, rand(.25, .45), .6, { tile: e.elite === 'veloz' ? 1 : 0, a: .8 }); if (e.elite === 'fogo' && Math.random() < dt * 20) add.emit(r.position.x + rand(-1.4, 1.4), .3, r.position.z + rand(-1.4, 1.4), 0, rand(1.5, 3), 0, C.fire, .45, .5, { gr: 1, tile: 3 }); }
+    if (e.elite) { const E = ELITE[e.elite]; e.eRing.rotation.y -= dt * 2.5; e.eRing.material.opacity = .6 + Math.sin(time * 6) * .25; if (e.elite === 'fogo' && Math.random() < dt * 20) add.emit(r.position.x + rand(-1.4, 1.4), .3, r.position.z + rand(-1.4, 1.4), 0, rand(1.5, 3), 0, C.fire, .45, .5, { gr: 1, tile: 3 }); }
     if (e.type === 'witch' && Math.random() < dt * 14) add.emit(r.position.x + rand(-.8, .8), r.position.y + rand(0, 1), r.position.z + rand(-.8, .8), 0, -1, 0, [.5, 2.2, 1.1], .35, .6, { a: .7 });
   }
 }

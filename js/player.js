@@ -9,23 +9,23 @@ function updPlayer(dt) {
   for (const k in cd) cd[k] = Math.max(0, cd[k] - dt); player.inv -= dt; player.fireT -= dt; player.furyT -= dt; player.stealthT -= dt; H.shot -= dt; H.full -= dt;
   const [mx, mz] = moveInput(), mv = moveVec(); let moving = false;
   if (player.dead) { } else if (player.chargeT > 0) {
-    player.chargeT -= dt; player.pos.addScaledVector(player.chargeDir, 26 * dt); if (Math.random() < .8) puff(player.pos.clone().setY(.3), 1, [.95, .75, .55], 4, 1, .5, { a: .6 }); add.emit(player.pos.x, 1.2, player.pos.z, 0, .3, 0, C.volt, .5, .3, { a: .6 });
+    player.chargeT -= dt; player.pos.addScaledVector(player.chargeDir, 26 * dt); if (Math.random() < .8) puff(player.pos.clone().setY(.3), 1, [.7, .56, .42], 4, 1, .5, { a: .6 }); add.emit(player.pos.x, 1.2, player.pos.z, 0, .3, 0, C.volt, .5, .3, { a: .6 });
     for (const e of enemies) { if (!alive(e) || player.chargeHit.includes(e)) continue; const dx = e.root.position.x - player.pos.x, dz = e.root.position.z - player.pos.z, d = Math.hypot(dx, dz); if (d < 1.6 + e.T.rad * .5) { player.chargeHit.push(e); hit(e, 30, HEROES.knight.col, true); if (!e.dead) { e.stun = Math.max(e.stun, e.T.boss ? .4 : 1.6); if (!e.T.boss) { const sd = new V3(-player.chargeDir.z, 0, player.chargeDir.x), s2 = Math.sign(sd.x * dx + sd.z * dz) || 1; e.kv.set((sd.x * s2 + player.chargeDir.x) * 12, 0, (sd.z * s2 + player.chargeDir.z) * 12); } } shake += .25; sfx('thud'); samp('metalH', .6); burst(add, chest(e), 14, C.gold, 6, .35, .3, { tile: 1 }); } }
     for (const pr of props) if (!pr.dead && Math.hypot(pr.x - player.pos.x, pr.z - player.pos.z) < 1.8) triggerProp(pr);
   } else if (player.dodgeT > 0) {
     player.dodgeT -= dt; const sp = 8 + 16 * (player.dodgeT / .42); player.pos.addScaledVector(player.dodgeDir, sp * dt);
-    if (Math.random() < .6) add.emit(player.pos.x + rand(-.3, .3), rand(.5, 2), player.pos.z + rand(-.3, .3), 0, .2, 0, C.arcane, .5, .35, { a: .5 });
+    if (player.ground && Math.random() < .5) puff(player.pos.clone().setY(.15), 1, [.44, .35, .26], 1.5, .7, .55, { up: .5, a: .4 }); /* poeira levantada pela esquiva */
   } else if (mv.lengthSq() > 0) { const sp = (mz < -.1 ? 5.4 : 7.6) * (aiming ? .62 : 1) * (blocking ? .5 : 1) * (player.spinT > 0 ? .8 : 1) * (player.furyT > 0 ? 1.3 : 1) * (player.ground ? 1 : .9); player.pos.addScaledVector(mv, sp * dt); moving = true; }
   if (player.leap) tickLeap(dt, true); else { player.vy -= 30 * dt; player.pos.y += player.vy * dt; }
-  if (player.pos.y <= 0) { player.pos.y = 0; if (!player.ground) { player.ground = true; player.landT = .2; sfx('land'); if (!player.dead) hfull('Jump_Land', .22, { speed: 2, fade: .05 }); puff(player.pos.clone().setY(.15), 8, [.95, .75, .55], 3, .7, .5); } player.vy = 0; }
+  if (player.pos.y <= 0) { player.pos.y = 0; if (!player.ground) { player.ground = true; player.landT = .2; sfx('land'); if (!player.dead) hfull('Jump_Land', .22, { speed: 2, fade: .05 }); puff(player.pos.clone().setY(.15), 8, [.7, .56, .42], 3, .7, .5); } player.vy = 0; }
   collide(player.pos, .55);
-  if (moving && player.ground) { player.step -= dt; if (player.step <= 0) { player.step = .3; sfx('step'); puff(player.pos.clone().setY(.12), 2, [.95, .75, .55], 1, .5, .5, { up: .6, a: .5 }); } }
+  if (moving && player.ground) { player.step -= dt; if (player.step <= 0) { player.step = .3; sfx('step'); puff(player.pos.clone().setY(.12), 2, [.7, .56, .42], 1, .5, .5, { up: .6, a: .5 }); } }
   if (player.furyT > 0 && Math.random() < .6) add.emit(player.pos.x + rand(-.5, .5), rand(.3, 2.2), player.pos.z + rand(-.5, .5), 0, rand(1, 2), 0, C.blood, .35, .5, { a: .8 });
   if (player.stealthT > 0 && Math.random() < .5) smoke.emit(player.pos.x + rand(-.6, .6), rand(.3, 1.8), player.pos.z + rand(-.6, .6), 0, .4, 0, [.55, .5, .62], .8, .8, { tile: 2, a: .4, grow: 1.4 });
   if (player.pendingHit) { player.pendingHit.t -= dt; if (player.pendingHit.t <= 0) { meleeHit(player.pendingHit); player.pendingHit = null; } }
-  if (player.spinT > 0) { player.spinT -= dt; player.spinTick -= dt; if (player.spinTick <= 0) { player.spinTick = .22; meleeHit({ range: 3.3, dmg: 13, kb: 7, col: HEROES.barbarian.col }, true); } if (Math.random() < .7) puff(player.pos.clone().setY(.3), 1, [.95, .75, .55], 5, 1, .5, { a: .6 }); }
+  if (player.spinT > 0) { player.spinT -= dt; player.spinTick -= dt; if (player.spinTick <= 0) { player.spinTick = .22; meleeHit({ range: 3.3, dmg: 13, kb: 7, col: HEROES.barbarian.col }, true); } if (Math.random() < .7) puff(player.pos.clone().setY(.3), 1, [.7, .56, .42], 5, 1, .5, { a: .6 }); }
   // facing
-  const faceYaw = player.dodgeT > 0 ? Math.atan2(player.dodgeDir.x, player.dodgeDir.z) : yaw;
+  const faceYaw = player.dodgeT > 0 && !player.dodgeSide ? Math.atan2(player.dodgeDir.x, player.dodgeDir.z) : yaw; /* esquiva lateral (js/magias.js) mantém o rosto para a frente */
   if (player.spinT > 0) H.root.rotation.y += dt * 15; else { let dy = faceYaw - H.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); H.root.rotation.y += dy * (1 - Math.exp(-dt * (player.dodgeT > 0 ? 30 : 20))); }
   H.root.position.copy(player.pos);
   // animation layers
@@ -37,8 +37,9 @@ function updPlayer(dt) {
   if (H.spineBase) H.spine.quaternion.copy(H.spineBase);
   H.mixer.update(dt);
   if (H.spine) { H.spineBase = H.spine.quaternion.clone(); if (!player.dead) H.spine.rotateX(-pitch * .5); }
-  const hp = handLPos(); H.orb.position.copy(hp); H.orb.scale.setScalar(.6 + Math.sin(time * 8) * .1);
-  if (Math.random() < .4) add.emit(hp.x, hp.y, hp.z, rand(-.2, .2), rand(.2, .6), rand(-.2, .2), H.orbCol, .18, .4, { a: .7, tile: 1 });
+  /* orbe da mão esquerda: só aparece logo depois de lançar um elemento (js/armas.js marca H.castT) */
+  const hp = handLPos(), ok = time < (H.castT || 0); H.orb.visible = ok; H.orb.position.copy(hp); H.orb.scale.setScalar((.6 + Math.sin(time * 8) * .1) * (ok ? Math.min(1, (H.castT - time) * 1.5) : 0));
+  if (ok && Math.random() < .25) add.emit(hp.x, hp.y, hp.z, rand(-.2, .2), rand(.2, .6), rand(-.2, .2), H.orbCol, .14, .35, { a: .6, tile: 1 });
   H.root.visible = !(player.inv > 0 && player.dodgeT <= 0 && Math.floor(time * 30) % 2 === 0);
 }
 function die() {

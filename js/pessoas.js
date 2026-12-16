@@ -6,6 +6,7 @@
 /* ---------- material das roupas ---------- */
 const CLOTH_GLSL = `
 uniform vec3 cShirt, cVest, cCoat, cPants, cBoots, cGlove, cBelt, cArmor, cTint, cSkinT;
+uniform float bare;
 uniform vec4 pY, pX, fl, fl2, pH;
 uniform vec3 cEye;
 varying vec3 vBind;
@@ -48,7 +49,7 @@ function clothFrag() {
   float frontOpen = step(0., p.z) * step(ax, .035 + max(0., p.y - pY.x - .1) * .2);
   float torn = fl2.y > .5 ? step(.66, pFbm(p * 13. + 1.7)) : 0.;
   // camisa
-  float shirt = max(torso, sleeve) * (1. - torn);
+  float shirt = max(torso, sleeve) * (1. - torn) * (1. - bare); /* bare: peito nu (orcs, demônios, ciclope) */
   if (fl2.z > .5) shirt *= 1. - step(0., p.z) * step(ax, .02 + max(0., p.y - pY.y + .17) * .5);
   if (fl2.y > .5) shirt *= 1. - step(0., p.z) * step(ax, .06 + (p.y - pY.x) * .25);
   if (shirt > .5) { c = cShirt; kind = 1.; }
@@ -85,7 +86,7 @@ function clothMat(src, look, B) {
   const u = {
     cShirt: { value: C(look.shirt || '#b9ab92') }, cVest: { value: C(look.vest || '#4a3426') }, cCoat: { value: C(look.coat || '#2e2620') },
     cPants: { value: C(look.pants || '#4a4038') }, cBoots: { value: C(look.boots || '#3a2618') }, cGlove: { value: C(look.glove || '#3b2a1e') },
-    cBelt: { value: C(look.belt || '#2a1a10') }, cArmor: { value: C(look.armor || '#9aa0a8') }, cTint: { value: new THREE.Color(1, 1, 1) }, cSkinT: { value: C(look.skinT || '#ffffff') },
+    cBelt: { value: C(look.belt || '#2a1a10') }, cArmor: { value: C(look.armor || '#9aa0a8') }, cTint: { value: new THREE.Color(1, 1, 1) }, cSkinT: { value: C(look.skinT || '#ffffff') }, bare: { value: look.bare ? 1 : 0 },
     pY: { value: new THREE.Vector4(B.beltY, B.neckY, B.bootY, B.kneeY) }, pX: { value: new THREE.Vector4(B.shX, B.elX, B.wrX, B.armY) },
     fl: { value: new THREE.Vector4(look.sleeves ?? 2, look.vest ? 1 : 0, look.coat ? 1 : 0, look.armor ? 1 : 0) },
     fl2: { value: new THREE.Vector4(look.glove ? 1 : 0, look.undead ? 1 : 0, look.open ? 1 : 0, look.dust ?? .7) },
@@ -176,7 +177,10 @@ function makeWeapon(kind, o = {}) {
     mkW(new THREE.BoxGeometry(.1, .03, .045), dark, g, out * .03, 0, .06);
     mkW(new THREE.CylinderGeometry(.024, .024, .05, 12), steel, g, out * .035, 0, .07, 0, 0, Math.PI / 2);
     mkW(new THREE.CylinderGeometry(.011, .012, .17, 10), steel, g, out * .14, 0, .075, 0, 0, Math.PI / 2);
-    if (o.rune) { const r = mkW(new THREE.BoxGeometry(.16, .006, .006), wGlow(o.rune), g, out * .12, .013, .075); r.castShadow = false; const tip = glowSprite(new THREE.Color(o.rune).toArray().map(v => v * 2), .18); tip.position.set(out * .23, 0, .075); g.add(tip); }
+    /* runa gravada no cano, discreta; sem bola de luz na ponta (arma de verdade) */
+    if (o.rune) { const r = mkW(new THREE.BoxGeometry(.12, .005, .005), wGlow(o.rune, .45), g, out * .12, .013, .075); r.castShadow = false; }
+    mkW(new THREE.BoxGeometry(.012, .02, .01), dark, g, out * .215, .02, .075); /* massa de mira */
+    mkW(new THREE.TorusGeometry(.022, .004, 5, 12, Math.PI), dark, g, out * .02, -.022, .075, 0, 0, Math.PI); /* guarda-mato */
   } else if (kind === 'sword' || kind === 'machete' || kind === 'knife') {
     const L = kind === 'sword' ? .82 : kind === 'machete' ? .55 : .24, w = kind === 'knife' ? .022 : kind === 'machete' ? .05 : .04;
     mkW(new THREE.CylinderGeometry(.016, .018, .12, 8), leather, g, 0, 0, 0, Math.PI / 2);
@@ -192,7 +196,7 @@ function makeWeapon(kind, o = {}) {
   } else if (kind === 'staff') {
     mkW(new THREE.CylinderGeometry(.018, .022, 1.7, 8), wood, g, 0, 0, .25, Math.PI / 2);
     const cr = mkW(new THREE.OctahedronGeometry(.07), wGlow(o.rune || '#7fd6ff', 1), g, 0, 0, 1.15); cr.scale.set(.8, .8, 1.4); cr.castShadow = false;
-    const gl = glowSprite(new THREE.Color(o.rune || '#7fd6ff').toArray().map(v => v * 2.2), .8); gl.position.set(0, 0, 1.15); g.add(gl);
+    const gl = glowSprite(new THREE.Color(o.rune || '#7fd6ff').toArray().map(v => v * 1.6), .32); gl.position.set(0, 0, 1.15); g.add(gl); /* brilho contido: o cristal é que acende */
     for (let i = 0; i < 3; i++) mkW(new THREE.TorusGeometry(.03, .006, 5, 12), dark, g, 0, 0, 1.0 + i * .035);
   } else if (kind === 'shield') {
     const d = mkW(new THREE.CylinderGeometry(.3, .3, .035, 32), wood, g, 0, 0, 0); d.material = gear('#5a3a22', { rough: .75, grain: 1, scale: 25 });

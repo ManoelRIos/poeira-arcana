@@ -281,7 +281,7 @@ function exLocal(dt) {
   /* rastro: uma onda de brilho corre pelas pegadas enquanto a missão pede para segui-lo */
   if (EX.o) { const St = EX.o.steps, on = Q.s === 1 || Q.s === 0; St.visible = on || Q.s === 2;
     if (St.visible) { const n = EX.o.nSteps, head = (time * 9) % (n + 30); for (let i = 0; i < n; i++) { const w = Math.max(0, 1 - Math.abs(i - head) / 7), b = (Q.s === 2 ? .15 : .6) + 1.8 * w; St.setColorAt(i, _tc.setRGB(1.9 * b, 1.25 * b, .45 * b)); } St.instanceColor.needsUpdate = true;
-      if (on && Math.random() < dt * 3) { const k = Math.floor(rand(0, XTRAIL.length - 1)), a = XTRAIL[k], b = XTRAIL[k + 1], t = Math.random(); add.emit(a[0] + (b[0] - a[0]) * t, .25, a[1] + (b[1] - a[1]) * t, 0, rand(.4, .9), 0, [1.6, 1.1, .4], .22, 1.1, { a: .7, tile: 1 }); } } }
+      /* sem faíscas flutuando na trilha: só as pegadas brilham */ } }
   /* NPCs */
   if (D) {
     const dd = Math.hypot(me.x - D.root.position.x, me.z - D.root.position.z);
@@ -295,7 +295,6 @@ function exLocal(dt) {
     if (sh.a === 0) npcPlay(S, 'Idle_Loop'); else if (sh.a === 2) npcPlay(S, 'Jog_Fwd_Loop'); else if (sh.a === 3 && S.ani !== 3) { S.ani = 3; npcPlay(S, 'Celebration', { once: true }); setTimeout(() => npcPlay(S, 'Idle_Loop'), 3200); } else if (sh.a === 1) npcPlay(S, 'Idle_Loop');
     if (sh.a === 2 && Math.random() < dt * 8) puffDust(new V3(P.x, 0, P.z), .7);
     S.mixer.update(dt); if (sh.a === 0) tiedPose(S.root); exGlyph(S, Q.s === 3 ? '!' : ''); if (EX.o) EX.o.ropes.visible = sh.a === 0;
-    if (Q.s === 3 && Math.hypot(me.x - P.x, me.z - P.z) < 3.6 && Math.random() < dt * 10) add.emit(P.x + rand(-.5, .5), rand(.3, 1), P.z + rand(-.5, .5), 0, rand(.4, 1), 0, [1.6, 1.2, .5], .2, .7, { a: .8, tile: 1 });
   }
   /* névoa de guerra: revela 24 m em volta de cada jogador */
   EX.lT -= dt; if (EX.lT <= 0) { EX.lT = .25; const ps = [player.pos, ...remotes.filter(r => r.seen).map(r => r.pos)];

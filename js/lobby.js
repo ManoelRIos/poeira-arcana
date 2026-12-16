@@ -276,14 +276,14 @@ function hsClose(silent) { if (LOB.view !== 'hero') return; LOB.view = 'lobby'; 
 lq('#hs-back').addEventListener('click', () => hsClose());
 addEventListener('keydown', e => { if (state === 'menu' && e.key === 'Escape') { if (LOB.view === 'hero') hsClose(); else if (!$('menu').classList.contains('hide')) lobOpts(false); } });
 function hsRender() {
-  const h = heroKey, D = HEROES[h], L = heroLvl(h), x = heroXP[h] || 0, nx = L < 10 ? LVL_XP(L + 1) : x, pct = L < 10 ? (x - LVL_XP(L)) / (nx - LVL_XP(L)) * 100 : 100, st = HERO_ST[h], k = kitOf(h);
+  const h = heroKey, D = HEROES[h], L = heroLvl(h), x = heroXP[h] || 0, nx = L < HERO_MAX ? LVL_XP(L + 1) : x, pct = L < HERO_MAX ? (x - LVL_XP(L)) / (nx - LVL_XP(L)) * 100 : 100, st = HERO_ST[h], k = kitOf(h);
   lq('#hs-cards').innerHTML = Object.entries(HEROES).map(([key, H0]) => `<button class="hs-card${key === h ? ' on' : ''}" data-k="${key}" style="--c:${H0.col}"><img src="img/ui/c-${key}.jpg" alt=""><b>${H0.n}</b><i>${HERO_IC[key]}</i><em>Nv ${heroLvl(key)}</em><span class="hl" id="hl2-${key}"></span></button>`).join('');
   lq('#hs-cards').querySelectorAll('.hs-card').forEach(b => b.addEventListener('click', () => { if (b.dataset.k === heroKey) return; ui('select'); LOB.rot = 0; selectHero(b.dataset.k).then(() => hsRender()); hsRender(); }));
   const ab = [...EXP[h].map((P, i) => ({ n: P.n, d: P.d, ic: P.ic, k: EX_KEYS[i].toUpperCase(), lock: L < (P.lv || 1) ? 'Nível ' + P.lv : '' })),
     { n: D.skill.n, d: D.skill.d, ic: '<svg viewBox="0 0 32 32"><path d="M16 3l3 9h9l-7 6 3 10-8-6-8 6 3-10-7-6h9z" fill="currentColor"/></svg>', k: 'Z' },
     { n: HULT[h].n, d: HULT[h].d, ic: '<svg viewBox="0 0 32 32"><path d="M16 2l3.5 8.5L28 12l-6.5 6 2 9L16 22.5 8.5 27l2-9L4 12l8.5-1.5z" fill="currentColor"/></svg>', k: 'X', lock: L < 3 ? 'Nível 3' : '' }];
   lq('#hs-parch').innerHTML = `<h3>${D.n}</h3><p class="hs-sub">${HERO_SUB[h]}</p><div class="hs-orn"></div><p class="hs-d">${D.d}</p>
-<div class="hs-xp"><span>Nível ${L}</span><i><u style="width:${pct.toFixed(0)}%"></u></i><small>${L < 10 ? x + ' / ' + nx + ' XP' : 'máximo'}</small></div>
+<div class="hs-xp"><span>Nível ${L}</span><i><u style="width:${pct.toFixed(0)}%"></u></i><small>${L < HERO_MAX ? x + ' / ' + nx + ' XP' : 'máximo'}</small></div>
 <ul class="hs-st"><li><svg viewBox="0 0 20 20"><path d="M10 17 3 10c-2-2-2-5 0-7 2-1.6 4-1 7 2 3-3 5-3.6 7-2 2 2 2 5 0 7z" fill="currentColor"/></svg>Vida<i><u style="width:${st[0]}%;--b:#c0281e"></u></i><b>${D.hp}</b></li>
 <li><svg viewBox="0 0 20 20"><path d="M3 17 15 5M5 5l12 12M13 3h4v4M3 13v4h4" stroke="currentColor" stroke-width="2" fill="none"/></svg>Dano<i><u style="width:${st[1]}%;--b:#c8a028"></u></i></li>
 <li><svg viewBox="0 0 20 20"><path d="M4 16c6-1 10-6 12-13-5 2-9 6-10 10M6 13l-2 4" stroke="currentColor" stroke-width="2" fill="none"/></svg>Agilidade<i><u style="width:${st[2]}%;--b:#3c9a2e"></u></i></li></ul>

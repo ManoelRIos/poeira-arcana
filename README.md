@@ -49,6 +49,11 @@ python3 -m http.server 8080
 | `js/hud7.js` | HUD da arte aprovada: retrato com orbes, barras de vida e mana, barra de feitiços, bússola com marcadores |
 | `js/lobby.js` | Lobby na varanda (os amigos aparecem antes de começar) e a tela Herói & Grimório |
 | `js/explora.js` | Exploração da Fronteira: acampamentos, patrulhas, missão do xerife, Cavalo Fantasma, mapa grande e névoa |
+| `js/armas.js` | Armas de verdade: traçante e clarão no cano do revólver, faca girando, flechas, faíscas, sangue/osso/pó no impacto, faca e flecha cravadas no chão |
+| `js/monstros.js` | Bestiário de fantasia: Goblin, Orc, Elfa Arqueira Sombria, Cultista Demoníaco, Demônio alado, Minotauro (investida), Medusa (olhar petrificante) e Ciclope (chefe) |
+| `js/mmo.js`, `css/mmo.css` | Sistemas de MMORPG: placas de nome com nível, alvo (Tab) com retrato 3D e barra de conjuração, nível até 60 com XP por abate, saque por raridade, bolsa e equipamento (I), chat com abas (Enter), grupo, zonas com faixa de nível |
+| `js/ambiente.js` | Ambientação: sem partículas brancas flutuando, aves planando, luzes contidas, cenário e tom de luz próprios de cada zona |
+| `js/magias.js` | Magias e movimentos: círculo rúnico e barra de conjuração, Seta Sombria e Olhar Petrificante inimigos, esquiva lateral, corrida, inclinação nas curvas, reações a golpes |
 | `js/acess.js` | Controle de videogame e modo daltônico |
 | `server/placar.mjs` | Servidor de exemplo para o placar online (Node, sem dependências) |
 | `js/gfx.js`, `js/fx.js`, `js/world.js` | Materiais PBR realistas, céu, partículas e efeitos, cenários |
@@ -63,6 +68,7 @@ WASD move, Espaço pula, Shift esquiva, clique ataca, botão direito usa a habil
 - **1 a 4**: os 4 feitiços equipados no Grimório (gastam mana; a mana volta sozinha).
 - **Fronteira**: H chama ou dispensa o Cavalo Fantasma, M abre o mapa, T conversa com quem tem missão.
 - **Online**: G marca um ponto para todos; 5, 6 e 7 mandam mensagens rápidas.
+- **MMORPG**: Tab escolhe o alvo (a mira gruda de leve nele), I abre a bolsa e o equipamento (clique equipa, botão direito vende), Enter abre o chat do grupo. Correr reto por um instante vira corrida; Shift para os lados faz um passo lateral, para a frente um rolamento.
 - **Controle de videogame**: analógicos andam e giram a câmera, RT ataca, LT botão direito, A pula, B esquiva, X habilidade, Y supergolpe, LB/RB poderes exclusivos, direcional os elementos, Start pausa, Select marca ponto.
 
 No celular (na horizontal): arraste no lado esquerdo para andar, no lado direito para girar a câmera, e toque nos botões e nos ícones de poder. A mira assistida escolhe o inimigo mais perto do centro. Para testar os controles de toque no computador, abra com `?toque` na URL.
@@ -102,6 +108,15 @@ São 14 feitiços. Cada herói equipa 4 na tela **Herói & Grimório** (botão G
 | Portal de Poeira | 8 s | 20 | Teleporta o herói para onde mira e empurra quem está na saída |
 
 Padrões: Mago com Laço, Dinamite, Muro e Duelo; Bárbaro com Dinamite, Tornado, Meteoro e Totem; Ladina com Laço, Dinamite, Tornado e Muro; Cavaleiro com Muro, Laço, Totem e Relâmpago.
+
+## Estilo MMORPG
+
+O jogo virou um RPG de ação cooperativo com sistemas de MMORPG. Não existe servidor massivo: a partida online continua sendo de até 4 amigos ligados direto (P2P), e o personagem (nível, ouro, bolsa e equipamento) fica salvo no navegador, por herói.
+
+- **Nível e XP**: cada abate dá XP conforme o nível do monstro; o herói sobe até o nível 60, com faixa dourada, cura e aviso no chat do grupo.
+- **Saque**: os monstros derrubam sacolas e baús com itens em cinco raridades (Comum, Incomum, Raro, Épico, Lendário), cada uma com feixe de luz da sua cor. Os itens dão dano, vida, crítico e recarga; o bônus de dano vale para os ataques do próprio jogador.
+- **Zonas da Fronteira**: Vila de Poeira Arcana (santuário), Ermos da Fronteira (2–5), Fortaleza Orc (4–7), Cripta dos Esquecidos (5–8), Minas de Garra Rubra (6–9), Bosque Élfico Sombrio (6–9), Fenda Demoníaca (8–11) e Covil do Xerife Ossudo (10). Cada zona tem monstros, cenário e tom de luz próprios: agulhas de obsidiana e fendas de lava na Fenda, árvores de copa violeta, arcos rúnicos e poço lunar no Bosque, paliçada, estandartes e crânios na Fortaleza e nas Minas, obeliscos na Cripta.
+- **Bestiário**: Goblin Saqueador, Orc Guerreiro, Elfa Arqueira Sombria, Cultista Demoníaco, Demônio alado, Minotauro, Medusa, Esqueleto e o Ciclope como chefe, além das criaturas do faroeste.
 
 ## Jogar com amigos (online)
 

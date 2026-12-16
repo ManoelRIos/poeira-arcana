@@ -90,5 +90,5 @@ function updLights(dt) {
 function updWeather(dt) {
   rainFx(dt);
   if (weather === 'sand' && Math.random() < dt * 40) { const c = player.pos; smoke.emit(c.x + rand(-20, 20), rand(.3, 5), c.z + rand(-20, 20), rand(6, 10), rand(-.2, .3), rand(1, 3), [1, .78, .5], rand(.6, 1.4), rand(1.5, 2.5), { dr: 0, a: .35, tile: 2, grow: 1.6 }); }
-  if (weather === 'blood' && Math.random() < dt * 6) { const c = player.pos; add.emit(c.x + rand(-18, 18), rand(.3, 3), c.z + rand(-18, 18), 0, rand(.2, .5), 0, [2.4, .3, .3], .15, rand(2, 3), { dr: 0, a: .7, tile: 1 }); }
+  /* lua de sangue: só a luz avermelhada, sem pontinhos flutuando */
 }
