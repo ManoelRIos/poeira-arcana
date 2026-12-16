@@ -5,9 +5,8 @@ function weapon(k) { const w = assets[k].clone(); return w; }
 function makeEnemy(type) {
   if (type === 'golem') return makeGolem(); if (TYPES[type].proc) return makeCreature(type);
   const T = TYPES[type], A = assets[T.file], root = SkeletonUtils.clone(A.root); root.scale.setScalar(T.scale);
-  const mats = []; root.traverse(o => { if (o.isMesh && !o.userData.ol) { o.material = charMat(o.material); mats.push(o.material); } }); if (window.enableCulling) enableCulling(root);
-  const hs = root.getObjectByName('handslotr'), hl = root.getObjectByName('handslotl');
-  if (T.weapon && hs) hs.add(weapon(T.weapon)); if (T.shield && hl) hl.add(weapon('shield'));
+  const mats = []; root.traverse(o => { if (o.isMesh && !o.userData.ol && !o.userData.keep) { o.material = charMat(o.material); mats.push(o.material); } }); if (window.enableCulling) enableCulling(root);
+  /* as armas já vêm presas às mãos do personagem realista (js/pessoas.js) */
   const mixer = new THREE.AnimationMixer(root), acts = {}; for (const c of A.clips) acts[c.name] = mixer.clipAction(c);
   const wm = 1 + wave * .12, hp = Math.round(T.hp * (T.boss ? 1 + wave * .05 : wm));
   const e = { type, T, root, mixer, acts, cur: null, mats, hp, maxHp: hp, s: T.scale, burn: 0, charged: 0, chill: 0, frozen: 0, stun: 0, oil: 0, root2: 0, kv: new V3(), atk: rand(.5, 1.2), shootT: rand(1.5, 3), st: 'spawn', stT: 0, flash: 0, dotAcc: 0, dead: false, dying: 0, ice: null, ward: null, wardRing: null, strafe: Math.random() < .5 ? 1 : -1, hitT: 0 };

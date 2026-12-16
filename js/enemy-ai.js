@@ -40,7 +40,7 @@ function updEnemies(dt) {
         face(); e.stT -= dt; if (e.T.ranged === 'bolt' && Math.random() < .5) beam(chest(e), player.pos.clone().setY(1.1), [1.6, .2, .1], 1.2, .03);
         if (!e.didHit && e.stT < .25) { e.didHit = true; enemyShoot(e); }
         if (e.stT <= 0) { e.st = 'chase'; e.shootT = rand(2.2, 3.4); }
-      } else if (e.T.boss) (e.type === 'witch' ? witchAI : e.type === 'golem' ? golemAI : e.type === 'final' ? finalAI : bossAI)(e, dt, dist, dx, dz, face, slow);
+      } else if (e.T.boss) (e.T.bossAI || (e.type === 'witch' ? witchAI : e.type === 'golem' ? golemAI : e.type === 'final' ? finalAI : bossAI))(e, dt, dist, dx, dz, face, slow);
       else if (e.T.ai && CAI[e.T.ai]) CAI[e.T.ai](e, dt, dist, dx, dz, face, slow, tg, tp);
       else {
         const stuck = e.root2 > 0, sp = e.T.speed * (e.spMul || 1) * slow * (e.burn > 0 ? 1.12 : 1) * (stuck ? 0 : 1); let moving = false;

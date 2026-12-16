@@ -37,7 +37,7 @@ function step(now) {
   updFx(dt); if (dt > 0) ambient(dt); world.update(time, dt);
   setScale(innerHeight * DPR / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
   lightsPool.forEach(l => l.intensity *= Math.exp(-dt * 9)); hurt *= Math.exp(-dt * 3); wflash *= Math.exp(-raw * 12);
-  post.uniforms.hurt.value = hurt; post.uniforms.wflash.value = wflash;
+  post.uniforms.hurt.value = hurt; post.uniforms.wflash.value = wflash; post.uniforms.tm.value = (post.uniforms.tm.value + raw * 7.3) % 100;
   sun.position.copy(player.pos).addScaledVector(lightDir, 70); sun.target.position.copy(player.pos); world.setSkyPos(camera.position);
   updMusic(); updNums(raw); if (!document.hidden) composer.render();
   if (opts.fps) { fpsN++; fpsT += raw; if (fpsT >= .5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; } }
@@ -45,8 +45,11 @@ function step(now) {
 requestAnimationFrame(frame);
 
 loadAll().then(g => {
-  assets = { heroes: {} }; for (const k of ['minion', 'warrior', 'rogue', 'mage']) assets[k] = prepChar(g[k]); assets.heroes[heroKey] = prepChar(g.hero);
-  for (const k of ['axe', 'blade', 'crossbow', 'staff', 'shield']) assets[k] = prepProp(g[k]);
+  REAL.bodies.m = prepBody(g.body_m); REAL.bodies.f = prepBody(g.body_f); prepClips(g.anim_a, g.anim_b); prepWS(g);
+  assets = { heroes: {} };
+  for (const [k, look] of Object.entries({ minion: 'minion', warrior: 'warrior', rogue: 'rogue_e', mage: 'mage_e', witch: 'witch', boss: 'boss', final: 'final' })) assets[k] = { root: buildPerson(look), clips: aliasClips(ENEMY_ANIM, ENEMY_ANIM_X[k]) };
+  assets.heroes[heroKey] = { root: buildPerson(heroKey), clips: aliasClips(HERO_ANIM, HERO_ANIM_X[heroKey]) };
+  for (const [k, w] of Object.entries({ axe: 'axe', blade: 'machete', crossbow: 'revolver', staff: 'staff', shield: 'shield' })) assets[k] = makeWeapon(w);
   setupHero(heroKey); state = 'menu'; renderMeta(); renderOpts(); applyOpts(); renderDaily(); renderBoard();
   if (location.hash === '#dbg') window.__p = { selectHero, setWorld, altAction, get blocking() { return blocking; }, placeProps, props, fillUlt: () => ult = 100, ultimate, openPick, choose, S: () => S, spawnEnemy, player, enemies, zones, cast, set yaw(v) { yaw = v; }, set pitch(v) { pitch = v; }, freezeE, applyEl, get state() { return state; } }; hide('loading'); $('play').disabled = false;
 }).catch(err => { $('loadt').textContent = 'Não consegui carregar os personagens. Recarregue a página.'; console.error(err); $('loadt').textContent += ' (' + (err && err.message || err) + ')'; });

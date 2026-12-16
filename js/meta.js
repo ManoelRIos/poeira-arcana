@@ -41,7 +41,7 @@ function applyQuality() {
   sun.castShadow = q === 'baixa' ? false : q === 'auto' ? !autoQ.noShadow : true; renderer.shadowMap.type = q === 'alta' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   { const smp = q === 'alta' ? 4 : q === 'baixa' ? 0 : 2; if (composer.renderTarget1.samples !== smp) { composer.renderTarget1.samples = composer.renderTarget2.samples = smp; composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); } }
   lightsPool.forEach(l => l.visible = q !== 'baixa'); const ms = q === 'alta' ? 2048 : 1024; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-  bloom.enabled = q !== 'baixa'; setDensity(q === 'alta' ? 1 : q === 'media' ? .7 : q === 'auto' ? .8 : .45); resize();
+  bloom.enabled = q !== 'baixa'; gtao.enabled = q === 'alta'; setDensity(q === 'alta' ? 1 : q === 'media' ? .7 : q === 'auto' ? .8 : .45); resize();
 }
 function applyOpts() { applyVolumes(); applyQuality(); $('fps').classList.toggle('hide', !opts.fps); }
 function renderOpts() {

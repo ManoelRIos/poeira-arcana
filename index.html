@@ -6,7 +6,7 @@
 <title>Poeira Arcana</title>
 <meta name="claude:search" content="Protótipo jogável de ação em terceira pessoa no navegador: um mago enfrenta ondas de esqueletos e um chefe num deserto ao pôr do sol, combinando cinco poderes (brasa, trovão, piche, geada e vendaval) para descobrir onze sinergias. Visual cartoon vibrante com personagens 3D animados, contorno, bloom e efeitos de magia. Lembra Far Far West e Magicka.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#fff6ea;--dim:#e9c9d6;--line:#2b1424;--panel:#4a2346;--panel2:#3a1a3a;--fire:#ff9a3d;--volt:#6fe3ff;--tar:#c48cff;--ice:#a8e6ff;--wind:#9dffc8;--gold:#ffd27a;--arc:#d6b4ff;--blood:#ff4d6d}
 *{box-sizing:border-box;min-width:0}
@@ -72,12 +72,12 @@ body.menu #hud{display:none}
   <div id="top">
     <div id="hpw">
       <svg id="heart" viewBox="0 0 32 32"><path d="M16 29 4 17C0 13 1 6 7 5c4-.6 6.5 1.8 9 5 2.5-3.2 5-5.6 9-5 6 1 7 8 3 12z" fill="#ff4d6d" stroke="#2b1424" stroke-width="2.5"/><path d="M8 9c-2 1-2.5 3-2 5" stroke="#ffc2cc" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
-      <div id="hpcol"><small class="stroke"><span>Vida</span><span id="hpt">100</span></small><div id="hpb"><div id="hpf"></div></div></div>
+      <div id="hpcol"><small class="stroke"><span>Vida</span><span id="hpt">100</span></small><div id="hpb"><div id="hpf"></div></div><div id="ultb" title="Carga do supergolpe"><i id="ultf"></i></div></div>
     </div>
     <div id="stats" class="stroke"><span id="wavel">Onda</span> <b id="wavet">0</b>Pontos <span id="score">0</span> · Combos <span id="combos">0</span><br>Almas <span id="souls">0</span><span id="dailytag" class="hide"><br><b style="font-size:16px;color:#c9a6ff">Desafio do dia</b></span></div>
   </div>
   <div id="team"></div>
-  <canvas id="mmap" width="168" height="168"></canvas><div id="objs"></div>
+  <canvas id="mmap" width="168" height="168"></canvas><div id="mring"><b>N</b><b>L</b><b>S</b><b>O</b></div><div id="objs"></div>
   <div id="bossbar" class="hide"><span class="stroke" id="bossn">Xerife Ossudo</span><div id="bossb"><div id="bossf"></div></div></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div>
   <div id="combo" class="stroke"></div>
@@ -303,5 +303,6 @@ body.front #feed{top:300px}body.front #team{top:248px}
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="js/boot.js"></script>
+<link rel="stylesheet" href="css/realista.css">
 </body>
 </html>
