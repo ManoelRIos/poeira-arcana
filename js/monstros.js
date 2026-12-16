@@ -16,7 +16,7 @@ Object.assign(LOOKS, {
   demonio: { body: 'm', skinT: '#b4402e', bare: 1, pants: '#1e0e0c', boots: '#120a08', belt: '#2a1410', dust: .2, fx: { horns: 'ram', eyes: '#ffcf40', wings: '#4a1410', tail: 1, claws: 1, loin: '#2a0c0a', bulk: [1.1, 1, 1.08] } },
   minotauro: { body: 'm', skinT: '#8a6a52', bare: 1, armor: null, pants: '#3a2414', boots: '#2a1a10', belt: '#3a2416', pauldron: '#5a524a', weapon: 'greataxe', dust: .6, fx: { bull: '#4a3020', loin: '#5a3a1e', bulk: [1.3, 1, 1.22] } },
   medusa: { body: 'f', skinT: '#9cc49a', shirt: '#24402e', sleeves: 1, coat: '#1a3020', tails: '#1a3020', pants: '#1a2a1e', boots: '#121a12', armor: '#b08a3a', weapon: 'staff', rune: '#7dff8a', dust: .2, fx: { snakes: '#4f7a3a', eyes: '#c8ff5a', circlet: '#c9a04a' } },
-  ciclope: { body: 'm', skinT: '#8c9ec4', bare: 1, pants: '#4a3a2a', boots: '#2e2218', belt: '#3a2a1a', weapon: 'club', dust: .8, fx: { cyclops: 1, loin: '#5a4630', bulk: [1.32, 1, 1.25], tusks: 1 } }
+  ciclope: { body: 'm', skinT: '#5a7cc8', bare: 1, pants: '#4a3a2a', boots: '#2e2218', belt: '#3a2a1a', weapon: 'club', dust: .8, fx: { cyclops: 1, loin: '#5a4630', bulk: [1.32, 1, 1.25], tusks: 1 } }
 });
 
 /* tom de pele aproximado da textura do corpo, tingido pelo skinT (para orelhas, chifres, cauda) */
