@@ -38,9 +38,9 @@ function toMenu() {
 function applyVolumes() { if (sfxBus) sfxBus.gain.value = opts.sfx; if (musicBus) musicBus.gain.value = opts.music; }
 function applyQuality() {
   const q = opts.quality, maxD = Math.min(window.devicePixelRatio || 1, 1.25); DPR = q === 'alta' ? maxD : q === 'media' ? 1 : q === 'baixa' ? .75 : Math.min(autoQ.dpr || maxD, maxD); renderer.setPixelRatio(DPR);
-  sun.castShadow = q === 'baixa' ? false : q === 'auto' ? !autoQ.noShadow : true; renderer.shadowMap.type = q === 'alta' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  sun.castShadow = q !== 'baixa'; /* na Automática as sombras nunca desligam no meio da partida (isso recompilaria todos os shaders): ficam mais leves */ renderer.shadowMap.type = q === 'alta' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   { const smp = q === 'alta' ? 4 : q === 'baixa' ? 0 : 2; if (composer.renderTarget1.samples !== smp) { composer.renderTarget1.samples = composer.renderTarget2.samples = smp; composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); } }
-  lightsPool.forEach(l => l.visible = q !== 'baixa'); const ms = q === 'alta' ? 2048 : 1024; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  lightsPool.forEach(l => l.visible = q !== 'baixa'); const ms = q === 'alta' ? 2048 : q === 'auto' && autoQ.noShadow ? 512 : 1024; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   bloom.enabled = q !== 'baixa'; gtao.enabled = q === 'alta'; setDensity(q === 'alta' ? 1 : q === 'media' ? .7 : q === 'auto' ? .8 : .45); resize();
 }
 function applyOpts() { applyVolumes(); applyQuality(); $('fps').classList.toggle('hide', !opts.fps); }

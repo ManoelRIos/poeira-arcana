@@ -141,14 +141,14 @@ function mmoPlates() {
     _np.project(camera); if (_np.z > 1 || _np.x < -1.1 || _np.x > 1.1 || _np.y < -1.1 || _np.y > 1.1) continue;
     const el = npGet(n++), k = clamp(1.25 - d / 40, .55, 1.15);
     el.style.transform = `translate(${(_np.x * .5 + .5) * W}px,${(-_np.y * .5 + .5) * Hh}px) translate(-50%,-100%) scale(${k.toFixed(2)})`;
-    if (isP) { el.className = 'np pl'; el._n.textContent = e.name; el._l.textContent = ''; el._h.style.width = (e.hp / (e.maxHp || 100) * 100).toFixed(0) + '%'; el.style.display = ''; continue; }
+    if (isP) { if (el.className !== 'np pl') el.className = 'np pl'; if (el._nm !== e.name) { el._nm = e.name; el._n.textContent = e.name; el._lt = ''; el._l.textContent = ''; } const pw = (e.hp / (e.maxHp || 100) * 100).toFixed(0) + '%'; if (el._w !== pw) { el._w = pw; el._h.style.width = pw; } if (el._d !== 1) { el._d = 1; el.style.display = ''; } continue; }
     const cls = 'np' + (e === MMO.tgt ? ' tg' : '') + (e.elite ? ' el' : '') + (e.T.boss ? ' bs' : '') + (e.st === 'spawn' ? ' sp' : '');
     if (el.className !== cls) el.className = cls;
     const nm = e.T.name || e.type; if (el._nm !== nm) { el._nm = nm; el._n.textContent = nm; }
     const lt = e.T.boss ? '☠' : String(e.lv || 1); if (el._lt !== lt) { el._lt = lt; el._l.textContent = lt; el._l.style.color = e.T.boss ? '#ff3a2a' : lvCol(e.lv || 1); }
-    el._h.style.width = clamp(e.hp / e.maxHp * 100, 0, 100).toFixed(1) + '%'; el.style.display = '';
+    { const hw = clamp(e.hp / e.maxHp * 100, 0, 100).toFixed(1) + '%'; if (el._w !== hw) { el._w = hw; el._h.style.width = hw; } } if (el._d !== 1) { el._d = 1; el.style.display = ''; }
   }
-  for (let i = n; i < MMO.np.length; i++) MMO.np[i].style.display = 'none';
+  for (let i = n; i < MMO.np.length; i++) { const d = MMO.np[i]; if (d._d !== 0) { d._d = 0; d.style.display = 'none'; } }
 }
 
 /* ---------- alvo ---------- */
@@ -168,18 +168,22 @@ const RING = (() => {
   scene.add(r); return r;
 })();
 const CASTN = e => e.st === 'shoot' ? (e.T.arrow ? 'Flecha Sombria' : e.T.petrify ? 'Olhar Petrificante' : e.T.ranged === 'orb' ? 'Orbe Profano' : e.T.ranged === 'dyn' ? 'Dinamite' : 'Disparo') : e.st === 'prep' ? 'Investida' : e.st === 'cast' ? 'Invocação Sombria' : e.st === 'taunt' ? 'Grito de Guerra' : e.st === 'spin' ? 'Redemoinho' : e.st === 'slam' ? 'Golpe Sísmico' : '';
+function tfQ() { return TF._q || (TF._q = { nm: TF.querySelector('.tf-n span'), em: TF.querySelector('.tf-n em'), lv: TF.querySelector('.tf-lv'), hp: TF.querySelector('.tf-hp i'), hu: TF.querySelector('.tf-hp u'), cb: TF.querySelector('.tf-cast'), ci: TF.querySelector('.tf-cast i'), cu: TF.querySelector('.tf-cast u'), v: {} }); }
+function tfSet(Q, k, el, prop, val) { if (Q.v[k] === val || !el) return; Q.v[k] = val; if (prop === 't') el.textContent = val; else el.style[prop] = val; }
 function mmoTF() {
   const e = MMO.tgt; if (e && (e.dead || Math.hypot(e.root.position.x - player.pos.x, e.root.position.z - player.pos.z) > 50)) mmoSetTgt(null);
-  const t = MMO.tgt; TF.classList.toggle('on', !!t); RING.visible = !!t;
+  const t = MMO.tgt, Q = tfQ(); if (Q.v.on !== !!t) { Q.v.on = !!t; TF.classList.toggle('on', !!t); } RING.visible = !!t;
   if (!t) return;
-  const nm = TF.querySelector('.tf-n span'); nm.textContent = t.T.name || t.type; nm.style.color = t.T.boss ? '#ff6a4a' : t.elite ? '#ffd27a' : '#f1e4c8';
-  TF.querySelector('.tf-n em').textContent = t.T.boss ? 'Chefe' : t.elite ? 'Elite · ' + (ELITE[t.elite] ? ELITE[t.elite].n || '' : '') : '';
-  const lv = TF.querySelector('.tf-lv'); lv.textContent = t.T.boss ? '☠' : t.lv || 1; lv.style.color = t.T.boss ? '#ff3a2a' : lvCol(t.lv || 1);
-  const hp = Math.max(0, t.hp); TF.querySelector('.tf-hp i').style.width = (hp / t.maxHp * 100).toFixed(1) + '%'; TF.querySelector('.tf-hp u').textContent = `${Math.ceil(hp)} / ${t.maxHp}  (${Math.ceil(hp / t.maxHp * 100)}%)`;
-  const cn = CASTN(t), cb = TF.querySelector('.tf-cast'); cb.classList.toggle('on', !!cn);
-  if (cn) { if (t._castSt !== t.st) { t._castSt = t.st; t._castMax = Math.max(.2, t.stT || 1); } cb.querySelector('i').style.width = (clamp(1 - (t.stT || 0) / t._castMax, 0, 1) * 100).toFixed(0) + '%'; cb.querySelector('u').textContent = cn; } else t._castSt = null;
+  tfSet(Q, 'nm', Q.nm, 't', t.T.name || t.type); tfSet(Q, 'nmc', Q.nm, 'color', t.T.boss ? '#ff6a4a' : t.elite ? '#ffd27a' : '#f1e4c8');
+  tfSet(Q, 'em', Q.em, 't', t.T.boss ? 'Chefe' : t.elite ? 'Elite · ' + (ELITE[t.elite] ? ELITE[t.elite].n || '' : '') : '');
+  tfSet(Q, 'lv', Q.lv, 't', String(t.T.boss ? '☠' : t.lv || 1)); tfSet(Q, 'lvc', Q.lv, 'color', t.T.boss ? '#ff3a2a' : lvCol(t.lv || 1));
+  const hp = Math.max(0, t.hp); tfSet(Q, 'hp', Q.hp, 'width', (hp / t.maxHp * 100).toFixed(1) + '%'); tfSet(Q, 'hu', Q.hu, 't', `${Math.ceil(hp)} / ${t.maxHp}  (${Math.ceil(hp / t.maxHp * 100)}%)`);
+  const cn = CASTN(t); if (Q.v.cb !== !!cn) { Q.v.cb = !!cn; if (Q.cb) Q.cb.classList.toggle('on', !!cn); }
+  if (cn) { if (t._castSt !== t.st) { t._castSt = t.st; t._castMax = Math.max(.2, t.stT || 1); } tfSet(Q, 'ci', Q.ci, 'width', (clamp(1 - (t.stT || 0) / t._castMax, 0, 1) * 100).toFixed(0) + '%'); tfSet(Q, 'cu', Q.cu, 't', cn); } else t._castSt = null;
   RING.position.set(t.root.position.x, .07, t.root.position.z); RING.scale.setScalar((t.T.rad || .7) * (t.cm || 1) * 1.25); RING.rotation.y += .02;
-  TF.classList.toggle('low', !!(boss && !boss.dead && $('bossbar') && getComputedStyle($('bossbar')).display !== 'none'));
+  /* a barra do chefe é conferida no máximo duas vezes por segundo (getComputedStyle força recálculo de estilo) */
+  const now = performance.now(); if (!(now - (MMO._bbT || 0) < 500)) { MMO._bbT = now; MMO._bb = !!(boss && !boss.dead && $('bossbar') && getComputedStyle($('bossbar')).display !== 'none'); }
+  if (Q.v.low !== MMO._bb) { Q.v.low = MMO._bb; TF.classList.toggle('low', MMO._bb); }
 }
 /* ao atacar mirando um inimigo, ele vira o alvo; com alvo escolhido, a mira puxa levemente para ele */
 {

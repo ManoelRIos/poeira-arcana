@@ -51,6 +51,7 @@ loadAll().then(g => {
   assets.heroes[heroKey] = { root: buildPerson(heroKey), clips: aliasClips(HERO_ANIM, HERO_ANIM_X[heroKey]) };
   for (const [k, w] of Object.entries({ axe: 'axe', blade: 'machete', crossbow: 'revolver', staff: 'staff', shield: 'shield' })) assets[k] = makeWeapon(w);
   setupHero(heroKey); state = 'menu'; renderMeta(); renderOpts(); applyOpts(); renderDaily(); renderBoard();
-  if (location.hash === '#dbg') window.__p = { selectHero, setWorld, altAction, get blocking() { return blocking; }, placeProps, props, fillUlt: () => ult = 100, ultimate, openPick, choose, S: () => S, spawnEnemy, player, enemies, zones, cast, set yaw(v) { yaw = v; }, set pitch(v) { pitch = v; }, freezeE, applyEl, get state() { return state; } }; hide('loading'); $('play').disabled = false;
+  if (location.hash === '#dbg') window.__p = { selectHero, setWorld, altAction, get blocking() { return blocking; }, placeProps, props, fillUlt: () => ult = 100, ultimate, openPick, choose, S: () => S, spawnEnemy, player, enemies, zones, cast, set yaw(v) { yaw = v; }, set pitch(v) { pitch = v; }, freezeE, applyEl, get state() { return state; } }; if (window.perfAfterLoad) try { perfAfterLoad(); } catch (err) { console.warn('perf', err); }
+  hide('loading'); $('play').disabled = false;
 }).catch(err => { $('loadt').textContent = 'Não consegui carregar os personagens. Recarregue a página.'; console.error(err); $('loadt').textContent += ' (' + (err && err.message || err) + ')'; });
 

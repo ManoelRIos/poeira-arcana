@@ -1,7 +1,7 @@
 /* Poeira Arcana — Acabamento: qualidade automática, sombras de contato, impacto nos golpes e inclinação ao correr.
    Script clássico: compartilha o escopo global com os demais arquivos de js/ (ordem definida em js/boot.js). */
 
-/* ---------- qualidade automática: ajusta a resolução (e, se preciso, as sombras) pelo tempo de quadro ---------- */
+/* ---------- qualidade automática: ajusta a resolução (e, se preciso, deixa as sombras mais leves) pelo tempo de quadro ---------- */
 function updAuto(raw) {
   if (opts.quality !== 'auto' || document.hidden || state === 'load') return; const A = autoQ;
   A.ema += (Math.min(raw, .1) - A.ema) * .05; A.t += raw; if (A.t < 1.2) return; A.t = 0;
@@ -47,7 +47,10 @@ function updLean(dt) {
   /* o herói local é inclinado por js/magias.js; aqui só os amigos do online */
   for (const r of remotes) { if (!r.H) continue; if (!r.lastP) r.lastP = r.pos.clone(); leanRoot(r.H, r.pos, r.lastP, dt, r.ry, r.dead); }
 }
-function updPolish(dt, raw) { updAuto(raw); updBlobs(); if (dt > 0) { updPunch(dt); updLean(dt); } }
+/* sombras leves da Automática: mapa menor e atualizado a cada dois quadros */
+let _shF = 0;
+function updShadowRate() { const low = opts.quality === 'auto' && autoQ.noShadow && sun.castShadow; renderer.shadowMap.autoUpdate = !low; if (low) renderer.shadowMap.needsUpdate = (_shF++ & 1) === 0; }
+function updPolish(dt, raw) { updAuto(raw); updShadowRate(); updBlobs(); if (dt > 0) { updPunch(dt); updLean(dt); } }
 
 /* ---------- inimigos fora da tela não são desenhados ---------- */
 function enableCulling(root) {

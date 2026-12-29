@@ -55,20 +55,22 @@ const H7IC = {
   ping: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="10" cy="10" r="2" fill="currentColor"/></svg>',
   camp: '<svg viewBox="0 0 20 20"><path d="M2 17L10 3l8 14z" fill="currentColor" stroke="#0b0907" stroke-width="1.2"/><path d="M10 9l-3 8h6z" fill="#0b0907"/></svg>'
 };
+function h7s(el, k, v) { if (el['_s' + k] !== v) { el['_s' + k] = v; el.style[k] = v; } }
+addEventListener('resize', () => { H7.w = 0; });
 function updCompass() {
   const vis = state === 'play' || state === 'pause'; if (!vis) return;
-  const ph = h7Head(Math.sin(yaw), Math.cos(yaw)), span = 1.75, wpx = H7.strip.clientWidth || 520, X = a => { const d = h7Wrap(a - ph); return Math.abs(d) > span ? null : (.5 + d / span * .5) * wpx; };
-  for (const o of [...H7.card, ...H7.ticks]) { const x = X(o.a); if (x == null) o.el.style.display = 'none'; else { o.el.style.display = ''; o.el.style.transform = `translateX(${x.toFixed(1)}px)`; } }
+  const ph = h7Head(Math.sin(yaw), Math.cos(yaw)), span = 1.75, wpx = H7.w || (H7.w = H7.strip.clientWidth || 520), X = a => { const d = h7Wrap(a - ph); return Math.abs(d) > span ? null : (.5 + d / span * .5) * wpx; };
+  for (const L of [H7.card, H7.ticks]) for (const o of L) { const x = X(o.a); if (x == null) h7s(o.el, 'display', 'none'); else { h7s(o.el, 'display', ''); h7s(o.el, 'transform', `translateX(${x.toFixed(1)}px)`); } }
   const marks = compassMarks(); let best = null, bd = 1e9;
   marks.forEach((m, i) => {
     let el = H7.pool[i]; if (!el) { el = document.createElement('u'); H7.strip.appendChild(el); H7.pool[i] = el; }
     const d = Math.hypot(m.x - player.pos.x, m.z - player.pos.z), x = X(h7Head(m.x - player.pos.x, m.z - player.pos.z));
     if (el._k !== m.k) { el._k = m.k; el.innerHTML = H7IC[m.k] || H7IC.quest; }
-    el.style.color = m.c; el.className = m.big || m.main ? 'big' : '';
-    if (x == null || d < 2) el.style.display = 'none'; else { el.style.display = ''; el.style.transform = `translateX(${x.toFixed(1)}px)`; el.style.opacity = d > 160 ? .55 : 1; }
+    h7s(el, 'color', m.c); { const cn = m.big || m.main ? 'big' : ''; if (el._cn !== cn) { el._cn = cn; el.className = cn; } }
+    if (x == null || d < 2) h7s(el, 'display', 'none'); else { h7s(el, 'display', ''); h7s(el, 'transform', `translateX(${x.toFixed(1)}px)`); h7s(el, 'opacity', d > 160 ? '.55' : '1'); }
     const score = m.main ? -1e6 + d : d; if (score < bd) { bd = score; best = { m, d }; }
   });
-  for (let i = marks.length; i < H7.pool.length; i++) H7.pool[i].style.display = 'none';
+  for (let i = marks.length; i < H7.pool.length; i++) h7s(H7.pool[i], 'display', 'none');
   const t = best ? Math.round(best.d) + ' m' : ''; if (H7.last.cd !== t) { H7.last.cd = t; $('h7cd').textContent = t; }
 }
 /* recarga radial e segundos; barras de vida/mana; retrato */
