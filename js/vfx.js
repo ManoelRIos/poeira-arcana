@@ -74,7 +74,9 @@ function updPost(dt, raw) {
   /* vida baixa: coração batendo */
   const hk = state === 'play' && H && !player.dead && player.maxHp ? clamp(1 - player.hp / player.maxHp / .3, 0, 1) : 0;
   VFX.low += (hk - VFX.low) * Math.min(1, raw * 2.5);
-  const ph = (performance.now() / 1000 * (1 + VFX.low * .5)) % 1, beat = Math.exp(-Math.pow((ph - .05) / .045, 2)) + .7 * Math.exp(-Math.pow((ph - .24) / .05, 2));
+  let ph; /* em compasso com o coração da trilha (js/diretor.js), que bate a cada tempo da música */
+  if (typeof music !== 'undefined' && music && typeof AC !== 'undefined' && AC) { const bl = 4 * STEP; ph = ((((AC.currentTime - (music.next - (music.step % 4) * STEP)) % bl) + bl) % bl) / bl; } else ph = (performance.now() / 1000 * 1.667) % 1;
+  const beat = Math.exp(-Math.pow((ph - .05) / .045, 2)) + .7 * Math.exp(-Math.pow((ph - .24) / .05, 2));
   U.lowhp.value = VFX.low * (.62 + .38 * beat);
 }
 FRAME_HOOKS.push(updPost);
