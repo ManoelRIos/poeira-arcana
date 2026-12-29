@@ -55,6 +55,12 @@ python3 -m http.server 8080
 | `js/ambiente.js` | Ambientação: sem partículas brancas flutuando, aves planando, luzes contidas, cenário e tom de luz próprios de cada zona |
 | `js/magias.js` | Magias e movimentos: círculo rúnico e barra de conjuração, Seta Sombria e Olhar Petrificante inimigos, esquiva lateral, corrida, inclinação nas curvas, reações a golpes |
 | `js/acess.js` | Controle de videogame e modo daltônico |
+| `js/polish.js` | Qualidade automática (resolução e sombras mais leves conforme o tempo de quadro), sombras de contato, impacto nos golpes |
+| `js/vfx.js` | Efeitos de tela e de corpo: onda de choque e ar quente (distorção), aberração nos impactos, vida baixa, inimigos se desfazendo em cinza e brasa, rastro da arma, câmera de abate dos chefes, filtros do modo foto |
+| `js/terreno.js` | Terreno vivo: capim seco que pega fogo e espalha, Geada que congela, chuva que apaga, tempestades com raios |
+| `js/diretor.js` | Diretor de intensidade (ritmo das aparições e vela de cura), trilha em camadas conforme a tensão e vibração do controle |
+| `js/foto.js` | Modo foto (F2) |
+| `js/perf.js` | Desempenho: peças dos personagens juntas numa malha com esqueleto, esqueleto compartilhado, shaders compilados no carregamento ou em paralelo, matrizes de grupos escondidos paradas, painel F3 |
 | `server/placar.mjs` | Servidor de exemplo para o placar online (Node, sem dependências) |
 | `js/gfx.js`, `js/fx.js`, `js/world.js` | Materiais PBR realistas, céu, partículas e efeitos, cenários |
 | `m/`, `s/` | Modelos 3D (glTF em base64 dentro de JSON) e sons (OGG) |
@@ -69,7 +75,8 @@ WASD move, Espaço pula, Shift esquiva, clique ataca, botão direito usa a habil
 - **Fronteira**: H chama ou dispensa o Cavalo Fantasma, M abre o mapa, T conversa com quem tem missão.
 - **Online**: G marca um ponto para todos; 5, 6 e 7 mandam mensagens rápidas.
 - **MMORPG**: Tab escolhe o alvo (a mira gruda de leve nele), I abre a bolsa e o equipamento (clique equipa, botão direito vende), Enter abre o chat do grupo. Correr reto por um instante vira corrida; Shift para os lados faz um passo lateral, para a frente um rolamento.
-- **Controle de videogame**: analógicos andam e giram a câmera, RT ataca, LT botão direito, A pula, B esquiva, X habilidade, Y supergolpe, LB/RB poderes exclusivos, direcional os elementos, Start pausa, Select marca ponto.
+- **F2**: modo foto (só jogando sozinho): mouse gira, WASD anda, Q/E sobe e desce, roda aproxima, 1 a 5 trocam o filtro, Enter salva a imagem sem a interface, Esc volta. **F3**: painel de desempenho (FPS, tempo de quadro, chamadas de desenho, shaders, tensão da luta).
+- **Controle de videogame**: analógicos andam e giram a câmera, RT ataca, LT botão direito, A pula, B esquiva, X habilidade, Y supergolpe, LB/RB poderes exclusivos, direcional os elementos, Start pausa, Select marca ponto. O controle vibra ao levar dano, nas explosões e raios perto, no supergolpe e ao derrubar um chefe.
 
 No celular (na horizontal): arraste no lado esquerdo para andar, no lado direito para girar a câmera, e toque nos botões e nos ícones de poder. A mira assistida escolhe o inimigo mais perto do centro. Para testar os controles de toque no computador, abra com `?toque` na URL.
 
@@ -118,6 +125,18 @@ O jogo virou um RPG de ação cooperativo com sistemas de MMORPG. Não existe se
 - **Zonas da Fronteira**: Vila de Poeira Arcana (santuário), Ermos da Fronteira (2–5), Fortaleza Orc (4–7), Cripta dos Esquecidos (5–8), Minas de Garra Rubra (6–9), Bosque Élfico Sombrio (6–9), Fenda Demoníaca (8–11) e Covil do Xerife Ossudo (10). Cada zona tem monstros, cenário e tom de luz próprios: agulhas de obsidiana e fendas de lava na Fenda, árvores de copa violeta, arcos rúnicos e poço lunar no Bosque, paliçada, estandartes e crânios na Fortaleza e nas Minas, obeliscos na Cripta.
 - **Bestiário**: Goblin Saqueador, Orc Guerreiro, Elfa Arqueira Sombria, Cultista Demoníaco, Demônio alado, Minotauro, Medusa, Esqueleto e o Ciclope como chefe, além das criaturas do faroeste.
 
+## Mundo vivo e efeitos
+
+- **Capim que pega fogo**: Brasa, lava, explosões, meteoros, raios secos e inimigos em chamas acendem o capim seco, e o fogo se espalha de tufo em tufo (mais rápido perto de tornados e poças de Vendaval). Inimigos no capim queimando pegam fogo. O que queimou vira toco e volta a crescer depois de um tempo. Geada congela o capim e a chuva apaga o fogo.
+- **Tempestades**: na chuva caem raios que eletrizam o chão molhado; na tempestade de areia, raios secos que incendeiam o capim. Um círculo vermelho avisa onde o raio vai cair: inimigos e jogadores dentro levam o choque.
+- **Diretor de intensidade**: quando a luta aperta demais por alguns segundos, as aparições da onda dão uma folga; quando está fácil, aceleram; com a vida no fim, uma vela de cura aparece perto de você (no máximo uma a cada meio minuto).
+- **Trilha em camadas**: tambores e baixo entram conforme a tensão, um acorde tenso no pico, tema grave com chefe em campo; com pouca vida a música abafa e o coração bate junto com a borda da tela.
+- **Efeitos**: explosões grandes entortam a imagem num anel; a imagem tremula sobre fogo e lava; inimigos se desfazem de cima para baixo em cinza e brasa na cor do elemento do golpe final; rastro do machado e da espada; câmera lenta girando em volta do chefe derrubado.
+
+## Desempenho
+
+As peças presas aos ossos de cada personagem (chapéu, cabelo, lenço, chifres, armas dos inimigos...) viram uma malha só com esqueleto, e corpo, olhos e peças usam o mesmo esqueleto. Numa arena com 20 inimigos isso levou de 922 para cerca de 370 chamadas de desenho por quadro (Fronteira: de 1642 para cerca de 800) e de 60 para 20 esqueletos. Os shaders dos inimigos e dos retratos são compilados no carregamento; os de efeitos novos são compilados em paralelo e só aparecem quando prontos (em navegadores com `KHR_parallel_shader_compile`), sem travar o jogo. A qualidade Automática nunca liga ou desliga as sombras no meio da partida (isso recompilava tudo): deixa o mapa de sombra menor e atualizado a cada dois quadros. O HUD só escreve no DOM o que mudou. F3 mostra o painel de desempenho.
+
 ## Jogar com amigos (online)
 
 Até 4 jogadores. No lobby, **Criar sala** (ou **+ Convidar** num lugar vazio da varanda) gera um código de 5 letras e um link de convite. Os amigos abrem o link (ou digitam o código e clicam em **Entrar**) e aparecem na varanda com o herói escolhido, o nível e o aviso **PRONTO** quando clicam em **Iniciar Jornada**. Quem criou a sala escolhe o modo e clica em **Iniciar Jornada** para começar. Clique no próprio nome para trocá-lo.
@@ -164,7 +183,7 @@ Qualquer pessoa que souber o endereço pode mandar pontuações, então serve be
 
 ## Opções e progresso
 
-Sensibilidade do mouse, volumes, qualidade gráfica (alta, média, baixa), eixo invertido, contador de FPS e modo daltônico (símbolos nas poças e nos efeitos dos inimigos) ficam na aba Opções do menu e na pausa. Almas, melhorias do Altar, grimório, recordes e opções são salvos no navegador (localStorage).
+Sensibilidade do mouse, volumes, qualidade gráfica (automática, alta, média, baixa), eixo invertido, contador de FPS e modo daltônico (símbolos nas poças e nos efeitos dos inimigos) ficam na aba Opções do menu e na pausa. Almas, melhorias do Altar, grimório, recordes e opções são salvos no navegador (localStorage).
 
 ## Créditos
 

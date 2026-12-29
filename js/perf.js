@@ -237,13 +237,13 @@ const PERFHUD = { on: false, el: null, t: 0, n: 0, acc: 0, worst: 0 };
 function perfHud(raw) {
   if (!PERFHUD.on) return; PERFHUD.n++; PERFHUD.acc += raw; PERFHUD.worst = Math.max(PERFHUD.worst, raw); PERFHUD.t += raw; if (PERFHUD.t < .5) return;
   const i = renderer.info, fps = PERFHUD.n / PERFHUD.t;
-  PERFHUD.el.textContent = `${fps.toFixed(0)} FPS · ${(PERFHUD.acc / PERFHUD.n * 1000).toFixed(1)} ms (pior ${(PERFHUD.worst * 1000).toFixed(0)})\n${PERF.calls} desenhos · ${(PERF.tris / 1000).toFixed(0)} mil triângulos\n${i.programs.length} shaders · ${i.memory.geometries} geometrias · ${i.memory.textures} texturas\nresolução ${(DPR * 100).toFixed(0)}% · ${enemies.length} inimigos${PERF.pend ? ' · compilando ' + PERF.pend : ''}`;
+  PERFHUD.el.textContent = `${fps.toFixed(0)} FPS · ${(PERFHUD.acc / PERFHUD.n * 1000).toFixed(1)} ms (pior ${(PERFHUD.worst * 1000).toFixed(0)})\n${PERF.calls} desenhos · ${(PERF.tris / 1000).toFixed(0)} mil triângulos\n${i.programs.length} shaders · ${i.memory.geometries} geometrias · ${i.memory.textures} texturas\nresolução ${(DPR * 100).toFixed(0)}% · ${enemies.length} inimigos${PERF.pend ? ' · compilando ' + PERF.pend : ''}${typeof DIR !== 'undefined' ? `\ntensão da luta ${Math.round(DIR.T * 100)}%${DIR.relax > 0 ? ' (folga)' : DIR.rate > 1 ? ' (acelerando)' : ''}` : ''}${typeof TERR !== 'undefined' && TERR.burning ? ' · capim queimando ' + TERR.burning : ''}`;
   PERFHUD.t = 0; PERFHUD.n = 0; PERFHUD.acc = 0; PERFHUD.worst = 0;
 }
 {
   const el = document.createElement('pre'); el.id = 'perfhud'; el.className = 'hide';
   el.style.cssText = 'position:fixed;left:8px;top:8px;z-index:60;margin:0;padding:6px 9px;background:rgba(10,6,4,.72);color:#f1e4c8;font:12px/1.35 ui-monospace,Consolas,monospace;border-radius:6px;pointer-events:none;white-space:pre';
-  document.body.appendChild(el); PERFHUD.el = el;
+  document.body.appendChild(el); PERFHUD.el = el; window.FRAME_HOOKS = window.FRAME_HOOKS || []; FRAME_HOOKS.push((dt, raw) => perfHud(raw));
   addEventListener('keydown', e => { if (e.key === 'F3') { e.preventDefault(); PERFHUD.on = !PERFHUD.on; el.classList.toggle('hide', !PERFHUD.on); if (PERFHUD.on) { renderer.info.autoReset = false; } else renderer.info.autoReset = true; } });
   /* conta desenhos do quadro inteiro (todas as passadas) */
   const _r = composer.render.bind(composer);
