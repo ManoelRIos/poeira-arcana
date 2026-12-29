@@ -359,7 +359,7 @@ function applySnap(m) {
 function updPuppets(dt) {
   for (let i = enemies.length - 1; i >= 0; i--) {
     const e = enemies[i], r = e.root;
-    if (e.dead) { e.dying -= dt; e.mixer.update(dt); if (e.dying < .8) r.position.y -= dt * 1.2; if (e.dying <= 0) { scene.remove(r); e.mats.forEach(m => m.dispose()); enemies.splice(i, 1); if (e === boss) boss = null; } continue; }
+    if (e.dead) { e.dying -= dt; e.mixer.update(dt); if (e.dying < .8 && !e.dz) r.position.y -= dt * 1.2; if (e.dying <= 0) { scene.remove(r); e.mats.forEach(m => m.dispose()); enemies.splice(i, 1); if (e === boss) boss = null; } continue; }
     if (e.net) { const k = 1 - Math.exp(-dt * 12); r.position.lerp(e.net.p, k); let d = e.net.ry - r.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); r.rotation.y += d * k; }
     if (!(e.frozen > 0)) e.mixer.update(dt);
     const c = chest(e);

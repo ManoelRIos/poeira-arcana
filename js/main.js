@@ -33,7 +33,7 @@ function step(now) {
     else if (state === 'over') { updPlayer(dt); updCam(raw); updProjs(dt); updZones(dt); updTornados(dt); updEnemies(dt); updTeles(dt); }
     else updCam(0);
   } else updCam(raw);
-  if (NET.on && H) netUpdate(dt, raw); updLights(raw); if (window.updPolish) updPolish(state === 'play' || state === 'over' || state === 'menu' ? dt : 0, raw); if (window.padPoll) padPoll(raw); if (window.updCB && H) updCB();
+  if (NET.on && H) netUpdate(dt, raw); updLights(raw); if (window.updPolish) updPolish(state === 'play' || state === 'over' || state === 'menu' ? dt : 0, raw); if (window.FRAME_HOOKS) for (const f of FRAME_HOOKS) { try { f(dt, raw); } catch (err) { if (!f._err) { f._err = 1; console.error(err); } } } if (window.padPoll) padPoll(raw); if (window.updCB && H) updCB();
   updFx(dt); if (dt > 0) ambient(dt); world.update(time, dt);
   setScale(innerHeight * DPR / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
   lightsPool.forEach(l => l.intensity *= Math.exp(-dt * 9)); hurt *= Math.exp(-dt * 3); wflash *= Math.exp(-raw * 12);

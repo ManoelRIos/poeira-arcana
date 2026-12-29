@@ -4,7 +4,7 @@
 function updEnemies(dt) {
   for (let i = enemies.length - 1; i >= 0; i--) {
     const e = enemies[i], r = e.root;
-    if (e.dead) { e.dying -= dt; e.mixer.update(dt); if (e.dying < .8) r.position.y -= dt * 1.2; if (e.dying <= 0) { scene.remove(r); e.mats.forEach(m => m.dispose()); enemies.splice(i, 1); if (e === boss) boss = null; } continue; }
+    if (e.dead) { e.dying -= dt; e.mixer.update(dt); if (e.dying < .8 && !e.dz) r.position.y -= dt * 1.2; if (e.dying <= 0) { scene.remove(r); e.mats.forEach(m => m.dispose()); enemies.splice(i, 1); if (e === boss) boss = null; } continue; }
     e.hitT -= dt;
     if (e.st === 'spawn') { e.stT -= dt; e.mixer.update(dt); if (Math.random() < .3) puff(r.position.clone().setY(.2), 1, [.9, .7, .55], 2, .7 * e.s, .6, { up: 1 }); if (e.stT <= 0) { e.st = 'chase'; } continue; }
     const c = chest(e);
